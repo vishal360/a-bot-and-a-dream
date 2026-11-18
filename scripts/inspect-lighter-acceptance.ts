@@ -1,4 +1,5 @@
 import { existsSync } from 'node:fs';
+import { assertSafePath } from '../src/path-safety';
 import { fileURLToPath } from 'node:url';
 import { acceptanceCriteria } from '../src/lighter-acceptance';
 import { lighterStreamUrl } from '../src/lighter-stream';
@@ -26,6 +27,7 @@ export async function inspectAcceptance(directory: string) {
 }
 
 async function inspectEvidence(directory: string) {
+  assertSafePath(directory);
   const failures: string[] = [], artifactChecks: { file: string; passed: boolean }[] = [];
   if (!existsSync(`${directory}/report.json`)) {
     const heartbeat = existsSync(`${directory}/run.json`) ? (await readEvidenceFile(directory, 'run.json')).record : null;

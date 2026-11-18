@@ -1,5 +1,7 @@
-import { constants, copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
-import { basename, dirname, isAbsolute, relative, resolve, sep } from 'node:path';
+import { constants, copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
+import { basename, dirname, resolve } from 'node:path';
+import { assertSafePath } from './path-safety';
+export { assertSafePath } from './path-safety';
 import { createHash, randomUUID } from 'node:crypto';
 import { Database } from 'bun:sqlite';
 
@@ -9,21 +11,6 @@ export type IndependentCopyReceipt = { provider: string; objectId: string; sha25
  * Implementations must actually read back an independent copy. No adapter is enabled by default. */
 export type IndependentCopyVerifier = (file: string, manifest: IntegrityManifest) => IndependentCopyReceipt | null;
 
-export function assertSafePath(path: string, root?: string): string {
-  const full = resolve(path);
-  if (root) {
-    const rel = relative(resolve(root), full);
-    if (rel === '..' || rel.startsWith(`..${sep}`) || isAbsolute(rel)) throw new Error('path escapes configured root');
-  }
-  let cursor = full;
-  for (;;) {
-    // lstat also detects dangling links; existsSync alone does not.
-    try { if (lstatSync(cursor).isSymbolicLink()) throw new Error(`symlink/reparse path refused: ${cursor}`); }
-    catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error; }
-    const parent = dirname(cursor); if (parent === cursor) break; cursor = parent;
-  }
-  return full;
-}
 export function digestFile(file: string) {
   assertSafePath(file);
   const bytes = readFileSync(file);

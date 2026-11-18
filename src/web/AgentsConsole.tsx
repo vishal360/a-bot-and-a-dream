@@ -12,6 +12,7 @@ type OpenShadow = {
 };
 type PromotionStatus = {
   unlocked: boolean;
+  executorWired?: boolean;
   thresholds: { minGraded: number; minHitRate: number; minDays: number; maxAllocationPct: number };
   allocationPct: number;
   stats: { graded: number; correct: number; hitRate: number | null; distinctDays: number };
@@ -133,14 +134,14 @@ export default function AgentsConsole() {
     <div className="fleet-kpis">
       {metric('SHADOW MODE', enabled ? 'LIVE' : 'OFF', enabled ? 'journal-only · no orders' : 'agents idle — enable below', enabled ? '' : 'red')}
       {metric('MODEL REQUESTS', `${status.requests.used}/${status.requests.cap}`, `resets UTC ${status.requests.day}`)}
-      {metric('OPEN ENSEMBLE CALLS', String(open.ensemble.length), liveEnsemble ? `${liveEnsemble.direction.toUpperCase()} · live ${pct(liveMove!)}` : 'none open right now')}
+      {metric('OPEN ENSEMBLE CALLS', String(open.ensemble.length), liveEnsemble ? `${liveEnsemble.direction.toUpperCase()} · ${liveMove === null ? 'mark unavailable' : pct(liveMove)}` : 'none open right now')}
       {metric('GRADED HIT RATE', ensembleOutcomes.length ? `${Math.round(correctOf(ensembleOutcomes) / ensembleOutcomes.length * 100)}%` : '—', `${correctOf(ensembleOutcomes)}/${ensembleOutcomes.length} ensemble calls correct`, ensembleOutcomes.length ? (correctOf(ensembleOutcomes) / ensembleOutcomes.length >= 0.5 ? 'green' : 'red') : '')}
-      {metric('PROMOTION GATE', exec.unlocked ? 'UNLOCKED' : `${exec.stats.graded}/${exec.thresholds.minGraded}`, exec.unlocked ? `paper orders live · ${exec.allocationPct}% envelope` : 'graded shadow outcomes toward unlock', exec.unlocked ? 'green' : '')}
+      {metric('PAPER EXECUTOR', exec.executorWired !== true ? 'UNAVAILABLE' : exec.unlocked ? 'AUTHORIZED' : 'LOCKED', exec.executorWired !== true ? 'shadow only · executor not connected' : `session gate · ${exec.allocationPct}% envelope; not proof of edge`, exec.executorWired === true && exec.unlocked ? 'green' : '')}
     </div>
     {error && <div className="error" role="alert">{error}<button onClick={() => setError('')}>Dismiss</button></div>}
     {notice && <div role="status" className="banner">{notice}</div>}
     {!enabled && <div className="banner agents-off-banner">
-      <div><strong>Shadow mode is OFF.</strong> The three analysts are idle — nothing is proposed, voted or graded. Enable it to start collecting their opinions and grading them against reality. Journal-only: no orders, ever, from this page.</div>
+      <div><strong>Shadow mode is OFF.</strong> No new model proposals are requested. Already pending opinions continue to be graded using timely observations while the server runs. Enable to collect new opinions; this is not proof of trading edge.</div>
       <button className="primary" disabled={busy} onClick={() => act('agents/enable', { confirm: 'ENABLE AGENT SHADOW' })}>Enable shadow mode</button>
     </div>}
 
@@ -237,7 +238,7 @@ export default function AgentsConsole() {
         : <p className="muted small">The record meets every threshold — unlock is the operator&apos;s call.</p>}
       <div className="row wrap">
         {!exec.unlocked
-          ? <button className="primary" disabled={busy} onClick={() => { const confirm = window.prompt('Type ENABLE AGENT PAPER ORDERS to unlock paper execution for the ensemble:'); if (confirm) act('agents/promote', { confirm }); }}>Unlock paper execution</button>
+          ? <button className="primary" disabled={busy || exec.executorWired !== true || !exec.eligible} onClick={() => { const confirm = window.prompt('Type ENABLE AGENT PAPER ORDERS to unlock paper execution for the ensemble:'); if (confirm) act('agents/promote', { confirm }); }}>{exec.executorWired === true ? 'Unlock paper execution' : 'Paper executor not connected'}</button>
           : <button className="danger" disabled={busy} onClick={() => act('agents/lock', {})}>Lock execution</button>}
       </div>
       <p className="muted small">Paper only: this terminal has no real-money executor. Orders land inside the agent sub-account envelope, which the paper executor enforces independently and fail-closed (0% until policy says otherwise). Every order and every rejection is journaled.</p>

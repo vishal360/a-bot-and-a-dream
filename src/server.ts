@@ -24,6 +24,7 @@ import { AgentRuntime } from './agent-runtime';
 import { TelegramAlerter } from './alerts';
 import { HealthMonitor } from './health';
 import { DbBackup } from './backup';
+import { ResearchJobs } from './research-jobs';
 mkdirSync('data', { recursive: true });
 const store = new Store('data/terminal.sqlite');
 const operations = new Operations(store, new Vault('data/vault.key'));
@@ -42,6 +43,7 @@ const archive = feed.evidence ? new DataEngine(store, feed.evidence, { root: 'da
 archive?.start();
 const strategyRegistry = new StrategyRegistry();
 for (const strategy of [...builtinStrategies, ...researchStrategies]) strategyRegistry.register(strategy);
+const researchJobs = new ResearchJobs(store, strategyRegistry);
 const feedGuard = new FeedHealthGuard(store);
 const promotion = loadPromotionGate('research/promotions.json', 'research/spa_verify.py');
 const fleet = new FleetManager(store, paper, feed, journal, strategyRegistry, feedGuard, { onWatchChange: () => { void paper.refreshWatched().catch(() => {}); } }, undefined, promotion);
@@ -65,9 +67,9 @@ const agents = new AgentRuntime(store, journal, () => {
     const out: { symbol: string; mark: number; fundingRate: number | null; equity: number | null; time: string }[] = [];
     for (const b of (feedStatus.books ?? []).slice(0, 2)) {
       const quote = feed.read(b.market.market_id);
-      if (!quote || !quote.bids.length || !quote.asks.length) continue;
+      if (!quote || !quote.receivedAt || !quote.bids.length || !quote.asks.length) continue;
       out.push({ symbol: b.market.symbol, mark: (quote.bids[0].price + quote.asks[0].price) / 2,
-        fundingRate: quote.stats?.fundingRate ?? null, equity, time: new Date().toISOString() });
+        fundingRate: quote.stats?.fundingRate ?? null, equity, time: quote.receivedAt });
     }
     return out;
   } catch { return []; }
@@ -121,6 +123,14 @@ const server = Bun.serve({
         if (req.method === 'POST') {
           if (![origin, `http://localhost:${port}`].includes(req.headers.get('origin') || '') || !req.headers.get('content-type')?.startsWith('application/json')) return json({ error: 'Same-origin JSON requests required' }, 403);
           const body = await req.json();
+          if (url.pathname === '/api/research/jobs') return json(researchJobs.submit(body), 202);
+          const cancelResearch = url.pathname.match(/^\/api\/research\/jobs\/([a-f0-9-]{36})\/cancel$/);
+          if (cancelResearch) return json(researchJobs.cancel(cancelResearch[1]));
+          const rerunResearch = url.pathname.match(/^\/api\/research\/jobs\/([a-f0-9-]{36})\/rerun$/);
+          if (rerunResearch) {
+            if (body.confirm !== 'RERUN RESEARCH') throw new Error('Explicit RERUN RESEARCH confirmation required');
+            return json(researchJobs.rerun(rerunResearch[1]), 202);
+          }
           if (url.pathname === '/api/stats/reset') return json(operations.resetStats(body.confirm));
           if (url.pathname === '/api/paper/session') return json(paper.configure(body));
           if (url.pathname === '/api/paper/baseline-reconcile') return json(await paper.reconcileBaseline(body));
@@ -188,6 +198,12 @@ const server = Bun.serve({
           return json({ ok: true });
         }
         if (req.method !== 'GET') return json({ error: 'Method not allowed' }, 405);
+        if (url.pathname === '/api/research/catalog') return json(researchJobs.catalog());
+        if (url.pathname === '/api/research/attempts') return json({ attempts: researchJobs.attempts(url.searchParams.get('jobId') ?? undefined), scope: 'Accepted Research Lab submissions only; not a complete statistical trials ledger' });
+        const researchEvidence = url.pathname.match(/^\/api\/research\/jobs\/([a-f0-9-]{36})\/evidence$/);
+        if (researchEvidence) return json(researchJobs.evidence(researchEvidence[1], url.searchParams.get('attemptId') ?? undefined));
+        const researchJob = url.pathname.match(/^\/api\/research\/jobs\/([a-f0-9-]{36})$/);
+        if (researchJob) return json(researchJobs.get(researchJob[1]));
         if (url.pathname === '/api/state') return json(store.snapshot());
         if (url.pathname === '/api/readiness') return json(readiness(paper.status().riskDays));
         if (url.pathname === '/api/risk/execution') return json(executionRisk.status());

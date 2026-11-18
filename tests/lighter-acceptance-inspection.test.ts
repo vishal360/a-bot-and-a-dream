@@ -166,7 +166,11 @@ test('linked evidence directories and invalid UTF-8 records are refused', async 
   try {
     const link = join(parent, 'run');
     symlinkSync(f.dir, link, process.platform === 'win32' ? 'junction' : 'dir');
-    expect((await inspectAcceptance(link)).samplePassed).toBe(false);
+    expect(await inspectAcceptance(link)).toMatchObject({ status: 'failed-or-unverifiable', samplePassed: false });
+    await expect(readEvidenceFile(link, 'report.json')).rejects.toThrow('symlink');
+    const nested = join(f.dir, 'nested'); mkdirSync(nested);
+    expect(await inspectAcceptance(join(link, 'nested'))).toMatchObject({ status: 'failed-or-unverifiable', samplePassed: false });
+    await expect(readEvidenceFile(join(link, 'nested'), 'report.json')).rejects.toThrow('symlink');
     await Bun.write(join(f.dir, 'bad.json'), new Uint8Array([0x22, 0xff, 0x22]));
     await expect(readEvidenceFile(f.dir, 'bad.json')).rejects.toThrow();
   } finally { rmSync(parent, { recursive: true, force: true }); f.close(); }

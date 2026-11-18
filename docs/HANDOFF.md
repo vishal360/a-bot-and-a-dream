@@ -1,10 +1,22 @@
 # HANDOFF — Agent Work Log & Context ("A Bot and a Dream")
 
-Last updated: 2026-11-11 (DeepSeek Harness continuation)
+Last updated: 2026-11-18 (Post-reset recovery, unification & verification)
 
-## Current continuation status — supersedes stale state below
+## Current continuation status (2026-11-18) — supersedes stale state below
 
-Source audited from GitHub HEAD 58e08c8 in a separate workspace clone. See [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) for code-reviewed previous work, repairs, verification and remaining gates. No production checkout/state/credentials touched; no trading enabled. Baseline check: typecheck passed; 355 tests passed, 13 failed. Repairs cover replay execution/accounting, screen-only promotion, reduction-safe latched equity brake, transactional durable decision history, gate-stat migration, atomic grading and delayed-label censorship, and isolated agent test credentials. Historical state/paths/claims below are retained as context, not present operational evidence. No push/commit made in this continuation yet.
+- **Consolidated onto `main` from `4f211f2` + recovered local increments**:
+  - ALGORY Command Center and unified Research Lab (`src/web/CommandCenter.tsx`, `src/web/ResearchLab.tsx`, `src/web/algory.css`, `src/research-jobs.ts`, `src/research-lab.ts`, `src/research-worker.ts`, `e2e/research.pw.ts`, `docs/ALGORY_RESEARCH_HANDOFF.md`).
+  - Windows junction and reparse path-safety hardening (`src/path-safety.ts`, wired across `src/backup-verification.ts`, `src/data-engine.ts`, `scripts/inspect-lighter-acceptance.ts`, `scripts/lighter-acceptance-evidence.ts`, `scripts/lighter-review-bundle.ts`, and `data/resumption/acceptance-hardening-state.ts`).
+  - Agent runtime reliability fixes (`src/agent-runtime.ts`, `src/web/AgentsConsole.tsx`, `tests/agent-runtime-reliability.test.ts`): decoupled 15s outcome grading cadence from 10-minute model ticks, durable pre-dispatch HTTP attempt reservation (`reserveRequest`), post-response prospective anchors, explicit `executorWired` gating, and strict TypeScript typing in tests.
+  - Documentation consolidated in `docs/`: `ABAD-LIVE-PROFITABILITY-IMPLEMENTATION-ROADMAP.md`, `RECOVERY_STATUS.md`, and `ALGORY_RESEARCH_HANDOFF.md`.
+- **Verification run on 2026-11-18 (with Bun 1.4.4 / Vite 7.3.7)**:
+  - `bun run typecheck`: PASS (exit 0)
+  - `bun test ./data/resumption/acceptance-hardening-helpers.test.ts`: 4 pass, 0 fail (41 assertions)
+  - `bun test ./tests --timeout 20000`: 564 pass, 0 fail across 70 files (3,738 assertions)
+  - `bun test ./tests/lighter-foundation-gate.test.ts`: 7 pass, 0 fail (61 assertions)
+  - `bun run build`: PASS (46 modules)
+  - `git diff --check`: PASS (exit 0)
+- **Prior DeepSeek Harness continuation (2026-11-11)**: Audited GitHub HEAD 58e08c8 in a separate workspace clone (pushed through `4f211f2`). See [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md), [NEXT_STAGES.md](NEXT_STAGES.md), and [RECOVERY_STATUS.md](RECOVERY_STATUS.md) for earlier code-reviewed repairs and remaining gates. Historical state/paths/claims below are retained as context, not present operational evidence.
 Maintainer protocol: EVERY work session appends a dated entry to "Session log"
 (section 3) and refreshes "Current state" (section 2) before finishing.
 

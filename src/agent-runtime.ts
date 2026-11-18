@@ -27,8 +27,15 @@ export const DEFAULT_AGENTS: AgentPersona[] = [
  *  ensemble to judge the quorum mechanism, the personas to judge each analyst. */
 export type PendingShadow = {
   id: string; agentId: string; symbol: string; direction: 'long' | 'short'; confidence: number;
-  markAt: number; rationale: string; createdAt: string; expiresAtMs: number;
+  markAt: number; markObservedAt?: string; rationale: string; createdAt: string; expiresAtMs: number;
 };
+
+class RuntimeInterrupted extends Error {}
+class RequestCapReached extends Error {}
+class RequestAccountingBlocked extends Error {}
+const REQUEST_ACCOUNTING_VERSION = 1;
+const OUTCOME_INTERVAL_MS = 15000;
+const GRADING_TOLERANCE_MS = 60000;
 
 export type AgentRuntimeOptions = {
   agents?: AgentPersona[];
@@ -59,6 +66,10 @@ export type AgentRuntimeOptions = {
  *  malformed model output is journaled as a rejection, never guessed into a proposal. */
 export class AgentRuntime {
   private timer: ReturnType<typeof setInterval> | null = null;
+  private outcomeTimer: ReturnType<typeof setInterval> | null = null;
+  private generation = 0;
+  private stopped = false;
+  private inFlight: AbortController | null = null;
   private failures: string[] = [];
   private busy = false;
   private lastTickAt: string | null = null;
@@ -96,9 +107,26 @@ export class AgentRuntime {
 
   start() {
     if (this.timer) return;
+    this.stopped = false;
     this.timer = setInterval(() => { this.tick().catch(() => {}); }, this.intervalMs);
+    // Outcome collection must not wait for the slow model cadence (or an in-flight HTTP call).
+    this.outcomeTimer = setInterval(() => { try { this.gradeOutcomes(); } catch (error) { this.fail(`Outcome grading failed: ${(error as Error).message}`); } }, OUTCOME_INTERVAL_MS);
   }
-  stop() { if (this.timer) clearInterval(this.timer); this.timer = null; }
+  stop() {
+    if (this.timer) clearInterval(this.timer);
+    if (this.outcomeTimer) clearInterval(this.outcomeTimer);
+    this.timer = this.outcomeTimer = null;
+    this.stopped = true;
+    this.interrupt();
+  }
+
+  private interrupt() { this.generation++; this.inFlight?.abort(); }
+  private assertActive(generation: number) {
+    if (this.stopped || generation !== this.generation || !this.store.get('agentEnabled')) throw new RuntimeInterrupted('agent cycle interrupted');
+  }
+
+  /** Independent, synchronous collection: continues while shadow proposal generation is disabled. */
+  gradeOutcomes(): number { return this.stopped ? 0 : this.expireShadows(); }
 
   private apiKey(): string | null {
     const key = process.env.GEMINI_API_KEY;
@@ -107,6 +135,14 @@ export class AgentRuntime {
 
   private dayKey(): string { return new Date(this.nowMs()).toISOString().slice(0, 10); }
   private requestsUsed(): number { return this.store.get(`agentRequests:${this.dayKey()}`) ?? 0; }
+  private requestAccountingError(day: string): string | null {
+    const used = this.store.get(`agentRequests:${day}`) ?? 0;
+    const version = this.store.get(`agentRequestAccountingVersion:${day}`);
+    if (!Number.isSafeInteger(used) || used < 0) return 'Invalid persisted request count';
+    if (version !== null && version !== REQUEST_ACCOUNTING_VERSION) return 'Unknown request accounting schema; model requests blocked';
+    if (used > 0 && version !== REQUEST_ACCOUNTING_VERSION) return 'Legacy request count is not an outbound-attempt ledger; model requests blocked until next UTC day';
+    return null;
+  }
 
   enable(body: any) {
     if (!body || body.confirm !== 'ENABLE AGENT SHADOW') throw new Error('Type ENABLE AGENT SHADOW to confirm: agents propose in shadow mode only (no orders)');
@@ -121,13 +157,17 @@ export class AgentRuntime {
 
   disable() {
     this.store.set('agentEnabled', false);
+    this.interrupt();
     this.store.audit('AGENT_SHADOW_OFF', 'Operator disabled agent shadow mode');
     return this.status();
   }
 
   /** Shadow-to-paper promotion gate (src/agent-promotion.ts): unlock requires the exact
    *  phrase AND an eligible graded record; lock() re-locks at any time; restarts re-lock. */
-  unlock(body: any) { return this.promotion.unlock(body); }
+  unlock(body: any) {
+    if (!this.options.execute) throw new Error('Agent execution unavailable: no executor is wired into this runtime');
+    return this.promotion.unlock(body);
+  }
   lock() { return this.promotion.lock(); }
 
   /** Dashboard feed (GET /api/agents/activity): runtime status + the agent-memory
@@ -155,15 +195,18 @@ export class AgentRuntime {
       shadowPersist: this.store.get('agentShadowPersist') === true,
       apiKeyPresent: !!this.apiKey(),
       models: this.agents.map(a => ({ agentId: a.agentId, model: a.model })),
-      requests: { day: this.dayKey(), used: this.requestsUsed(), cap: this.cap },
+      requests: { day: this.dayKey(), used: this.requestsUsed(), cap: this.cap,
+        accountingVersion: this.store.get(`agentRequestAccountingVersion:${this.dayKey()}`),
+        accountingBlockedReason: this.requestAccountingError(this.dayKey()) },
       pendingShadow: pending.length,
       pendingShadowList: pending,
       personaPending: personas.length,
       personaPendingList: personas,
+      labelPolicy: 'Approximate sampled labels: post-response anchors may precede proposal issue by up to 60s; not exact prospective returns',
       intervalMs: this.intervalMs,
       lastTickAt: this.lastTickAt,
       failures: this.failures.slice(-5),
-      execution: this.promotion.status(),
+      execution: { ...this.promotion.status(), executorWired: !!this.options.execute },
       darkPersonas: Object.fromEntries(Object.entries(this.personaStreaks).filter(([, n]) => n >= 5)),
     };
   }
@@ -171,39 +214,56 @@ export class AgentRuntime {
   /** One runtime cycle: expire old shadows, then (when enabled) ask every agent for every
    *  watched market, ensemble the valid proposals, journal, and open new shadows. */
   async tick(): Promise<{ ran: boolean; reason?: string; proposals?: number; rejections?: number; shadowsOpened?: number; shadowsClosed?: number }> {
+    if (this.stopped) return { ran: false, reason: 'agent runtime is stopped' };
     if (this.busy) return { ran: false, reason: 'tick already in flight' };
     this.busy = true;
+    const generation = this.generation;
     try {
-      const shadowsClosed = this.expireShadows();
+      const shadowsClosed = this.gradeOutcomes();
       if (!this.store.get('agentEnabled')) return { ran: false, reason: 'agent shadow mode is disabled', shadowsClosed };
       const key = this.apiKey();
       if (!key) { this.fail('GEMINI_API_KEY missing; agents idle'); return { ran: false, reason: 'GEMINI_API_KEY missing', shadowsClosed }; }
+      const accountingError = this.requestAccountingError(this.dayKey());
+      if (accountingError) return { ran: false, reason: accountingError, shadowsClosed };
       const used = this.requestsUsed();
       if (used >= this.cap) {
         this.journalCap(used);
         return { ran: false, reason: `daily request cap reached (${used}/${this.cap})`, shadowsClosed };
       }
-      const markets = this.context().slice(0, this.options.maxMarketsPerTick ?? 2);
+      const markets = this.context().filter(m => this.freshMarket(m, this.nowMs())).slice(0, this.options.maxMarketsPerTick ?? 2);
       let proposals = 0, rejections = 0, shadowsOpened = 0;
       for (const market of markets) {
         const valid: AgentProposal[] = [];
         for (const agent of this.agents) {
-          if (this.requestsUsed() >= this.cap) { this.journalCap(this.requestsUsed()); return this.finish(proposals, rejections, shadowsOpened, shadowsClosed); }
           try {
-            const { text, model: usedModel } = await this.askModel(agent, market, key);
+            this.assertActive(generation);
+            const { text, model: usedModel } = await this.askModel(agent, market, key, generation);
+            this.assertActive(generation);
+            if (!this.freshMarket(market, this.nowMs())) throw new Error('market context became stale during model request');
             const fields = extractProposalJson(text);
-            const proposal = buildProposal(fields, { id: crypto.randomUUID(), agentId: agent.agentId, symbol: market.symbol }, this.nowMs());
+            const issuedAt = this.nowMs();
+            const anchor = this.prospectiveAnchor(market.symbol, issuedAt);
+            if (!anchor) throw new Error('no fresh post-response market observation for prospective outcome anchor');
+            const proposal = buildProposal(fields, { id: crypto.randomUUID(), agentId: agent.agentId, symbol: market.symbol }, issuedAt);
             this.journal.record({
               time: new Date(this.nowMs()).toISOString(), botId: agent.agentId, strategyId: 'agent-llm', symbol: market.symbol,
               decision: 'agent-proposal', rationale: `${proposal.direction} @ conf ${proposal.confidence.toFixed(2)}; horizon ${proposal.horizonSeconds}s; ${proposal.rationale}`.slice(0, 500),
-              inputs: { direction: proposal.direction, confidence: proposal.confidence, horizonSeconds: proposal.horizonSeconds, expiresAt: proposal.expiresAt, mark: market.mark, model: usedModel },
+              inputs: { direction: proposal.direction, confidence: proposal.confidence, horizonSeconds: proposal.horizonSeconds, expiresAt: proposal.expiresAt,
+                mark: anchor.mark, markObservedAt: anchor.time, proposalIssuedAt: proposal.createdAt,
+                anchorUncertaintyMs: issuedAt - Date.parse(anchor.time), labelPolicy: 'approximate: fresh sampled anchor may precede issue by up to 60s',
+                promptMark: market.mark, promptObservedAt: market.time, model: usedModel },
               riskChecks: [{ check: 'shadow-mode', pass: true, detail: 'no orders; journal-only' }],
             });
-            this.trackPersona(proposal, market.mark);
+            this.trackPersona(proposal, anchor);
             if (this.personaStreaks[agent.agentId]) { this.personaStreaks[agent.agentId] = 0; this.store.set('agentPersonaStreaks', this.personaStreaks); }
             valid.push(proposal);
             proposals++;
           } catch (error) {
+            if (error instanceof RuntimeInterrupted || error instanceof RequestAccountingBlocked) return this.finish(proposals, rejections, shadowsOpened, shadowsClosed);
+            if (error instanceof RequestCapReached) {
+              this.journalCap(this.requestsUsed());
+              return this.finish(proposals, rejections, shadowsOpened, shadowsClosed);
+            }
             rejections++;
             this.personaStreaks[agent.agentId] = (this.personaStreaks[agent.agentId] ?? 0) + 1;
             this.store.set('agentPersonaStreaks', this.personaStreaks);
@@ -213,32 +273,40 @@ export class AgentRuntime {
               riskChecks: [{ check: 'shadow-mode', pass: true, detail: 'no orders; journal-only' }],
             });
           }
-          this.store.set(`agentRequests:${this.dayKey()}`, this.requestsUsed() + 1);
         }
-        const ensemble = ensembleDirection(valid);
-        if (ensemble) {
+        // Do not re-anchor older votes after a slow peer response. Both their contract
+        // horizons and the shared price observation must still be live at quorum time.
+        const formedAt = this.nowMs();
+        const anchor = this.freshMarket(market, formedAt) ? this.prospectiveAnchor(market.symbol, formedAt) : null;
+        const ensemble = anchor ? ensembleDirection(valid.filter(p => Date.parse(p.expiresAt) > formedAt)) : null;
+        if (ensemble && anchor) {
           const id = crypto.randomUUID();
           const priorForSymbol = ((this.store.get('agentShadowPending') ?? []) as PendingShadow[]).filter(p => p.agentId === 'agent-ensemble' && p.symbol === market.symbol).length;
           this.journal.record({
             time: new Date(this.nowMs()).toISOString(), botId: 'agent-ensemble', strategyId: 'agent-llm', symbol: market.symbol,
             decision: 'agent-proposal',
             rationale: `ensemble ${ensemble.direction} @ conf ${ensemble.confidence.toFixed(2)} (${ensemble.agreeing.join(' + ')}; dissent: ${ensemble.dissenting.join(', ') || 'none'}); shadow only`.slice(0, 500),
-            inputs: { direction: ensemble.direction, confidence: ensemble.confidence, mark: market.mark, agreeing: ensemble.agreeing.join(', '), dissenting: ensemble.dissenting.join(', ') },
+            inputs: { direction: ensemble.direction, confidence: ensemble.confidence, mark: anchor.mark, markObservedAt: anchor.time,
+              proposalIssuedAt: new Date(formedAt).toISOString(), anchorUncertaintyMs: formedAt - Date.parse(anchor.time),
+              labelPolicy: 'approximate: fresh sampled anchor may precede issue by up to 60s',
+              promptMark: market.mark, promptObservedAt: market.time, agreeing: ensemble.agreeing.join(', '), dissenting: ensemble.dissenting.join(', ') },
             riskChecks: [
               { check: 'shadow-mode', pass: true, detail: 'no orders; journal-only' },
               { check: 'ensemble-quorum', pass: true, detail: `${ensemble.agreeing.length}-of-${this.agents.length}` },
             ],
           });
           this.openShadow({ id, agentId: 'agent-ensemble', symbol: market.symbol, direction: ensemble.direction,
-            confidence: ensemble.confidence, markAt: market.mark,
+            confidence: ensemble.confidence, markAt: anchor.mark, markObservedAt: anchor.time,
             rationale: `${ensemble.direction} by ${ensemble.agreeing.join(' + ')}`,
             createdAt: new Date(this.nowMs()).toISOString(), expiresAtMs: this.nowMs() + 900 * 1000 });
-          void this.maybeExecute(ensemble, market, priorForSymbol);
+          void this.maybeExecute(ensemble, anchor, priorForSymbol, valid.filter(p => ensemble.agreeing.includes(p.agentId)));
           shadowsOpened++;
         } else {
           this.journal.record({
             time: new Date(this.nowMs()).toISOString(), botId: 'agent-ensemble', strategyId: 'agent-llm', symbol: market.symbol,
-            decision: 'skip', rationale: 'ensemble: no 2-of-3 agreement on a direction',
+            decision: 'skip', rationale: !this.freshMarket(market, this.nowMs())
+              ? 'ensemble rejected: market observation became stale before quorum formation'
+              : 'ensemble: no 2-of-3 agreement among unexpired proposals',
             riskChecks: [{ check: 'shadow-mode', pass: true, detail: 'no orders; journal-only' }],
           });
         }
@@ -269,30 +337,52 @@ export class AgentRuntime {
     this.store.audit('AGENT_RUNTIME_FAILURE', message);
   }
 
+  private censorOverflow(shadow: PendingShadow) {
+    this.journal.record({ time: new Date(this.nowMs()).toISOString(), botId: shadow.agentId,
+      strategyId: 'agent-llm', symbol: shadow.symbol, decision: 'agent-reject',
+      rationale: 'Shadow outcome censored: pending capacity exceeded; excluded from accuracy and gate statistics',
+      inputs: { grade: 'censored', censorReason: 'pending-capacity', proposalId: shadow.id,
+        proposalIssuedAt: shadow.createdAt, targetExpiry: new Date(shadow.expiresAtMs).toISOString() } });
+  }
+
   private openShadow(shadow: PendingShadow) {
     const pending = (this.store.get('agentShadowPending') ?? []) as PendingShadow[];
     pending.push(shadow);
-    while (pending.length > 200) pending.shift();
+    while (pending.length > 200) this.censorOverflow(pending.shift()!);
     this.store.set('agentShadowPending', pending);
   }
 
   /** Every valid persona proposal is tracked to expiry for per-analyst accountability. */
-  private trackPersona(proposal: AgentProposal, markAt: number) {
+  private trackPersona(proposal: AgentProposal, anchor: AgentMarketContext) {
     if (proposal.direction === 'flat') return; // flat votes carry no gradeable direction
     const pending = (this.store.get('agentPersonaPending') ?? []) as PendingShadow[];
     pending.push({ id: proposal.id, agentId: proposal.agentId, symbol: proposal.symbol,
-      direction: proposal.direction, confidence: proposal.confidence, markAt,
+      direction: proposal.direction, confidence: proposal.confidence, markAt: anchor.mark, markObservedAt: anchor.time,
       rationale: proposal.rationale, createdAt: proposal.createdAt,
       expiresAtMs: this.nowMs() + proposal.horizonSeconds * 1000 });
-    while (pending.length > 300) pending.shift();
+    while (pending.length > 300) this.censorOverflow(pending.shift()!);
     this.store.set('agentPersonaPending', pending);
   }
 
+  /** Re-read after inference; never reuse the prompt price as the outcome entry price.
+   *  Feed observations are sampled, not synchronous: expose the bounded issue/sample uncertainty. */
+  private prospectiveAnchor(symbol: string, issuedAt: number): AgentMarketContext | null {
+    return this.context().find(m => m.symbol === symbol && this.freshMarket(m, issuedAt)) ?? null;
+  }
+
+  private freshMarket(market: AgentMarketContext, nowMs: number): boolean {
+    const sampledAt = Date.parse(market.time);
+    return Number.isFinite(market.mark) && market.mark > 0 && Number.isFinite(sampledAt)
+      && sampledAt <= nowMs && nowMs - sampledAt <= GRADING_TOLERANCE_MS;
+  }
+
   /** Grade every expired shadow — ensemble AND per-persona — against the fresh mark.
-   *  No fresh mark for a symbol: the opinion stays open and retries next tick. */
+   *  Missing/stale/pre-expiry observations retry only within the fixed endpoint tolerance. */
   private expireShadows(): number {
     const nowMs = this.nowMs();
-    const marks = new Map(this.context().map(m => [m.symbol, m.mark]));
+    let observations: AgentMarketContext[] = [];
+    try { observations = this.context(); } catch { /* still censor overdue endpoints when the feed fails */ }
+    const marks = new Map(observations.filter(m => this.freshMarket(m, nowMs)).map(m => [m.symbol, m]));
     // Grading, gate counters and pending removal must commit together: a crash must
     // not count the same prediction twice on restart.
     return this.store.db.transaction(() => {
@@ -305,7 +395,7 @@ export class AgentRuntime {
 
   /** Grade one pending list. `fixedBotId` set = ensemble list (all outcomes under
    *  agent-ensemble); undefined = per-persona list (each outcome under its own agentId). */
-  private expireList(storeKey: string, fixedBotId: string | undefined, marks: Map<string, number>, nowMs: number): number {
+  private expireList(storeKey: string, fixedBotId: string | undefined, marks: Map<string, AgentMarketContext>, nowMs: number): number {
     const pending = (this.store.get(storeKey) ?? []) as PendingShadow[];
     if (!pending.length) return 0;
     const remaining = pending.filter(p => {
@@ -314,14 +404,15 @@ export class AgentRuntime {
       const lagMs = nowMs - p.expiresAtMs;
       // Fixed 60s grading tolerance. Beyond it, censor rather than silently change
       // a prediction's horizon. This is a label policy, never a position exit.
-      if (lagMs > 60000) {
+      if (lagMs > GRADING_TOLERANCE_MS) {
         this.journal.record({ time: new Date(nowMs).toISOString(), botId, strategyId: 'agent-llm', symbol: p.symbol,
           decision: 'agent-reject', rationale: 'Shadow outcome censored: expiry endpoint exceeded 60s grading tolerance; excluded from accuracy and gate statistics',
           inputs: { targetExpiry: new Date(p.expiresAtMs).toISOString(), actualLabelTime: new Date(nowMs).toISOString(), labelLagMs: lagMs, grade: 'censored' } });
         return false;
       }
-      const markNow = marks.get(p.symbol);
-      if (markNow === undefined) return true; // wait only within the fixed tolerance
+      const observation = marks.get(p.symbol);
+      if (!observation || Date.parse(observation.time) < p.expiresAtMs) return true;
+      const markNow = observation.mark;
       const signed = p.direction === 'long' ? 1 : -1;
       const movePct = signed * (markNow - p.markAt) / p.markAt * 100;
       // Migrate/seed prior evidence before adding this outcome, otherwise an initial
@@ -334,7 +425,7 @@ export class AgentRuntime {
         time: new Date(nowMs).toISOString(), botId, strategyId: 'agent-llm', symbol: p.symbol,
         decision: 'agent-outcome',
         rationale: `${p.direction} ${p.symbol}: mark ${p.markAt.toFixed(2)} -> ${markNow.toFixed(2)} (${movePct >= 0 ? '+' : ''}${movePct.toFixed(3)}%) => ${movePct > 0 ? 'direction correct' : movePct < 0 ? 'direction wrong' : 'flat'} (shadow, no orders)`.slice(0, 500),
-        inputs: { markAt: p.markAt, markAtExpiry: markNow, direction: p.direction, confidence: p.confidence, agents: p.agentId, grade: movePct > 0 ? 'correct' : movePct < 0 ? 'wrong' : 'flat', targetExpiry: new Date(p.expiresAtMs).toISOString(), actualLabelTime: new Date(nowMs).toISOString(), labelLagMs: lagMs },
+        inputs: { markAt: p.markAt, markAtExpiry: markNow, direction: p.direction, confidence: p.confidence, agents: p.agentId, grade: movePct > 0 ? 'correct' : movePct < 0 ? 'wrong' : 'flat', targetExpiry: new Date(p.expiresAtMs).toISOString(), actualLabelTime: new Date(nowMs).toISOString(), labelLagMs: lagMs, markObservedAt: observation.time },
         riskChecks: [{ check: 'shadow-mode', pass: true, detail: 'no orders; journal-only' }],
       });
       if (fixedBotId === 'agent-ensemble') {
@@ -348,10 +439,26 @@ export class AgentRuntime {
     return pending.length - remaining.length;
   }
 
+  /** Commit each outbound attempt before dispatch, including retries and fallback models.
+   *  No await between the UTC-day snapshot, durable reservation and fetch dispatch. */
+  private reserveRequest() {
+    const day = this.dayKey();
+    this.store.db.transaction(() => {
+      const key = `agentRequests:${day}`;
+      const error = this.requestAccountingError(day);
+      if (error) throw new RequestAccountingBlocked(error);
+      const used = this.store.get(key) ?? 0;
+      if (used >= this.cap) throw new RequestCapReached('daily request cap reached');
+      // Version is day-scoped: legacy counts are preserved, never reinterpreted as exact attempts.
+      this.store.set(`agentRequestAccountingVersion:${day}`, REQUEST_ACCOUNTING_VERSION);
+      this.store.set(key, used + 1);
+    }).immediate();
+  }
+
   /** Ask one persona for a proposal, walking its model chain when a model is
    *  unavailable (404) or overloaded (429/503). Returns the response text AND the
    *  model that actually served it — the journal records the truth, not the plan. */
-  private async askModel(agent: AgentPersona, market: AgentMarketContext, key: string): Promise<{ text: string; model: string }> {
+  private async askModel(agent: AgentPersona, market: AgentMarketContext, key: string, generation: number): Promise<{ text: string; model: string }> {
     const context = { symbol: market.symbol, mark: market.mark, fundingRate: market.fundingRate, accountEquity: market.equity, time: market.time };
     const prompt = `${agent.persona}${this.memoryBlock(agent.agentId)}\n\nCurrent market context (JSON):\n${JSON.stringify(context)}\n\n` +
       'Respond with ONLY a JSON object, no markdown fences, exactly this shape:\n' +
@@ -361,12 +468,18 @@ export class AgentRuntime {
     let lastError: Error = new Error('no model configured');
     for (const model of models) {
       for (let attempt = 1; ; attempt++) {
+        this.assertActive(generation);
+        if (!this.freshMarket(market, this.nowMs())) throw new Error('market context became stale before model dispatch');
+        // Reservation failures must escape the fallback loop: no dispatch on storage failure.
+        this.reserveRequest();
+        const controller = new AbortController();
+        this.inFlight = controller;
         try {
           const response = await this.geminiFetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
             method: 'POST',
             headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
             body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { temperature: 0.7, maxOutputTokens: 512 } }),
-            signal: AbortSignal.timeout(this.options.requestTimeoutMs ?? 30000),
+            signal: AbortSignal.any([controller.signal, AbortSignal.timeout(this.options.requestTimeoutMs ?? 30000)]),
           });
           if (response.ok) {
             const body = await response.json() as any;
@@ -377,8 +490,11 @@ export class AgentRuntime {
           lastError = new Error(`model ${model} HTTP ${response.status}`);
           break; // this model is unavailable: fall through to the next in the chain
         } catch (error) {
+          this.assertActive(generation);
           lastError = error as Error;
-          break; // network/abort on this model: the chain ends here this cycle
+          break; // network/timeout can try the next configured fallback
+        } finally {
+          if (this.inFlight === controller) this.inFlight = null;
         }
       }
     }
@@ -394,8 +510,10 @@ export class AgentRuntime {
     ensemble: { direction: 'long' | 'short'; confidence: number; agreeing: string[] },
     market: AgentMarketContext,
     priorForSymbol: number,
+    proposals: AgentProposal[],
   ) {
-    if (!this.store.get('agentExecEnabled')) return;
+    if (!this.freshMarket(market, this.nowMs()) || proposals.some(p => Date.parse(p.expiresAt) <= this.nowMs())) return;
+    if (this.stopped || !this.store.get('agentEnabled') || !this.store.get('agentExecEnabled')) return;
     if (priorForSymbol > 0) return; // one open opinion per symbol: no pyramiding
     const execute = this.options.execute;
     if (!execute) { this.journalExecution('agent-reject', market, 'execution unavailable: no executor is wired into this runtime'); return; }
@@ -408,6 +526,7 @@ export class AgentRuntime {
     if (!(quantity > 0)) { this.journalExecution('agent-reject', market, 'sizing rounded to zero'); return; }
     const side = ensemble.direction === 'long' ? 'buy' : 'sell';
     const reason = `ensemble ${ensemble.direction} @ conf ${ensemble.confidence.toFixed(2)} (${ensemble.agreeing.join(' + ')})`;
+    if (!this.freshMarket(market, this.nowMs()) || proposals.some(p => Date.parse(p.expiresAt) <= this.nowMs())) return;
     try {
       await execute({ id: `agent-${crypto.randomUUID()}`, symbol: market.symbol, side, quantity, agentId: 'agent-ensemble', reason });
       this.journalExecution('agent-order', market, `paper ${side} ${quantity} ${market.symbol} (envelope ${pct}%): ${reason}`.slice(0, 500), { side, quantity, price: market.mark });

@@ -1,5 +1,5 @@
 import { test, expect } from 'bun:test';
-import { mkdtempSync, writeFileSync, readFileSync, existsSync, mkdirSync, rmSync, symlinkSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, readFileSync, existsSync, mkdirSync, rmSync, rmdirSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Database } from 'bun:sqlite';
@@ -74,5 +74,13 @@ test('traversal and symlink roots/descendants are refused without touching exter
     const link = join(f.root, 'link'); symlinkSync(actual, link, process.platform === 'win32' ? 'junction' : 'dir');
     expect(() => assertSafePath(join(link, 'new-file'))).toThrow('symlink');
     expect(() => restoreCheck(f.file, join(link, 'restore'))).toThrow('symlink');
+    expect(() => assertSafePath(link, link)).toThrow('symlink');
+    expect(existsSync(join(actual, 'restore'))).toBe(false);
+    const nested = join(actual, 'nested'); mkdirSync(nested);
+    expect(() => assertSafePath(join(link, 'nested', 'new', 'file'))).toThrow('symlink');
+    rmdirSync(nested); rmdirSync(actual);
+    expect(() => assertSafePath(link)).toThrow('symlink');
+    expect(() => assertSafePath(join(link, 'missing', 'file'))).toThrow('symlink');
+    expect(assertSafePath(join(f.root, 'ordinary', 'new', 'file'))).toBe(join(f.root, 'ordinary', 'new', 'file'));
   } finally { f.clean(); }
 });

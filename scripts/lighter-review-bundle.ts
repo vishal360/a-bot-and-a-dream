@@ -3,6 +3,7 @@ import { basename, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { acceptanceSourceFiles, sha256, type EvidenceHash } from './lighter-acceptance-evidence';
 import { evaluateWindowsClock } from './lighter-acceptance-clock';
+import { assertSafePath } from '../src/path-safety';
 
 const safety = Object.freeze({ automationAuthorized: false, agentsEnabled: false, executionEnabled: false, liveSigningEnabled: false });
 const helperFiles = [
@@ -26,7 +27,7 @@ export const reviewStageArguments: Readonly<Record<string, readonly string[]>> =
   failedShort: ['run', 'scripts/inspect-lighter-acceptance.ts', '4b7bb361-1c97-41f2-bfcc-46893bf47c44'],
 });
 const rootFiles = ['.dockerignore', '.gitignore', 'Dockerfile', 'README.md', 'bun.lock', 'index.html',
-  'package.json', 'tsconfig.json', 'playwright.config.ts', 'vite.config.ts', 'uptill.txt', 'AGENTS.md'];
+  'package.json', 'tsconfig.json', 'playwright.config.ts', 'vite.config.ts', 'uptill.txt', 'AGENTS.md', 'Dashboard.cmd'];
 const sourceAllowed = (file: string) => rootFiles.includes(file) || helperFiles.includes(file) ||
   /^(?:src|scripts|tests|e2e|docs|\.github\/workflows)\/[A-Za-z0-9_./-]+\.(?:ts|tsx|css|md|ps1|sh|yml|yaml|py|txt|toml)$|^research\/[A-Za-z0-9_./-]+\.(?:py|txt|toml|json)$/.test(file);
 const safePath = (file: string) => typeof file === 'string' && /^[A-Za-z0-9._/-]+$/.test(file) &&
@@ -39,6 +40,7 @@ const decode = (bytes: Uint8Array) => new TextDecoder('utf-8', { fatal: true }).
 /** Refuse links in every component, traversal, special files and oversized reads. */
 async function readBounded(directory: string, file: string, limit = 16 * 1024 * 1024) {
   if (!safePath(file)) throw new Error(`Unsafe relative path: ${file}`);
+  assertSafePath(directory);
   const base = resolve(directory);
   let path = base;
   while (true) {
@@ -48,11 +50,12 @@ async function readBounded(directory: string, file: string, limit = 16 * 1024 * 
     if (parent === path) break;
     path = parent;
   }
-  path = base;
+  let step = base;
   for (const part of file.split('/')) {
-    path = resolve(path, part);
-    if (lstatSync(path).isSymbolicLink()) throw new Error(`Linked file path refused: ${file}`);
+    step = resolve(step, part);
+    if (lstatSync(step).isSymbolicLink()) throw new Error(`Linked file path refused: ${file}`);
   }
+  path = assertSafePath(resolve(base, file), base);
   const stat = lstatSync(path);
   if (!stat.isFile() || stat.size > limit) throw new Error(`Unbounded or non-file evidence: ${file}`);
   const bytes = new Uint8Array(await Bun.file(path).arrayBuffer());

@@ -1,6 +1,7 @@
 import { lstatSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { sha256 } from '../../scripts/lighter-acceptance-evidence';
+import { assertSafePath } from '../../src/path-safety';
 
 /** Local validation provenance only; no clock certification or readiness writes. */
 export const validationHelpers = Object.freeze([
@@ -10,16 +11,18 @@ export const validationHelpers = Object.freeze([
 
 export async function readValidationSource(root: string, file: string) {
   const rootFiles = ['.dockerignore', '.gitignore', 'Dockerfile', 'README.md', 'bun.lock', 'index.html',
-    'package.json', 'tsconfig.json', 'playwright.config.ts', 'vite.config.ts', 'uptill.txt', 'AGENTS.md'];
+    'package.json', 'tsconfig.json', 'playwright.config.ts', 'vite.config.ts', 'uptill.txt', 'AGENTS.md', 'Dashboard.cmd'];
   if (typeof file !== 'string' || file.split('/').some(part => !part || part === '.' || part === '..') ||
       (!rootFiles.includes(file) && !validationHelpers.includes(file) &&
-       !/^(?:src|scripts|tests|e2e|docs|\.github\/workflows)\/[A-Za-z0-9_./-]+\.(?:ts|tsx|css|md|ps1|yml|yaml)$/.test(file)))
+       !/^(?:src|scripts|tests|e2e|docs|\.github\/workflows)\/[A-Za-z0-9_./-]+\.(?:ts|tsx|css|md|ps1|sh|yml|yaml|py|txt|toml)$|^research\/[A-Za-z0-9_./-]+\.(?:py|txt|toml|json)$/.test(file)))
     throw new Error(`Non-source path refused: ${file}`);
+  assertSafePath(root);
   let path = root;
   for (const part of file.split('/')) {
     path = resolve(path, part);
     if (lstatSync(path).isSymbolicLink()) throw new Error(`Linked source path refused: ${file}`);
   }
+  path = assertSafePath(resolve(root, file), root);
   const stat = lstatSync(path);
   if (!stat.isFile() || stat.size > 4 * 1024 * 1024) throw new Error(`Source must be a bounded ordinary file: ${file}`);
   const bytes = new Uint8Array(await Bun.file(path).arrayBuffer());
@@ -31,12 +34,14 @@ export async function readValidationSource(root: string, file: string) {
 export async function readValidationArtifact(directory: string, file: string) {
   if (typeof file !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._-]*(?:\/[A-Za-z0-9][A-Za-z0-9._-]*)*\.(?:json|log|sqlite)$/.test(file) ||
       file.split('/').some(part => part === '.' || part === '..')) throw new Error(`Unsafe validation artifact: ${file}`);
+  assertSafePath(directory);
   let path = directory;
   if (!lstatSync(path).isDirectory() || lstatSync(path).isSymbolicLink()) throw new Error('Linked validation directory refused');
   for (const part of file.split('/')) {
     path = resolve(path, part);
     if (lstatSync(path).isSymbolicLink()) throw new Error(`Linked validation artifact refused: ${file}`);
   }
+  path = assertSafePath(resolve(directory, file), directory);
   const stat = lstatSync(path);
   if (!stat.isFile() || stat.size > 16 * 1024 * 1024) throw new Error(`Unbounded validation artifact: ${file}`);
   const bytes = new Uint8Array(await Bun.file(path).arrayBuffer());
