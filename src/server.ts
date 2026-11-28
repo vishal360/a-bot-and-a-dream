@@ -217,7 +217,14 @@ const server = Bun.serve({
         }
         if (url.pathname === '/api/feeds/lighter') return json(feed.status());
         if (url.pathname === '/api/fleet') return json(fleet.status());
-        if (url.pathname === '/api/fleet/journal') return json({ entries: journal.list({ botId: url.searchParams.get('botId') ?? undefined, limit: Number(url.searchParams.get('limit') ?? 200) }) });
+        if (url.pathname === '/api/fleet/journal') {
+          const botId = url.searchParams.get('botId') ?? undefined;
+          const limit = Number(url.searchParams.get('limit') ?? 200);
+          const beforeId = url.searchParams.get('beforeId');
+          return json({ entries: beforeId === null
+            ? journal.list({ botId, limit })
+            : journal.historyBeforeId(Number(beforeId), limit, botId) });
+        }
         if (url.pathname === '/api/archive') return json(archive ? archive.status() : { enabled: false });
         if (url.pathname === '/api/agents') return json(agents.status());
         if (url.pathname === '/api/agents/activity') return json(agents.activity(Number(url.searchParams.get('limit') ?? 150)));

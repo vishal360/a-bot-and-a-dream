@@ -4,11 +4,19 @@
 
 The earlier advisory response was a plan, not a claim that its UI changes already existed. This implementation prioritizes usable research first, honest tactical presentation second, and explicit operational/live gates third. It does not enable real-money execution, submit transactions, collect keys, automatically optimize strategies, or assert profitability.
 
-## Implemented in this pass
+## Current workspaces (2026-11-28)
+
+Trading opens first. Wide screens show the market bar and balances above the chart and paper ticket, with positions under the chart and history below both. On phones use **Go to workspace** and **Jump to order ticket**. The chart shows recorded market snapshots or realized paper equity and identifies its source in the toolbar.
+
+Research Lab shows dataset, strategy, validation mode and job status in the header. Use **Prior experiments** to reopen a saved run. Configure data, strategy and costs in the setup column and use the adjacent validation panel on wider screens. Narrow screens stack the controls. Run progress and retained evidence stay with the validation panel. Synthetic data requires the explicit **Load synthetic demo** action.
+
+The workflow grouping draws on [Vibe-Trading](https://github.com/HKUDS/Vibe-Trading/blob/main/guides/research-lab.md). Panel hierarchy draws on [OpenBB Workspace](https://docs.openbb.co/workspace/analysts/dashboards), and chart placement draws on [Jesse](https://docs.jesse.trade/docs/charts/interactive-charts). ALGORY uses its own frontend and recorded paper data.
+
+## Implementation
 
 | Item | Concrete implementation |
 |---|---|
-| ALGORY aesthetic | Void/carbon surfaces, crimson wireframes and solid active navigation, sharp corners, monospace labels and tables, green/cyan/amber semantics, responsive top command bar. Local font stacks need no external font download. |
+| ALGORY workspace | Graphite surfaces, teal navigation, amber paper status and rose danger controls. The grouped desktop rail and compact phone picker share the same destinations. System font stacks and tabular figures keep the interface local. |
 | Command center | Paper equity and realized P&L from the paper ledger, latest experiment equity/drawdown, actual journal feed/paper trade tape, health/outbox status, incubation table and rule-based coach brief. |
 | Radar/family map | Counts derive from stored experiments and registered strategies. Radar is decorative; family dots are catalog grouping, not learned similarity or simulated populations. No fabricated generations, returns or FULL badges. |
 | Unified Research Lab | Replaces the main legacy Backtest Lab UI with four explicit stages: data, strategy, risk/costs, validation. Registry includes existing baselines and all four research candidates. |
@@ -68,6 +76,10 @@ Two rows demonstrate format, not sufficient research history. Legacy rows use IS
 
 ## Verification
 
+- The 2026-11-28 revision passed typecheck, the production build, all 567 Bun tests and all 12 desktop/mobile Edge tests. The responsive review exercised all ten destinations at five widths from 360 through 1440 px.
+
+### Historical verification of the original Research Lab
+
 - Final full unit/integration regression: **543 passed, 0 failed; 3,604 assertions across 69 files**. TypeScript check passed.
 - Production build passed: 46 modules, approximately 349KB JS and 49KB CSS before gzip. Diff whitespace check passed (only existing LF/CRLF normalization warnings).
 - Full desktop/mobile Edge E2E: **8 passed**, covering existing manual-paper order/recovery/cancellation workflows plus new research and command-center views.
@@ -75,7 +87,5 @@ Two rows demonstrate format, not sufficient research history. Legacy rows use IS
 - Independent read-only review findings were fixed and targeted source-review/research tests passed. Browser screenshots are generated under ignored test-results for review; automated layout/interaction checks do not substitute for operator visual preference feedback.
 
 The initial full run exposed the existing source-review allowlist rejecting the recently committed root Dashboard.cmd. The exact filename was added to both source allowlists, and the full rerun above is clean. No validation gate was bypassed.
-
-No commit/push is implied by this pass; review current Git status. No changes were copied into the original checkout or deployed to an already running process.
 
 Independent review also fixed legacy OHLC gap stretching, protected canceled/completed jobs from late worker errors, handled synchronous worker startup/dispatch failures, and bound cache identity to transitive strategy helpers and engine sources. The complete engine identity is persisted with each new job. Regression source-review allowlists now explicitly include the existing Dashboard.cmd launcher rather than rejecting the whole tracked tree; no arbitrary extension allowance was added.

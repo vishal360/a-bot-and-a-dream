@@ -30,7 +30,7 @@ function harness(options: { paper?: any; feed?: any; fills?: any[] } = {}) {
       stats: { mark: 100.5, index: 100, fundingRate: 0.001, last: 100 } }),
     evidence: { recentTrades: () => [] }
   };
-  const journal = new DecisionJournal(store);
+  const journal = new DecisionJournal(store, 5000, null);
   const registry = new StrategyRegistry();
   registry.register(breakoutV1);
   for (const strategy of researchStrategies) registry.register(strategy);
@@ -115,6 +115,61 @@ test('guard dwell, then breakout sizing, fill attribution and journaling work en
   expect(decisions).toContain('submit');
   expect(decisions).toContain('fill');
   expect(journal.list({ botId: 'fleet-brk', limit: 10 }).find(r => r.decision === 'submit')?.strategy_hash).toMatch(/^[a-f0-9]{64}$/);
+});
+
+test('holds retain observed evidence without claiming order admission or journaling every tick', async () => {
+  const { fleet, journal, submitted, advance, feed } = harness();
+  const bookTime = '2026-10-27T10:00:01.000Z';
+  const originalRead = feed.read;
+  feed.read = (...args) => ({
+    ...originalRead(...args)!, receivedAt: bookTime, publicationTimeMs: Date.parse(bookTime), nonce: 23, epoch: 'e1'
+  });
+  fleet.create({ slug: 'quiet', strategyId: 'breakout-v1', symbol: 'BTC' });
+  fleet.startBot({ id: 'fleet-quiet' });
+  advance(1000); await fleet.tick();
+  const entries = () => journal.list({ botId: 'fleet-quiet' });
+  expect(entries()[0]).toMatchObject({
+    decision: 'skip', inputs: { stage: 'before-proposal' }, risk_checks: [{ check: 'automation-enabled', pass: false }]
+  });
+  fleet.enable({ confirm: 'ENABLE PAPER AUTOMATION' });
+  for (let i = 0; i < 65; i++) { advance(1000); await fleet.tick(); }
+  const holds = () => entries().filter(row => row.decision === 'hold');
+  expect(holds()).toHaveLength(1);
+  expect(holds()[0]).toMatchObject({
+    rationale: 'Warming up: 2/30 samples',
+    order_id: null,
+    risk_checks: null,
+    inputs: {
+      evidenceVersion: 1, stage: 'strategy-proposal', action: 'hold', bookReceivedAt: bookTime,
+      bookNonce: 23, bookEpoch: 'e1', bestBid: 100, bestAsk: 101, fundingRate: 0.001
+    }
+  });
+  expect(JSON.parse(holds()[0].inputs.parameters)).toMatchObject({ lookbackSeconds: 900 });
+  expect(journal.historySinceId(0)).toContainEqual(holds()[0]);
+  for (let i = 0; i < 15 * 60; i++) { advance(1000); await fleet.tick(); }
+  expect(holds()).toHaveLength(2);
+  expect(holds()[0].rationale).toContain('Inside band');
+  expect(submitted).toHaveLength(0);
+  expect(journal.count('fleet-quiet', '2026-10-27T00:00:00Z')).toBe(0);
+});
+
+test('failed hold history writes roll back and retry without sampling the hold away', async () => {
+  const { fleet, journal, store, advance } = harness();
+  fleet.create({ slug: 'retry', strategyId: 'breakout-v1', symbol: 'BTC' });
+  fleet.startBot({ id: 'fleet-retry' });
+  fleet.enable({ confirm: 'ENABLE PAPER AUTOMATION' });
+  store.db.exec(`CREATE TRIGGER reject_hold_history BEFORE INSERT ON decision_history
+    WHEN NEW.decision = 'hold' BEGIN SELECT RAISE(ABORT, 'fixture history failure'); END;`);
+  advance(1000);
+  await fleet.tick();
+  expect(fleet.status().decisionEvidence).toMatchObject({
+    failures: 1, lastError: { botId: 'fleet-retry', message: expect.stringContaining('fixture history failure') }
+  });
+  expect(journal.list().filter(row => row.decision === 'hold')).toHaveLength(0);
+  store.db.exec('DROP TRIGGER reject_hold_history');
+  advance(1000); await fleet.tick();
+  expect(journal.list().filter(row => row.decision === 'hold')).toHaveLength(1);
+  expect(journal.historySinceId(0).filter(row => row.decision === 'hold')).toHaveLength(1);
 });
 
 test('unhealthy feed blocks opens but never blocks reductions', async () => {

@@ -55,6 +55,16 @@ test('the total-equity loss brake blocks new entries on UNREALIZED losses and su
   await h.fleet.tick();
   const skips = h.journal.list({ botId: 'fleet-alpha', limit: 10 }).filter(e => e.decision === 'skip');
   expect(skips.some(e => e.rationale.includes('equity loss brake'))).toBe(true);
+  for (let i = 1; i < 10; i++) {
+    h.setEquity(9800 - i);
+    h.advance(1000);
+    await h.fleet.tick();
+  }
+  const brakeSkips = h.journal.list({ botId: 'fleet-alpha' })
+    .filter(e => e.decision === 'skip' && e.risk_checks?.some((check: { check: string }) => check.check === 'equity-brake'));
+  expect(brakeSkips).toHaveLength(1);
+  expect(brakeSkips[0].inputs.equityUsd).toBe(9800);
+  h.setEquity(9800);
   const audits = h.store.db.query("SELECT * FROM audit WHERE action = 'FLEET_EQUITY_BRAKE'").all() as any[];
   expect(audits.length).toBe(1);
   const st = h.fleet.status() as any;

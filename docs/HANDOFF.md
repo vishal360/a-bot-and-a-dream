@@ -1,14 +1,20 @@
 # HANDOFF — Agent Work Log & Context ("A Bot and a Dream")
 
-Last updated: 2026-11-26 (re-verified recovered tree; commit and push state recorded)
+Last updated 2026-11-28.
 
-## Current continuation status (2026-11-26)
+## Current state (2026-11-28)
 
-- **Git state before this documentation follow-up:** local `main` is at `58e1240` ("Add ALGORY Command Center, unified Research Lab, and agent/path-safety hardening"), one commit **ahead of `origin/main` (`4f211f2`)**. It is committed but **not yet pushed to GitHub**. This verification found only `docs/HANDOFF.md` and `docs/RECOVERY_STATUS.md` as pending edits; those should be committed separately after `git diff --check`.
-- **Re-verified from the committed tree (Bun 1.4.4, workspace-local TEMP):** `tsc --noEmit` exit 0; `bun test ./tests --timeout 20000` **564 pass / 0 fail** across 70 files (3,738 assertions); `bun test ./data/resumption/acceptance-hardening-helpers.test.ts` 4 pass / 0 fail; `bun run build` exit 0 (46 modules, ~351KB JS / ~49KB CSS). Playwright browser flows were not re-run in this check.
-- **Still true after this increment — do not overstate:** the agent paper-execution hook is deliberately **not wired** into `src/server.ts`; `execution.executorWired` is false and unlock is refused. Agent outcome labels use a post-response observation with bounded (≤60s) interval uncertainty, not a strict prospective anchor. Legacy research jobs (created before evidence retention) remain viewable but are explicitly unverified and non-rerunnable. Research retention is bounded and fails closed at capacity; it is not an archive. No profitability, venue-funding corroboration or live readiness is established.
+- **Repository.** This increment follows `cc5cbe6`, the common local and GitHub `main` baseline confirmed by fetch. See the current Git refs for the published revision. Historical commit and runtime observations below are dated.
+- **Product direction.** ALGORY is a local Lighter-first crypto terminal for manual paper trading, deterministic paper bots and reproducible research. The AI lane grades shadow proposals. The [Research Lab handoff](ALGORY_RESEARCH_HANDOFF.md) covers the interface and research limits. The [implementation audit](IMPLEMENTATION_STATUS.md) and [next stages](NEXT_STAGES.md) cover the release gates.
+- **Terminal.** Trading opens first. The desktop rail groups Desk, Research and Operations. On phones, **Go to workspace** reaches all ten screens. The market bar groups quotes and feed status. Trading puts the chart beside the paper ticket on wide screens, with positions directly under the chart. On narrow screens chart, ticket and positions stack, and **Jump to order ticket** moves focus to the ticket. Research Lab keeps prior experiments and current run state in its header, with validation controls beside setup when room permits.
+- **Fleet evidence.** **Bot fleet → Decision journal → Why?** opens the evidence stored with a decision. Sampled holds, structured skips and proposal/submission outcomes carry the information available at their respective stages. **Earlier decisions** reads the durable history with a cursor. See the [Fleet guide](FLEET.md) for sampling, retention, API behavior and retry handling.
+- **Windows.** Use `Dashboard.cmd` for the control panel or the optional `scripts/terminal-shortcut.ps1` wrapper for separate Start and Stop shortcuts. Default dashboard port is 3001. The launcher tracks process ownership and stopping takes local monitoring offline. See the [launcher guide](WINDOWS_LAUNCHER.md).
+- **Verification.** Bun 1.4.4 typecheck and production build passed. The full Bun suite passed 567 tests across 70 files. All 12 Playwright tests passed on desktop and mobile Edge. Rendered fixture checks covered ten destinations at 360, 390, 768, 1024 and 1440 px. These runs used isolated fixtures.
+- **Operating boundaries.** Live execution remains locked. The optional AI paper executor is unwired and `execution.executorWired` is false. Agent outcome labels record bounded timing uncertainty from post-response observations. Legacy research jobs remain viewable with unverified provenance and no exact rerun. Evidence retention is bounded and fails closed at capacity. Strategy profitability, venue corroboration and live readiness remain open.
 
-## Prior continuation status (2026-11-18) — supersedes stale state below
+Continue with the remaining evidence gates in the [recovery summary](RECOVERY_STATUS.md). Keep the local database, vault key, logs and captures outside the repository.
+
+## Prior continuation status (2026-11-18 and 2026-11-26)
 
 - **Consolidated onto `main` from `4f211f2` + recovered local increments**:
   - ALGORY Command Center and unified Research Lab (`src/web/CommandCenter.tsx`, `src/web/ResearchLab.tsx`, `src/web/algory.css`, `src/research-jobs.ts`, `src/research-lab.ts`, `src/research-worker.ts`, `e2e/research.pw.ts`, `docs/ALGORY_RESEARCH_HANDOFF.md`).
@@ -23,8 +29,7 @@ Last updated: 2026-11-26 (re-verified recovered tree; commit and push state reco
   - `bun run build`: PASS (46 modules)
   - `git diff --check`: PASS (exit 0)
 - **Prior DeepSeek Harness continuation (2026-11-11)**: Audited GitHub HEAD 58e08c8 in a separate workspace clone (pushed through `4f211f2`). See [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md), [NEXT_STAGES.md](NEXT_STAGES.md), and [RECOVERY_STATUS.md](RECOVERY_STATUS.md) for earlier code-reviewed repairs and remaining gates. Historical state/paths/claims below are retained as context, not present operational evidence.
-Maintainer protocol: EVERY work session appends a dated entry to "Session log"
-(section 3) and refreshes "Current state" (section 2) before finishing.
+Maintainer protocol: append a dated entry to the session log and refresh the current state above when continuing this handoff.
 
 ## 0. How to use this file (any AI agent or operator)
 
@@ -38,10 +43,9 @@ Maintainer protocol: EVERY work session appends a dated entry to "Session log"
 ## 1. Project identity & environment
 
 - Project: "A Bot and a Dream" — local-first crypto trading terminal (paper only).
-- Repo path: `C:\Users\Awperation\.cline\data\workspaces\chat\trading-terminal`
-  (lives inside Cline's data dir; work via absolute paths — never relocate it).
+- Checkout: use the workspace containing this file. Earlier sessions used a separate Cline checkout. Confirm the checkout and port before operating either instance.
 - GitHub: `vishal360/a-bot-and-a-dream` (origin/main).
-- Stack: Bun 1.4.2, TypeScript (strict), React 19, Vite 7, SQLite WAL,
+- Stack: Bun 1.4.4, TypeScript (strict), React 19, Vite 7, SQLite WAL,
   Playwright e2e on Edge. `bun run check` = `tsc --noEmit` + `bun test ./tests`
   + `vite build`. `bun start` -> http://127.0.0.1:3000 (PORT env overrides).
 - Shells: ZCode sessions used Git Bash; AutoClaw sessions use PowerShell.
@@ -64,7 +68,7 @@ Maintainer protocol: EVERY work session appends a dated entry to "Session log"
   and distilled into AutoClaw Memory. Earlier history: Cline -> ZCode handoff
   completed 2026-10-27 (see zcode-memories and uptill.txt).
 
-## 2. Current state (refreshed 2026-10-28, end of AutoClaw session)
+## 2. Historical state at the end of the 2026-10-28 AutoClaw session
 
 - HEAD: `59b1aa3`, PUSHED (`f8ca257..59b1aa3` on origin/main; latest six:
   72d1fe0 handoff-untracking + protocol fix, 75cce66 backup first-run fix +
@@ -113,17 +117,22 @@ Maintainer protocol: EVERY work session appends a dated entry to "Session log"
   < 99%, longest unhealthy 222s > 30s, clock drift 2.4s > 2s, 456 disconnects vs
   216 budget; zero gaps/recording failures. When resumed: run it on the VM and
   read `report.json` — never assume a pass.
-- This file (`docs/HANDOFF.md`) is intentionally UNTRACKED git metadata: keep it
-  out of commits (agent/operator context, not product source).
+- Historical handoff tracking rules applied to that checkout. This repository tracks this handoff under `docs/`.
 
 ## 3. Session log
 
+### 2026-11-28 — Decision evidence, terminal layout and Windows shortcuts
+
+- Added durable Fleet decision inspection and paginated history, including sampled holds, stable gate reasons and evidence for paper submissions. Covered cursor exclusion, legacy records, caught diagnostic write failures and protective reductions with fixture tests.
+- Kiro with Claude Opus 5.5 on High implemented two frontend passes. Vibe-Trading informed the workflow groups, OpenBB informed panel hierarchy and Jesse informed chart and trade context. The local follow-up corrected header sizing, put wide-screen position evidence directly beneath the chart and checked the phone picker with the Fleet browser test.
+- Added the Start and Stop wrapper that delegates to the existing managed launcher. The project source and runbooks are portable. Desktop shortcuts and runtime data belong to each local machine.
+
 ### 2026-11-18 / re-verified 2026-11-26 — Post-reset recovery and paper-reliability hardening
 
-- 2026-11-28 follow-up: rechecked local `main` vs `origin/main`, reran no source work, consolidated the recovery assessment in `docs/RECOVERY_STATUS.md` and recorded the commit/push distinction. These two documentation edits are to be committed separately; no push or commit is claimed until verified.
+- The prior recovery assessment was consolidated in `docs/RECOVERY_STATUS.md` and recorded in `cc5cbe6`.
 
 - Recovered the full project from the reset: all 242 files of GitHub `4f211f2` were present locally, plus 11 unpublished ALGORY/Research Lab files and six modified tracked files. The recovered folder was snapshotted before changes; operator data/keys were copied, never edited.
-- Committed as `58e1240` (local only, one ahead of `origin/main`): ALGORY Command Center, unified Research Lab with retained-evidence reproducibility (`research_evidence` / `research_attempts`, exact-input export, explicit rerun), agent reliability fixes (separate 15s grading timer, durable per-HTTP-attempt request budget, stale-quorum rejection, `executorWired` gating), Windows junction/reparse path-safety, and consolidated docs.
+- Committed as `58e1240` and included in the GitHub baseline: ALGORY Command Center, unified Research Lab with retained-evidence reproducibility (`research_evidence` / `research_attempts`, exact-input export, explicit rerun), agent reliability fixes (separate 15s grading timer, durable per-HTTP-attempt request budget, stale-quorum rejection, `executorWired` gating), Windows junction/reparse path-safety, and consolidated docs.
 - Evidence for the committed tree: typecheck 0; 564/564 unit+integration tests; 4/4 acceptance-helper tests; production build clean. These are software checks only — they do not establish a trading edge, venue funding semantics, or live readiness.
 - Runtime-history finding: the current database and all three saved DB backups contain zero fills and zero agent decision-history rows, and the lone archived journal's timestamps match a test fixture. The recovered runtime state therefore does not demonstrate the original operating history; the ~1.12GB market-capture archive remains available for separate validation.
 
@@ -784,7 +793,9 @@ votes, reasoning, veto votes, the thought process — beyond the raw journal.
   entries from the real Gemini smoke). Pushed 5351db7..8f5ee25. Staged
   resumption package untouched.
 
-## 4. Deliberately NOT done (open threads, in roadmap order)
+## 4. Historical open threads from the October 2026 sessions
+
+For current priorities, see [the recovery summary](RECOVERY_STATUS.md#next-steps-evidence-first) and the current state above.
 
 1. 24h acceptance on a cloud VM — DEFERRED by the operator. Runbook:
    `docs/CLOUD_ACCEPTANCE.md` (Bun + chrony, one 24h command, read report.json).
@@ -818,21 +829,14 @@ votes, reasoning, veto votes, the thought process — beyond the raw journal.
 - Fail-closed: missing or malformed evidence refuses; never infer a pass.
 - Automation, agent workers and live signing stay LOCKED unless the operator
   explicitly unlocks a gate.
-- Review bundle discipline: scripts/lighter-review-bundle.ts fingerprints all
-  TRACKED sources; a .docx or stray root file that gets committed breaks
-  tests/lighter-foundation-gate. Untracked files are invisible to the bundle.
-  Allowed: root files in the bundle's rootFiles list, and
-  src|scripts|tests|e2e|docs|.github/workflows files with ts|tsx|css|md|ps1|
-  yml|yaml|py|txt|toml, plus research/ with py|txt|toml|json.
-- While the resumption package is staged, commit with explicit pathspecs and
-  never `git add -A`.
+- The review bundle fingerprints tracked files and untracked, non-ignored files. Keep release artifacts and runtime state in their designated local paths. Review source additions against the allowlist in `scripts/lighter-review-bundle.ts`.
+- Review the staged paths before committing, particularly when another workstream shares the checkout.
 - The operator's standing standard (2026-10-27): do the whole thing — tests,
   docs, no parking when the permanent solve is within reach, no workarounds
   when the real fix exists; push back where the operator is wrong.
-- Keep this file current: append a dated Session log entry and refresh section 2
-  at the end of every session, in every tool (ZCode, AutoClaw, anything else).
+- Keep this file current by appending a dated session log entry and refreshing the current state at the top.
 
-## SYSTEM MAP — what exists and why (2026-11-02)
+## Historical system map (2026-11-02)
 
 One sentence of intent: a local-first paper trading terminal whose ONLY currency
 is honesty — every claim measured against recorded reality, every AI accountable

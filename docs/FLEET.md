@@ -51,36 +51,69 @@ book/stats/public-trade context plus a 1s mid-price window maintained per bot.
 
 ## Research promotion gate
 
-A strategy config may run as a fleet bot only after the research lane's
-SPA/StepM multiplicity gate found that it beats holding cash on a recorded
-capture, corrected for the number of configurations tried
-(research/spa_verify.py decides; src/promotion.ts enforces). The ratchet:
+Fleet manifests serve as paper configuration allowlists. The single-capture
+SPA/StepM script produces screening evidence. Independent research approval
+requires separate evidence. See [the external-review implementation status](IMPLEMENTATION_STATUS.md).
 
 - **unverified** - no `research/promotions.json` installed. Bots run as before,
   and `GET /api/fleet` labels the mode so the unverified state is never silent.
 - **strict** - a valid manifest is installed. `create`/`update` refuse any
-  (strategy, params) that is not promoted exactly, and running bots skip with a
-  `research-promotion` risk check instead of proposing. An entry is void once
+  (strategy, params) absent from the allowlist. Running bots record a
+  `research-promotion` refusal for ineligible entry proposals. An entry is void once
   the strategy's `artifactHash` changes (code edits invalidate promotions) or
   the params differ in any way.
 - **refusing** - a manifest exists but is malformed, or was produced by a
   different verifier version. Every config is refused until research re-runs.
 
-Install or inspect the manifest with
-`bun run scripts/research-promote.ts --capture <exported-capture.json> --market SYMBOL`
-(it replays the candidate configs on the same frames, runs the verifier, and
-only on a PASS verdict writes `research/promotions.json` atomically). FAIL
-verdicts are archived under `research/verdicts/` (git-ignored) and install
-nothing: no verdict, no promotion. `--check` prints the current gate mode.
+Run `bun run scripts/research-promote.ts --capture <exported-capture.json> --market SYMBOL`
+to archive a screening verdict under `research/verdicts/` (git-ignored). The
+command refuses manifest installation, including on a PASS. Use `--check`
+to inspect the current gate mode.
 
 ## Decision journal
 
-`decision_journal` (SQLite, bounded to 5,000 rows) records bot lifecycle events,
-every actionable proposal, every submission and its outcome, guard transitions
-and skips with reasons — each with the strategy id, inputs snapshot, risk-check
-results and order id. Routine holds are not journaled. Read at
-`GET /api/fleet/journal?botId=`. The journal is local evidence, not an
-attestation: local administrators can alter the database.
+`decision_journal` is the latest 5,000 rows. Every committed row also goes
+into append-only SQLite `decision_history` in the same transaction. Open
+**Bot fleet → Decision journal → Why?** to inspect the saved rationale,
+strategy identity, observed inputs, order or observation identifiers, and
+the checks actually recorded for that event. **Earlier decisions** reads
+from durable history beyond the recent rows. The API accepts
+`GET /api/fleet/journal?beforeId=<id>&limit=50` with an exclusive cursor and
+optional `botId`. Calls without a cursor still return the recent ring.
+
+- A **hold** is an evaluated strategy proposal. It records selected
+  decision-time inputs. Order admission checks are only evaluated for
+  actionable proposals.
+- A **skip** records the gate that prevented progress, with a stage value
+  distinguishing a skipped evaluation from a blocked proposal. It stores
+  the observed failure reason even when prices or drawdown are changing.
+- A **submit** links the decision and its proposed order by ID. Paper
+  outcomes show the executor's returned status and observation ID when
+  available. A feed epoch and nonce identify the observed book, while a
+  full replay requires separate capture evidence.
+
+Holds are sampled at the first observation of a bot's run, then every 15
+minutes of a continuous hold. After a non-hold outcome or operator
+pause, the next hold is eligible once 60 seconds have elapsed since the last
+hold record. This caps repeated hold samples to one per minute per bot
+within a server session. Skips are throttled per bot and stable check,
+usually once every 30 seconds. Lifecycle, guard and paper submission records
+retain their own journal paths. The history stores observations and sampled
+reasons, so gaps between rows carry no per-tick decision count.
+
+Existing rows remain readable and display missing fields as unrecorded.
+If a hold or skip write fails, its transaction rolls back, sampling can
+retry on another tick, and Fleet shows the session's failure count. A paper
+submission still requires its own journal write. This is local evidence and
+can be changed by a database administrator.
+
+The read-only agent workflow builds on these records. A later analyst should
+receive bounded, as-of evidence from an explicit investigation request and
+return claims tied to those records. Verify citations and values in code before
+showing the answer. A second model needs demonstrated incremental value on
+saved investigations. Evaluate any proposed veto against both the frozen rule
+and a deterministic veto baseline, including foregone trades and model costs.
+The fleet journal remains the source for its own observed decisions.
 
 ## P&L attribution (read this before comparing bots)
 

@@ -4,7 +4,7 @@ import type { Store } from './store';
 
 export type DecisionKind =
   | 'bot-create' | 'bot-update' | 'bot-delete' | 'bot-start' | 'bot-pause' | 'bot-halt'
-  | 'propose' | 'skip' | 'submit' | 'fill' | 'partial' | 'reject'
+  | 'propose' | 'hold' | 'skip' | 'submit' | 'fill' | 'partial' | 'reject'
   | 'guard-pause' | 'guard-resume' | 'automation-enable' | 'automation-disable'
   | 'agent-proposal' | 'agent-reject' | 'agent-outcome' | 'agent-order' | 'health-alert';
 export type RiskCheck = { check: string; pass: boolean; detail?: string };
@@ -21,11 +21,11 @@ const SYMBOL = /^[A-Za-z0-9._/-]{1,80}$/;
 const ID = /^[a-z0-9-]{3,40}$/;
 const STRATEGY = /^[a-z0-9-]{2,60}$/;
 const KINDS: DecisionKind[] = ['bot-create', 'bot-update', 'bot-delete', 'bot-start', 'bot-pause', 'bot-halt',
-  'propose', 'skip', 'submit', 'fill', 'partial', 'reject', 'guard-pause', 'guard-resume', 'automation-enable', 'automation-disable',
+  'propose', 'hold', 'skip', 'submit', 'fill', 'partial', 'reject', 'guard-pause', 'guard-resume', 'automation-enable', 'automation-disable',
   'agent-proposal', 'agent-reject', 'agent-outcome', 'agent-order', 'health-alert'];
 const bounded = (value: unknown, max: number) => typeof value === 'string' && value.length <= max ? value : null;
 
-/** Append-only bounded log of every automated decision, its inputs and its risk checks.
+/** Durable automated decision evidence with a bounded dashboard view.
  *  Local evidence, not tamper-proof: local administrators can alter the database. */
 export class DecisionJournal {
   private archiveDir: string | null;
@@ -107,6 +107,15 @@ export class DecisionJournal {
     if (!Number.isInteger(limit) || limit < 1 || limit > 1000) throw new Error('Invalid journal query limit');
     return (this.store.db.query('SELECT * FROM decision_history WHERE id > ? ORDER BY id ASC LIMIT ?').all(afterId, limit) as any[])
       .map(r => ({ ...r, inputs: r.inputs ? JSON.parse(r.inputs) : null, risk_checks: r.risk_checks ? JSON.parse(r.risk_checks) : null }));
+  }
+  historyBeforeId(beforeId: number, limit = 50, botId?: string) {
+    if (!Number.isSafeInteger(beforeId) || beforeId < 1) throw new Error('Invalid journal cursor');
+    if (!Number.isInteger(limit) || limit < 1 || limit > 1000) throw new Error('Invalid journal query limit');
+    if (botId !== undefined && !ID.test(botId)) throw new Error('Invalid bot ID');
+    const rows = botId === undefined
+      ? this.store.db.query('SELECT * FROM decision_history WHERE id < ? ORDER BY id DESC LIMIT ?').all(beforeId, limit)
+      : this.store.db.query('SELECT * FROM decision_history WHERE id < ? AND bot_id = ? ORDER BY id DESC LIMIT ?').all(beforeId, botId, limit);
+    return (rows as any[]).map(r => ({ ...r, inputs: r.inputs ? JSON.parse(r.inputs) : null, risk_checks: r.risk_checks ? JSON.parse(r.risk_checks) : null }));
   }
   list(options: { botId?: string; limit?: number } = {}) {
     const limit = options.limit ?? 200;

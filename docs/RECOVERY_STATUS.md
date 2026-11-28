@@ -1,23 +1,25 @@
-# Recovery and reliability status — 2026-11-26
+# Recovery and reliability status — 2026-11-28
 
 This is the current post-reset recovery summary. The dated handoffs and audits linked below contain more detail; older historical sections are not current runtime evidence.
 
 ## Source control and recovered increment
 
-- Local `main` is at `58e1240740a1128969081a6ccd136257c69ea3bd` (`58e1240`, “Add ALGORY Command Center, unified Research Lab, and agent/path-safety hardening”).
-- The remote `origin/main` last observed was `4f211f261da4d0e1e246c9f6780f0ac68ea08ec6` (`4f211f2`). Local main is one commit ahead; `58e1240` has **not been pushed**. The documentation edits in this update also remain uncommitted until the follow-up documentation commit is made.
+- GitHub `main` includes the recovered implementation in `58e1240` and its documentation checkpoint in `cc5cbe6`. A fresh fetch confirmed `cc5cbe6` as the shared baseline before the 2026-11-28 update.
 - Before the hardening work, a hash comparison found all 242 GitHub tree files present locally, plus the recovered ALGORY/Research Lab implementation and six modified tracked files. The recovered local source was kept; it was not replaced with a fresh clone.
 - The committed increment includes the ALGORY Command Center and Research Lab; bounded, retained research input/evidence and attempt records; fail-closed exact rerun; agent timer/request accounting/stale proposal safeguards; honest `executorWired` status with the execution hook left unwired; and Windows junction/reparse path checks.
+- The 2026-11-28 increment adds structured Fleet decision evidence and history paging, the revised desktop and mobile workspaces, and the separate Windows shortcut wrapper. The [handoff](HANDOFF.md) describes the current paths and operating boundaries.
 
 ## Verification evidence
 
-Run against commit `58e1240` on 2026-11-26 using workspace-local Bun 1.4.4, `TEMP`/`TMP` inside the workspace, and the recovered `node_modules`:
+The 2026-11-28 Windows fixture run passed typecheck, production build, 567 Bun tests across 70 files and all 12 desktop/mobile Edge tests. The visual review exercised all ten destinations at 360, 390, 768, 1024 and 1440 px.
+
+Historical recovery verification ran against commit `58e1240` on 2026-11-26 using workspace-local Bun 1.4.4, a workspace-local temporary directory and the recovered dependencies:
 
 - TypeScript `tsc --noEmit`: **PASS** (exit 0).
 - Unit/integration tests `bun test ./tests --timeout 20000`: **564 passed, 0 failed**, across 70 files, 3,738 assertions.
 - Acceptance-hardening helpers: **4 passed, 0 failed**, 41 assertions.
 - Production build: **PASS**, 46 modules, 351.48 kB JS / 48.91 kB CSS before gzip.
-- `git diff --check`: **PASS** before this documentation-only follow-up.
+- `git diff --check`: **PASS**.
 - Playwright browser flows were **not** rerun in this verification. No server, model API, feed acceptance run or venue order was started.
 
 These are software checks, not proof of strategy profitability, feed continuity, venue conformance, operational reliability or live readiness.
@@ -56,11 +58,9 @@ Backups/alerts have local primitives, but independent remote durability, encrypt
 
 ## Next steps (evidence-first)
 
-1. Commit the pending documentation corrections, then push the local recovery/hardening commit and documentation commit to GitHub if origin authentication permits. Verify remote `main` afterward; do not force-push.
-2. Open the Research Lab and inspect its usability on desktop/mobile; rerun the browser suite when practical.
-3. Check the archive's schema, cadence, gaps and symbol/product coverage offline before deciding whether it supports any research question. Preserve original inputs and record every attempt across tools.
-4. If conducting forward paper observation, define the strategy, metrics, time window, invalidation rules, costs and data-quality gates in advance. Keep it paper-only; report inconclusive/failing results honestly.
-5. Keep model costs bounded and paper-execution hook unwired. Correct its lifecycle/risk architecture and test it independently before considering paper orders from AI proposals.
-6. Treat actual testnet acceptance, venue-correlated funding/accounting, independent backups/alerts and explicit operator authority as separate prerequisites. Mainnet remains locked.
+1. Check archive schema, cadence, gaps and symbol/product coverage offline before using it for research. Preserve original inputs and record every attempt across tools.
+2. For forward paper observation, define the strategy, metrics, time window, invalidation rules, costs and data-quality gates in advance. Record inconclusive outcomes and failures.
+3. Budget model costs and keep the paper-execution hook unwired until its intent lifecycle and risk behavior have independent coverage.
+4. Track testnet acceptance, venue-correlated funding/accounting, independent backups and alerts, and explicit operator authority as separate prerequisites. Mainnet remains locked.
 
 See [the current handoff](HANDOFF.md), [implementation audit](IMPLEMENTATION_STATUS.md), [execution/durability stages](NEXT_STAGES.md), and [Research Lab guide](ALGORY_RESEARCH_HANDOFF.md).

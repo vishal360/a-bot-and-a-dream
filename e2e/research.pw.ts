@@ -12,12 +12,14 @@ test('tactical command center and guided research use real jobs without fictitio
   try {
     await expect.poll(async () => { try { return (await fetch(base + '/api/health')).status; } catch { return 0; } }).toBe(200);
     await page.goto(base);
-    await page.getByRole('button', { name: 'Command center', exact: true }).click();
+    // Phones navigate with the workspace picker; wider layouts use the grouped nav buttons.
+    const go = async (name: string) => { const picker = page.getByLabel('Go to workspace', { exact: true }); if (await picker.isVisible()) await picker.selectOption(name); else await page.getByRole('button', { name, exact: true }).click(); };
+    await go('Command center');
     await expect(page.getByRole('heading', { name: 'PORTFOLIO COMMAND' })).toBeVisible();
     await page.getByRole('button', { name: 'RADAR', exact: true }).click();
     await expect(page.getByText('0 ACTIVE / NO GENETIC ENGINE')).toBeVisible();
     await page.screenshot({ path: testInfo.outputPath('command-center.png'), fullPage: true });
-    await page.getByRole('button', { name: 'Research Lab', exact: true }).click();
+    await go('Research Lab');
     await expect(page.getByRole('button', { name: 'Run research', exact: true })).toBeDisabled();
     const legacy = [0,1,2,4,5].map(m => ({ time: new Date(1700000000000 + m * 60000).toISOString(), open: 100, high: 101, low: 99, close: 100 }));
     await page.getByLabel('Upload candle JSON', { exact: true }).setInputFiles({ name: 'gapped.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(legacy)) });
@@ -51,10 +53,10 @@ test('tactical command center and guided research use real jobs without fictitio
     expect(rerun.rerunOf).toBe(job.id);
     await expect.poll(async () => (await (await page.request.get(base + '/api/research/jobs/' + rerun.id)).json()).status).toBe('completed');
     await expect(page.getByRole('button', { name: 'Export retained evidence' })).toBeEnabled();
-    await page.getByRole('button', { name: 'AI agents', exact: true }).click();
+    await go('AI agents');
     await expect(page.getByRole('button', { name: 'Paper executor not connected' })).toBeDisabled();
     expect((await page.request.post(base + '/api/agents/promote', { data: { confirm: 'ENABLE AGENT PAPER ORDERS' }, headers: { Origin: base } })).status()).toBe(400);
-    await page.getByRole('button', { name: 'Research Lab', exact: true }).click();
+    await go('Research Lab');
     expect((await page.request.post(base + '/api/research/jobs', { data: {}, headers: { Origin: 'https://foreign.example' } })).status()).toBe(403);
     await page.screenshot({ path: testInfo.outputPath('research-lab.png'), fullPage: true });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);

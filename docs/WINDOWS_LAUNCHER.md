@@ -4,6 +4,8 @@ Double-click `Dashboard.cmd`, or use the **A Bot and a Dream Dashboard** desktop
 
 Default URL: **http://127.0.0.1:3001**. Port 3001 avoids the existing original terminal on port 3000. This launcher starts this checkout's dashboard and its own `data` directory; it does not import, migrate, replace or stop the original checkout, and the two dashboards do not share account/history state.
 
+Separate Start and Stop desktop shortcuts can target `powershell.exe` with `-NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -File "<checkout>\scripts\terminal-shortcut.ps1" -Action Start` or `-Action Stop`. Set their working directory to the checkout. The shortcut script displays startup errors and asks for confirmation before stopping. If Bun is available only in a separate directory, append `-BunDirectory "<directory containing bun.exe>"`.
+
 ## Initial requirements
 
 Bun must be installed at `%USERPROFILE%\.bun\bin\bun.exe` or available on PATH. Run `bun install` once after a fresh clone. On this machine dependencies are already installed. Each cold start rebuilds the browser assets, then launches the local server hidden in the background. You do not need to type Bun commands on ordinary use.

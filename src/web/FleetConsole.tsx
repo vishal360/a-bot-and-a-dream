@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import './fleet.css';
 
 type ParamSpec = { key: string; label: string; min: number; max: number; default: number; integer?: boolean };
@@ -10,13 +10,20 @@ type FleetBot = {
   windowSamples: number; openNotionalUsd: number; dayRealizedUsd: number;
   attribution: { realized: number; fees: number; trades: number; winRate: number; fills: number; volume: number } | null;
 };
-type JournalEntry = { id: number; time: string; bot_id: string; strategy_id: string; symbol: string; decision: string; side: string | null; quantity: number | null; price: number | null; rationale: string | null; error: string | null; risk_checks: { check: string; pass: boolean; detail?: string }[] | null };
+type JournalEntry = {
+  id: number; time: string; bot_id: string; strategy_id: string; strategy_hash?: string | null;
+  symbol: string; decision: string; side: string | null; quantity: number | null; price: number | null;
+  rationale: string | null; error: string | null; order_id?: string | null;
+  inputs?: Record<string, number | string | boolean | null> | null;
+  risk_checks: { check: string; pass: boolean; detail?: string }[] | null;
+};
 type FleetState = {
   enabled: boolean;
   guard: { state: string; reason: string | null; healthyFraction: { fraction: number; samples: number } | null; counters: Record<string, number>; lastSampleAt: string | null };
   strategies: StrategyMeta[];
   bots: FleetBot[];
   journal: JournalEntry[];
+  decisionEvidence?: { failures: number; lastError: { botId: string; time: string; message: string } | null };
   limits: { note: string; maxBots: number };
   sparklines?: Record<string, { t: number; v: number }[]>;
 };
@@ -25,7 +32,52 @@ type ReplayResult = { netPnl: number; trades: { side: string; entry: number; exi
 
 const money = (v: number | null | undefined) => v == null ? '—' : v.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 2 });
 const signed = (v: number) => `${v > 0 ? '+' : ''}${money(v)}`;
-const DECISION_COLORS: Record<string, string> = { fill: 'green', 'bot-pause': 'red', reject: 'red', submit: 'green', 'guard-pause': 'red', 'guard-resume': 'green', skip: 'amber' };
+const DECISION_COLORS: Record<string, string> = { fill: 'green', 'bot-pause': 'red', reject: 'red', submit: 'green', 'guard-pause': 'red', 'guard-resume': 'green', skip: 'amber', hold: 'paper' };
+const INPUT_LABELS: Record<string, string> = {
+  action: 'Strategy action', parameters: 'Strategy parameters', marketId: 'Venue market ID',
+  bookReceivedAt: 'Book received at', bookPublicationTimeMs: 'Book published at',
+  bookEpoch: 'Feed epoch', bookNonce: 'Book nonce', statsPublicationTimeMs: 'Market stats published at',
+  bestBid: 'Best bid', bestAsk: 'Best ask', mid: 'Mid price', spread: 'Spread',
+  mark: 'Mark price', fundingRate: 'Funding rate as reported', positionQuantity: 'Position quantity',
+  equityUsd: 'Account equity (USD)', samples: 'Strategy window samples', paperStatus: 'Paper executor status',
+  observationId: 'Paper observation ID'
+};
+const STAGE_LABELS: Record<string, string> = {
+  'before-proposal': 'No proposal produced', 'strategy-proposal': 'Strategy proposal evaluated',
+  'paper-submission': 'Paper submission intent recorded', 'paper-outcome': 'Paper executor returned a result'
+};
+
+function DecisionDetail({ entry }: { entry: JournalEntry }) {
+  const { evidenceVersion, stage, ...evidence } = entry.inputs ?? {};
+  const fields = Object.entries(evidence);
+  return <>
+    <p className="hint">{entry.symbol} · {entry.bot_id} · {new Date(entry.time).toLocaleString()} · {entry.decision}</p>
+    <p>{entry.rationale ?? 'No rationale was recorded.'}</p>
+    {entry.error && <p className="red">{entry.error}</p>}
+    <dl className="fleet-evidence">
+      <dt>Strategy</dt><dd>{entry.strategy_id}</dd>
+      <dt>Strategy hash</dt><dd>{entry.strategy_hash ?? 'Unrecorded'}</dd>
+      {stage && <><dt>Stage</dt><dd>{STAGE_LABELS[String(stage)] ?? String(stage)}</dd></>}
+      {entry.order_id && <><dt>Paper order ID</dt><dd>{entry.order_id}</dd></>}
+      {entry.side && <><dt>Order side</dt><dd>{entry.side}</dd></>}
+      {entry.quantity !== null && <><dt>Quantity</dt><dd>{entry.quantity}</dd></>}
+      {entry.price !== null && <><dt>Price</dt><dd>{entry.price}</dd></>}
+    </dl>
+    <h4>Recorded inputs</h4>
+    {fields.length ? <dl className="fleet-evidence">{fields.map(([key, value]) => <React.Fragment key={key}>
+      <dt>{INPUT_LABELS[key] ?? key}</dt>
+      <dd>{value == null ? 'Unavailable' : key.endsWith('TimeMs') && typeof value === 'number'
+        ? new Date(value).toISOString() : String(value)}</dd>
+    </React.Fragment>)}</dl> : <p className="hint">No input snapshot was recorded for this event.</p>}
+    {evidenceVersion === 1 && stage === 'strategy-proposal' && <p className="hint">These are selected inputs observed by the fleet. Reconstructing the full strategy window requires separate capture evidence.</p>}
+    <h4>Risk checks</h4>
+    {entry.risk_checks?.length ? <ul className="fleet-checks">{entry.risk_checks.map(check => <li key={check.check}>
+      <strong className={check.pass ? 'green' : 'red'}>{check.pass ? 'Passed' : 'Blocked'} · {check.check}</strong>
+      {check.detail && <span> · {check.detail}</span>}
+    </li>)}</ul> : <p className="hint">{entry.decision === 'hold' && evidenceVersion === 1
+      ? 'The strategy held. Order admission checks did not run.' : 'No risk-check results were recorded for this event.'}</p>}
+  </>;
+}
 
 export default function FleetConsole() {
   const [data, setData] = useState<FleetState | null>(null), [error, setError] = useState(''), [notice, setNotice] = useState(''), [busy, setBusy] = useState(false);
@@ -33,7 +85,33 @@ export default function FleetConsole() {
   const [form, setForm] = useState<{ slug: string; name: string; strategyId: string; symbol: string; leverage: number; maxNotionalPerOrder: number; maxOpenNotional: number; maxOrdersPerHour: number; maxDailyLossUsd: number; params: Record<string, number> }>({ slug: '', name: '', strategyId: '', symbol: 'BTC', leverage: 1, maxNotionalPerOrder: 1000, maxOpenNotional: 2000, maxOrdersPerHour: 30, maxDailyLossUsd: 100, params: {} });
   const [replay, setReplay] = useState<{ captureId: string; strategyId: string; symbol: string; notionalPerOrderUsd: number; capital: number; feeBps: number }>({ captureId: '', strategyId: '', symbol: 'BTC', notionalPerOrderUsd: 1000, capital: 10000, feeBps: 2 });
   const [result, setResult] = useState<ReplayResult | null>(null);
+  const [selectedDecision, setSelectedDecision] = useState<JournalEntry | null>(null);
+  const decisionDialog = useRef<HTMLDialogElement>(null);
+  const [historyPage, setHistoryPage] = useState<JournalEntry[] | null>(null);
+  const [oldestRetainedId, setOldestRetainedId] = useState<number | null>(null);
+  const [historyBusy, setHistoryBusy] = useState(false);
+  const [historyError, setHistoryError] = useState('');
+  const journalRows = historyPage ?? data?.journal ?? [];
+  const oldestVisibleId = journalRows.at(-1)?.id;
+  const historyEnd = oldestVisibleId === oldestRetainedId;
   const refresh = async () => { const r = await fetch('/api/fleet'); if (!r.ok) throw new Error('Unable to read fleet state'); setData(await r.json()); };
+  const showEarlier = async () => {
+    const beforeId = oldestVisibleId;
+    if (!beforeId || historyBusy) return;
+    setHistoryBusy(true);
+    setHistoryError('');
+    try {
+      const response = await fetch(`/api/fleet/journal?beforeId=${beforeId}&limit=50`);
+      if (!response.ok) throw new Error('Unable to read older decisions.');
+      const { entries } = await response.json() as { entries: JournalEntry[] };
+      if (entries.length) setHistoryPage(entries);
+      if (entries.length < 50) setOldestRetainedId(entries.at(-1)?.id ?? beforeId);
+    } catch (error) {
+      setHistoryError((error as Error).message);
+    } finally {
+      setHistoryBusy(false);
+    }
+  };
   useEffect(() => {
     refresh().catch(e => setError(e.message));
     fetch('/api/feeds/lighter/captures').then(r => r.json()).then(c => setCaptures(c.captures ?? [])).catch(() => {});
@@ -105,15 +183,37 @@ export default function FleetConsole() {
         <button className="full" disabled={busy || !replay.captureId} onClick={async () => { const res = await act('fleet/backtest', replay); if (res?.result) setResult(res.result); }}>▷ Run replay</button>
         {result && <><div className="metrics compact">{metric('NET P&L', signed(result.netPnl), `${result.trades.length} trades`, true)}{metric('MAX DRAWDOWN', `${(result.maxDrawdown * 100).toFixed(2)}%`, 'On replayed equity')}{metric('WIN RATE', `${(result.winRate * 100).toFixed(1)}%`, `Fees ${money(result.feesUsd)}`)}{metric('PROFIT FACTOR', result.profitFactor?.toFixed(2) ?? 'N/A', result.symbol)}</div><div className="warnings">{result.warnings.map(w => <p key={w}>△ {w}</p>)}</div><div className="table-scroll"><table><thead><tr>{['Side', 'Entry', 'Exit', 'Net P&L', 'Reason'].map(h => <th key={h}>{h}</th>)}</tr></thead><tbody>{result.trades.map((t, i) => <tr key={i}><td className={t.side === 'long' ? 'green' : 'red'}>{t.side}</td><td className="mono">{money(t.entry)}</td><td className="mono">{money(t.exit)}</td><td className={`mono ${t.pnl < 0 ? 'red' : 'green'}`}>{signed(t.pnl)}</td><td>{t.reason}</td></tr>)}</tbody></table></div><p className="hint">Saved to experiments — register it as a paper strategy from the Backtest lab.</p></>}</section>
     </div>
-    <section className="panel"><div className="row"><h3>Decision journal</h3><span className="badge">EVERY AUTOMATED DECISION + RISK CHECKS</span></div>
+    <section className="panel"><div className="row"><h3>Decision journal</h3></div>
+      {data.decisionEvidence?.lastError && <p className="red" role="status">
+        {data.decisionEvidence.failures} decision evidence write failures this session.
+        {' '}Last failure for {data.decisionEvidence.lastError.botId} at {new Date(data.decisionEvidence.lastError.time).toLocaleTimeString()}.
+      </p>}
       <div className="table-scroll"><table><thead><tr>{['Time', 'Bot', 'Decision', 'Order', 'Rationale', 'Risk checks'].map(h => <th key={h}>{h}</th>)}</tr></thead>
-        <tbody>{data.journal.map(j => <tr key={j.id}>
+        <tbody>{journalRows.map(j => <tr key={j.id}>
           <td className="mono muted">{new Date(j.time).toLocaleTimeString()}</td>
           <td>{j.bot_id}<small className="muted" style={{ display: 'block' }}>{j.strategy_id}</small></td>
-          <td><span className={`badge ${DECISION_COLORS[j.decision] ?? ''}`}>{j.decision}</span></td>
+          <td><span className={`badge ${DECISION_COLORS[j.decision] ?? ''}`}>{j.decision}</span>
+            <button type="button" className="fleet-why" aria-label={`Why? ${j.decision} for ${j.bot_id}, entry ${j.id}`}
+              onClick={() => { setSelectedDecision(j); decisionDialog.current?.showModal(); }}>Why?</button></td>
           <td className="mono">{j.side ? `${j.side.toUpperCase()} ${j.quantity ?? ''}` : '—'}{j.price ? <small className="muted" style={{ display: 'block' }}>{money(j.price)}</small> : null}</td>
           <td style={{ whiteSpace: 'normal', minWidth: 260 }}>{j.rationale}{j.error && <small className="red" style={{ display: 'block' }}>{j.error}</small>}</td>
           <td>{j.risk_checks?.length ? j.risk_checks.map(c => <small key={c.check} className={c.pass ? 'green' : 'red'} style={{ display: 'block' }}>{c.pass ? '✓' : '✗'} {c.check}{c.detail ? ` · ${c.detail}` : ''}</small>) : '—'}</td>
-        </tr>)}</tbody></table>{!data.journal.length && <div className="empty">No decisions journaled yet.</div>}</div></section>
+        </tr>)}</tbody></table>{!journalRows.length && <div className="empty">No decisions journaled yet.</div>}</div>
+      {journalRows.length > 0 && <div className="fleet-history">
+        {historyPage && <button type="button" disabled={historyBusy} onClick={() => {
+          setHistoryPage(null); setHistoryError('');
+        }}>Latest decisions</button>}
+        <button type="button" disabled={historyBusy || historyEnd} onClick={showEarlier}>Earlier decisions</button>
+        {historyEnd && <span className="hint" role="status">Reached the oldest retained decisions.</span>}
+        {historyError && <span className="red" role="alert">{historyError}</span>}
+      </div>}
+    </section>
+    <dialog className="fleet-decision-dialog" ref={decisionDialog} aria-labelledby="fleet-decision-title" onClose={() => setSelectedDecision(null)}>
+      <div className="row">
+        <h3 id="fleet-decision-title">Decision details</h3>
+        <form method="dialog"><button>Close</button></form>
+      </div>
+      {selectedDecision && <DecisionDetail entry={selectedDecision}/>}
+    </dialog>
   </div>;
 }
