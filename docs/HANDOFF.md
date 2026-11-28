@@ -1,8 +1,14 @@
 # HANDOFF — Agent Work Log & Context ("A Bot and a Dream")
 
-Last updated: 2026-11-18 (Post-reset recovery, unification & verification)
+Last updated: 2026-11-26 (re-verified recovered tree; commit and push state recorded)
 
-## Current continuation status (2026-11-18) — supersedes stale state below
+## Current continuation status (2026-11-26)
+
+- **Git state before this documentation follow-up:** local `main` is at `58e1240` ("Add ALGORY Command Center, unified Research Lab, and agent/path-safety hardening"), one commit **ahead of `origin/main` (`4f211f2`)**. It is committed but **not yet pushed to GitHub**. This verification found only `docs/HANDOFF.md` and `docs/RECOVERY_STATUS.md` as pending edits; those should be committed separately after `git diff --check`.
+- **Re-verified from the committed tree (Bun 1.4.4, workspace-local TEMP):** `tsc --noEmit` exit 0; `bun test ./tests --timeout 20000` **564 pass / 0 fail** across 70 files (3,738 assertions); `bun test ./data/resumption/acceptance-hardening-helpers.test.ts` 4 pass / 0 fail; `bun run build` exit 0 (46 modules, ~351KB JS / ~49KB CSS). Playwright browser flows were not re-run in this check.
+- **Still true after this increment — do not overstate:** the agent paper-execution hook is deliberately **not wired** into `src/server.ts`; `execution.executorWired` is false and unlock is refused. Agent outcome labels use a post-response observation with bounded (≤60s) interval uncertainty, not a strict prospective anchor. Legacy research jobs (created before evidence retention) remain viewable but are explicitly unverified and non-rerunnable. Research retention is bounded and fails closed at capacity; it is not an archive. No profitability, venue-funding corroboration or live readiness is established.
+
+## Prior continuation status (2026-11-18) — supersedes stale state below
 
 - **Consolidated onto `main` from `4f211f2` + recovered local increments**:
   - ALGORY Command Center and unified Research Lab (`src/web/CommandCenter.tsx`, `src/web/ResearchLab.tsx`, `src/web/algory.css`, `src/research-jobs.ts`, `src/research-lab.ts`, `src/research-worker.ts`, `e2e/research.pw.ts`, `docs/ALGORY_RESEARCH_HANDOFF.md`).
@@ -111,6 +117,15 @@ Maintainer protocol: EVERY work session appends a dated entry to "Session log"
   out of commits (agent/operator context, not product source).
 
 ## 3. Session log
+
+### 2026-11-18 / re-verified 2026-11-26 — Post-reset recovery and paper-reliability hardening
+
+- 2026-11-28 follow-up: rechecked local `main` vs `origin/main`, reran no source work, consolidated the recovery assessment in `docs/RECOVERY_STATUS.md` and recorded the commit/push distinction. These two documentation edits are to be committed separately; no push or commit is claimed until verified.
+
+- Recovered the full project from the reset: all 242 files of GitHub `4f211f2` were present locally, plus 11 unpublished ALGORY/Research Lab files and six modified tracked files. The recovered folder was snapshotted before changes; operator data/keys were copied, never edited.
+- Committed as `58e1240` (local only, one ahead of `origin/main`): ALGORY Command Center, unified Research Lab with retained-evidence reproducibility (`research_evidence` / `research_attempts`, exact-input export, explicit rerun), agent reliability fixes (separate 15s grading timer, durable per-HTTP-attempt request budget, stale-quorum rejection, `executorWired` gating), Windows junction/reparse path-safety, and consolidated docs.
+- Evidence for the committed tree: typecheck 0; 564/564 unit+integration tests; 4/4 acceptance-helper tests; production build clean. These are software checks only — they do not establish a trading edge, venue funding semantics, or live readiness.
+- Runtime-history finding: the current database and all three saved DB backups contain zero fills and zero agent decision-history rows, and the lone archived journal's timestamps match a test fixture. The recovered runtime state therefore does not demonstrate the original operating history; the ~1.12GB market-capture archive remains available for separate validation.
 
 ### 2026-10-28 — Work session via AutoClaw (context migrated from ZCode)
 
