@@ -1,0 +1,18 @@
+{
+  "name": "algory-agent-workbench",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Standalone synthetic Agent Workbench fixture (docs/AGENT_WORKBENCH.md). Deterministic stubs only: no market data, LLM, network, trading or approval.",
+  "scripts": {
+    "workbench": "bun run src/cli.ts",
+    "doctor": "bun run src/cli.ts doctor",
+    "test": "bun test ./test"
+  },
+  "dependencies": {
+    "@langchain/core": "1.5.1",
+    "@langchain/langgraph": "1.7.5",
+    "@langchain/langgraph-checkpoint-sqlite": "1.1.1"
+  },
+  "trustedDependencies": []
+}

@@ -2,7 +2,7 @@
 
 Double-click `Dashboard.cmd`, or use the **A Bot and a Dream Dashboard** desktop shortcut. The control panel has **Start Dashboard**, **Open Dashboard**, and **Stop Dashboard** buttons. Closing the panel leaves the server running; Stop explicitly stops it. Starting opens your default browser when ready.
 
-Default URL: **http://127.0.0.1:3001**. Port 3001 avoids the existing original terminal on port 3000. This launcher starts this checkout's dashboard and its own `data` directory; it does not import, migrate, replace or stop the original checkout, and the two dashboards do not share account/history state.
+Default URL: **http://127.0.0.1:3001**. Port 3001 is used by the current ALGORY checkout. The launcher starts this checkout's dashboard against its own `data` directory. Another checkout has its own launcher ownership and account/history state.
 
 Separate Start and Stop desktop shortcuts can target `powershell.exe` with `-NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -File "<checkout>\scripts\terminal-shortcut.ps1" -Action Start` or `-Action Stop`. Set their working directory to the checkout. The shortcut script displays startup errors and asks for confirmation before stopping. If Bun is available only in a separate directory, append `-BunDirectory "<directory containing bun.exe>"`.
 
@@ -37,3 +37,5 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/dashboard-contro
 ```
 
 The Windows integration test uses a fresh temporary checkout and a fake local health server. It verifies foreign-port refusal, start, duplicate-start identity, status and idempotent Stop without running the actual trading dashboard or touching original data.
+
+For account transfer or a Workbench route returning 404 after a source update, use the [current continuation handoff](CONTINUE_ALGORY.md#use-and-verify-the-local-dashboard). The BTC acceptance observer has its own process and progress window.

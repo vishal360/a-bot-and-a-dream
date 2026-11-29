@@ -11,7 +11,7 @@ test('manual paper workflow persists, rejects unsafe orders and reduces while ha
   let child: ChildProcess | undefined;
   let logs = '';
   const start = async () => {
-    child = spawn('bun', ['--preload', resolve('e2e/market-preload.ts'), resolve('src/server.ts')], { cwd: dir, env: { ...process.env, PORT: String(port) }, stdio: ['ignore', 'pipe', 'pipe'] });
+    child = spawn('bun', ['--preload', resolve('e2e/market-preload.ts'), resolve('src/server.ts')], { cwd: dir, env: { ...process.env, PORT: String(port), FLEET_EVIDENCE_FIXTURE: '1' }, stdio: ['ignore', 'pipe', 'pipe'] });
     child.stdout?.on('data', d => { logs += String(d); }); child.stderr?.on('data', d => { logs += String(d); });
     await expect.poll(async () => { try { return (await fetch(base + '/api/health')).status; } catch { return 0; } }).toBe(200);
   };
@@ -37,6 +37,25 @@ test('manual paper workflow persists, rejects unsafe orders and reduces while ha
     expect(feed.executionEnabled).toBe(false); expect(feed.agentsEnabled).toBe(false);
     await expect(page.getByRole('heading', { name: /BTC \/ USD/ })).toBeVisible();
     await expect(page.getByText('Mainnet validated WebSocket', { exact: true })).toBeVisible();
+    const workspacePicker = page.getByLabel('Go to workspace');
+    const goTo = async (workspace: string) => {
+      if (await workspacePicker.isVisible()) await workspacePicker.selectOption(workspace);
+      else await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('button', { name: workspace, exact: true }).click();
+    };
+    await goTo('Bot fleet');
+    await page.getByRole('button', { name: 'Why? skip for evidence-fixture, entry 1', exact: true }).click({ timeout: 5000 });
+    const decision = page.getByRole('dialog', { name: 'Decision details' });
+    await decision.getByText('Evidence brief', { exact: true }).click();
+    await expect(decision.getByText('fleet-decision:1:bestBid', { exact: true })).toBeVisible();
+    await expect(decision.getByText('fleet-decision:1:check:0:feed-guard', { exact: true })).toBeVisible();
+    await expect(decision.getByText('Unknown', { exact: true }).first()).toBeVisible();
+    await decision.getByRole('button', { name: 'Close', exact: true }).click();
+    await goTo('AI agents');
+    await expect(page.getByLabel('Fixture workspace')).toHaveValue('browser-fixture');
+    await expect(page.getByRole('list', { name: 'Synthetic jobs' })).toContainText('queued-demo · Queued · Attempt 1');
+    await expect(page.getByText('demo-run · Awaiting admission', { exact: true })).toBeVisible();
+    await expect(page.getByText('Backtest Worker', { exact: true })).toBeVisible();
+    await goTo('Trading');
     await page.getByLabel('Paper leverage', { exact: true }).selectOption('2');
     await page.getByRole('button', { name: 'Save paper leverage', exact: true }).click();
     await expect(page.getByRole('heading', { name: /BTC \/ USD/ })).toContainText('2×');

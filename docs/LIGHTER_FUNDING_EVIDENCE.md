@@ -11,17 +11,17 @@ authorize autonomous paper orders or live signing.
    positive payment is credited and negative payment is charged. The `/8` in rate
    calculation does **not** make settlement eight-hourly. These claims support the
    simulator's hourly cadence and signed economics.
-2. [fundings OpenAPI](https://apidocs.lighter.xyz/reference/fundings.md): maximum
+2. [fundings OpenAPI](https://docs.lighter.xyz/api/funding/fundings.md): maximum
    750 records; resolutions `1h`/`1d`; timestamp int64 (example `1640995200`), strings
    `value`, `rate`, `direction`. The schema has no descriptions establishing exact
    value units, direction meaning, accrual-window labeling, revision/finality or
    position eligibility. Examples are not a settlement-order specification.
-3. [positionFunding](https://apidocs.lighter.xyz/reference/positionfunding.md):
+3. [positionFunding](https://docs.lighter.xyz/api/account/positionfunding.md):
    account funding records expose timestamp, funding ID, change, discount, rate,
    position size and side. Authorization is required for main/sub-account indexes;
    public pools may omit it. This is a possible **read-only** corroboration source,
    not permission to request credentials or create venue positions.
-4. [Timestamps](https://apidocs.lighter.xyz/docs/timestamps.md): WebSocket envelope
+4. [Timestamps](https://docs.lighter.xyz/developers/reference/timestamps.md): WebSocket envelope
    timestamps are API-server publication time in ms; trade block time is ms and
    transaction execution time is microseconds. Ordering counters have explicit
    scopes, and cross-clock subtraction is not a latency proof. These rules do not
@@ -56,10 +56,10 @@ comparison does not satisfy any of those unresolved requirements.
 
 ## Public-pool corroboration increment
 
-The [publicPoolsMetadata](https://apidocs.lighter.xyz/reference/publicpoolsmetadata.md)
+The [publicPoolsMetadata](https://docs.lighter.xyz/api/account/publicpoolsmetadata.md)
 endpoint allows public discovery without an account filter/authentication. The
-[positionFunding](https://apidocs.lighter.xyz/reference/positionfunding.md) and
-[trades](https://apidocs.lighter.xyz/reference/trades.md) references explicitly
+[positionFunding](https://docs.lighter.xyz/api/account/positionfunding.md) and
+[trades](https://docs.lighter.xyz/api/orders/trades.md) references explicitly
 permit public-pool reads without main/sub-account authorization. The canonical
 funding Markdown source is now `https://docs.lighter.xyz/trading/funding.md`.
 
@@ -67,6 +67,7 @@ From `C:/Users/Awperation/.cline/data/workspaces/chat/trading-terminal`:
 
 ```powershell
 bun run scripts/corroborate-lighter-funding.ts
+bun run scripts/corroborate-lighter-funding.ts --symbol BTC
 ```
 
 This collector discovers a public protocol pool and unique active BTC/ETH perpetual
@@ -91,6 +92,27 @@ All verification/authorization flags remain false regardless of comparison resul
 The account snapshot is not historical boundary evidence. Recent trades may be
 truncated and do not prove complete holdings. Funding IDs are retained, but their
 scope and relation to fill transaction sequences are not inferred.
+
+### BTC public-pool observation on 2026-11-29
+
+The old API documentation domain redirects endpoint paths to a generic index.
+The collector now uses the current direct official Markdown URLs and continues
+to reject redirects. The BTC-only run returned 25 public-pool funding events for
+market 1. All 25 matched the stated amount and rate interpretation within the
+declared tolerance, with zero missing matched public hours. All 12 retained source
+artifacts were rehashed and checked against their recorded sizes. The local report
+`data/funding-evidence/23c7682f-5297-4028-b5cd-802ed694f257/report.json` has
+SHA-256 `b5c664db49234e7f72ec3f0304b25c8e64f22112754da845c0d654dc4b5e151a`.
+The recent-trade page was truncated. Operator-account fees and settlement,
+timestamp-boundary eligibility, rounding and finality remain unverified.
+
+The venue's published regular-order taker schedule gives a starting point for
+future scenario costs. Standard lists 0 bps and 300 ms, Plus lists 0.5 bps and
+300 ms, and Premium/Advanced with zero staked LIT lists 2.8 bps and 140 ms.
+These are published tier parameters as checked on 2026-11-29. The operator tier,
+effective fees and end-to-end order latency still need evidence. Spread, depth
+and slippage must be measured at the size in the preregistration.
+[Lighter trading fees](https://docs.lighter.xyz/trading/trading-fees.md)
 
 ## Still required before promotion
 

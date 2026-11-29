@@ -1,6 +1,5 @@
 import { mkdirSync } from 'node:fs';
 import { resolve, sep } from 'node:path';
-import { backtest, syntheticBars, type Bar, type Config } from './domain';
 import { Store } from './store';
 import { Vault } from './vault';
 import { Operations } from './operations';
@@ -10,6 +9,9 @@ import { readiness } from './readiness';
 import { Paper } from './paper';
 import { LighterStream } from './lighter-stream';
 import { replayCapture } from './lighter-evidence';
+import { btcFleetEvidenceBrief } from './fleet-evidence-brief';
+import { workbenchView } from './agent-workbench-view';
+import { listNamedWorkspaces } from '../research/workbench/src/workspace';
 import { PaperUpdates } from './paper-updates';
 import { DecisionJournal } from './journal';
 import { FeedHealthGuard } from './feed-health';
@@ -17,7 +19,6 @@ import { StrategyRegistry } from './strategies/registry';
 import { builtinStrategies } from './strategies/builtin';
 import { researchStrategies } from './strategies/research';
 import { FleetManager } from './fleet';
-import { framesFromCapture, replayStrategy } from './backtest-replay';
 import { loadPromotionGate } from './promotion';
 import { DataEngine } from './data-engine';
 import { AgentRuntime } from './agent-runtime';
@@ -25,6 +26,9 @@ import { TelegramAlerter } from './alerts';
 import { HealthMonitor } from './health';
 import { DbBackup } from './backup';
 import { ResearchJobs } from './research-jobs';
+import { ResearchTrials, trialsPath } from './research-trials';
+import { ResearchLabTrials } from './research-lab-trials';
+import { registeredFleetReplay, registeredLegacyBacktest } from './research-trial-lanes';
 mkdirSync('data', { recursive: true });
 const store = new Store('data/terminal.sqlite');
 const operations = new Operations(store, new Vault('data/vault.key'));
@@ -44,6 +48,15 @@ archive?.start();
 const strategyRegistry = new StrategyRegistry();
 for (const strategy of [...builtinStrategies, ...researchStrategies]) strategyRegistry.register(strategy);
 const researchJobs = new ResearchJobs(store, strategyRegistry);
+// Shared research trials registry (docs/RESEARCH_TRIALS.md). If it cannot open, paper and
+// feed paths are unaffected but every new scored research evaluation is refused (fail closed).
+let researchTrials: ResearchTrials | null = null;
+try { researchTrials = new ResearchTrials(trialsPath(process.cwd())); }
+catch (error) { console.error(`Research trials registry unavailable; scored research refused: ${(error as Error).message}`); }
+try { researchTrials?.reconcileDeadOwners({ recordedBy: 'server-startup-reconcile' }); }
+catch (error) { console.error(`Research trials startup reconcile failed: ${(error as Error).message}`); }
+const researchLab = new ResearchLabTrials(store, strategyRegistry, researchJobs, researchTrials);
+setInterval(() => { try { researchLab.sync(); } catch { /* retried next tick */ } }, 2000);
 const feedGuard = new FeedHealthGuard(store);
 const promotion = loadPromotionGate('research/promotions.json', 'research/spa_verify.py');
 const fleet = new FleetManager(store, paper, feed, journal, strategyRegistry, feedGuard, { onWatchChange: () => { void paper.refreshWatched().catch(() => {}); } }, undefined, promotion);
@@ -123,16 +136,17 @@ const server = Bun.serve({
         if (req.method === 'POST') {
           if (![origin, `http://localhost:${port}`].includes(req.headers.get('origin') || '') || !req.headers.get('content-type')?.startsWith('application/json')) return json({ error: 'Same-origin JSON requests required' }, 403);
           const body = await req.json();
-          if (url.pathname === '/api/research/jobs') return json(researchJobs.submit(body), 202);
+          if (url.pathname === '/api/research/jobs') return json(researchLab.submit(body), 202);
           const cancelResearch = url.pathname.match(/^\/api\/research\/jobs\/([a-f0-9-]{36})\/cancel$/);
-          if (cancelResearch) return json(researchJobs.cancel(cancelResearch[1]));
+          if (cancelResearch) return json(researchLab.cancel(cancelResearch[1]));
           const rerunResearch = url.pathname.match(/^\/api\/research\/jobs\/([a-f0-9-]{36})\/rerun$/);
           if (rerunResearch) {
             if (body.confirm !== 'RERUN RESEARCH') throw new Error('Explicit RERUN RESEARCH confirmation required');
-            return json(researchJobs.rerun(rerunResearch[1]), 202);
+            return json(researchLab.rerun(rerunResearch[1]), 202);
           }
           if (url.pathname === '/api/stats/reset') return json(operations.resetStats(body.confirm));
           if (url.pathname === '/api/paper/session') return json(paper.configure(body));
+          if (url.pathname === '/api/paper/fee-profile') return json(paper.setFeeProfile(body));
           if (url.pathname === '/api/paper/baseline-reconcile') return json(await paper.reconcileBaseline(body));
           if (url.pathname === '/api/paper/market') return json(await paper.select(body));
           if (url.pathname === '/api/paper/protection') return json(paper.protect(body));
@@ -162,10 +176,7 @@ const server = Bun.serve({
           else if (url.pathname === '/api/halt') store.halt();
           else if (url.pathname === '/api/reset') { if (body.confirm !== 'RESET') throw new Error('Explicit RESET confirmation required'); store.reset(); }
           else if (url.pathname === '/api/backtest') {
-            const config = body.config as Config;
-            const bars: Bar[] = body.bars ?? syntheticBars(config.asset);
-            const source = body.bars ? 'user-uploaded / unverified' : 'synthetic';
-            const result = backtest(bars, config, source); return json({ id: store.saveRun(result), result });
+            return json(registeredLegacyBacktest({ trials: researchTrials, body, saveRun: result => store.saveRun(result) }));
           } else if (url.pathname === '/api/promote') return json({ hash: store.promote(body.id) });
           else if (url.pathname === '/api/agents/enable') return json(agents.enable(body));
         else if (url.pathname === '/api/agents/disable') return json(agents.disable());
@@ -185,14 +196,7 @@ const server = Bun.serve({
             const captureId = typeof body.captureId === 'string' ? body.captureId : null;
             if (!/^[a-f0-9-]{36}$/.test(captureId ?? '')) throw new Error('Valid capture ID required');
             const capture = feed.evidence!.export(captureId!);
-            const market = capture.manifest.markets.find((m: any) => m.symbol === body.symbol);
-            if (!market) throw new Error('Capture does not include that market');
-            const result = replayStrategy({ registry: strategyRegistry, strategyId: body.strategyId, params: body.params ?? {},
-              market, frames: framesFromCapture(capture), staleMs: capture.manifest.staleMs, marketStats: capture.manifest.marketStats,
-              capital: body.capital ?? 10000, feeBps: Number.isInteger(body.feeBps) ? body.feeBps : 2,
-              leverage: body.leverage ?? 1, notionalPerOrderUsd: body.notionalPerOrderUsd ?? Math.min(1000, (body.capital ?? 10000) - 1), captureId,
-              fundingHistory: body.fundingHistory, executionDelayMs: body.executionDelayMs, maxDepthLevels: body.maxDepthLevels, worstPriceBps: body.worstPriceBps });
-            return json({ id: store.saveRun({ ...result, source: 'recorded-feed-replay' } as any), result });
+            return json(registeredFleetReplay({ trials: researchTrials, registry: strategyRegistry, capture, captureId: captureId!, body, saveRun: result => store.saveRun(result as any) }));
           }
           else return json({ error: 'Unknown endpoint' }, 404);
           return json({ ok: true });
@@ -217,6 +221,11 @@ const server = Bun.serve({
         }
         if (url.pathname === '/api/feeds/lighter') return json(feed.status());
         if (url.pathname === '/api/fleet') return json(fleet.status());
+        if (url.pathname === '/api/fleet/evidence-brief') {
+          const entryId = url.searchParams.get('id');
+          if (entryId === null || !/^[1-9]\d{0,15}$/.test(entryId)) throw new Error('Valid Fleet evidence ID required');
+          return json(btcFleetEvidenceBrief(journal, Number(entryId)));
+        }
         if (url.pathname === '/api/fleet/journal') {
           const botId = url.searchParams.get('botId') ?? undefined;
           const limit = Number(url.searchParams.get('limit') ?? 200);
@@ -228,6 +237,14 @@ const server = Bun.serve({
         if (url.pathname === '/api/archive') return json(archive ? archive.status() : { enabled: false });
         if (url.pathname === '/api/agents') return json(agents.status());
         if (url.pathname === '/api/agents/activity') return json(agents.activity(Number(url.searchParams.get('limit') ?? 150)));
+        if (url.pathname === '/api/agents/workbench') {
+          const name = url.searchParams.get('workspace');
+          try {
+            const lab = resolve('data/lab');
+            return json(name === null ? { workspaces: listNamedWorkspaces(lab) } : workbenchView(lab, name));
+          }
+          catch { return json({ error: 'The named fixture workspace is unavailable or failed validation.' }, 400); }
+        }
         if (url.pathname === '/api/alerts') return json(alerter.status());
 
         if (url.pathname === '/api/feeds/lighter/trades') {

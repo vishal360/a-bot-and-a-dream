@@ -81,6 +81,8 @@ from durable history beyond the recent rows. The API accepts
 `GET /api/fleet/journal?beforeId=<id>&limit=50` with an exclusive cursor and
 optional `botId`. Calls without a cursor still return the recent ring.
 
+Open **Evidence brief** in a BTC decision to see point-in-time typed values with journal citations. Values outside the observed time scope show as Unknown. `GET /api/fleet/evidence-brief?id=<id>` reads the same bounded facts. This deterministic view uses the selected journal entry and applies its own field and timestamp checks.
+
 - A **hold** is an evaluated strategy proposal. It records selected
   decision-time inputs. Order admission checks are only evaluated for
   actionable proposals.

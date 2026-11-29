@@ -1,8 +1,12 @@
 # HANDOFF — Agent Work Log & Context ("A Bot and a Dream")
 
-Last updated 2026-11-28.
+Last updated 2026-11-29.
 
-## Current state (2026-11-28)
+For a new account or Codex chat, start with the [current continuation handoff](CONTINUE_ALGORY.md). It links the Git source checkpoint, the separate BTC observer, the Kiro sessions, setup and verification commands, and the next implementation work.
+
+The 2026-11-29 delivery includes the offline [BTC execution evaluator and depth converter](BTC_EXECUTION_EVALUATOR.md), [paired statistics worker](BTC_TRIAL_STATISTICS.md), [isolated Agent Workbench](AGENT_WORKBENCH.md), [durable jobs and cancellation recovery](AGENT_WORKBENCH_JOBS.md), [Fleet evidence brief](FLEET.md), [shadow model accounting](AGENT_MODEL_ACCOUNTING.md), [paper execution parity](PAPER_PARITY.md) and the [offline release verifier](PAPER_RELEASE_MANIFEST.md). The observer has its own process. See the current handoff for live checks and the remaining evidence gates.
+
+## Snapshot from 2026-11-28
 
 - **Repository.** This increment follows `cc5cbe6`, the common local and GitHub `main` baseline confirmed by fetch. See the current Git refs for the published revision. Historical commit and runtime observations below are dated.
 - **Product direction.** ALGORY is a local Lighter-first crypto terminal for manual paper trading, deterministic paper bots and reproducible research. The AI lane grades shadow proposals. The [Research Lab handoff](ALGORY_RESEARCH_HANDOFF.md) covers the interface and research limits. The [implementation audit](IMPLEMENTATION_STATUS.md) and [next stages](NEXT_STAGES.md) cover the release gates.
@@ -12,7 +16,16 @@ Last updated 2026-11-28.
 - **Verification.** Bun 1.4.4 typecheck and production build passed. The full Bun suite passed 567 tests across 70 files. All 12 Playwright tests passed on desktop and mobile Edge. Rendered fixture checks covered ten destinations at 360, 390, 768, 1024 and 1440 px. These runs used isolated fixtures.
 - **Operating boundaries.** Live execution remains locked. The optional AI paper executor is unwired and `execution.executorWired` is false. Agent outcome labels record bounded timing uncertainty from post-response observations. Legacy research jobs remain viewable with unverified provenance and no exact rerun. Evidence retention is bounded and fails closed at capacity. Strategy profitability, venue corroboration and live readiness remain open.
 
+- **BTC roadmap.** Completed in this local increment: the read-only archive and eligibility audit (`scripts/audit-archive.ts`); the shared research trials registry ([runbook](RESEARCH_TRIALS.md)); the bounded public BTC candle collector with its raw-field fix ([LIGHTER_CANDLES.md](LIGHTER_CANDLES.md)); the public funding exporter bounds fix; a draft research-only BTC rule and preregistration, unregistered and unscored ([BTC_PREREGISTRATION_DRAFT.md](BTC_PREREGISTRATION_DRAFT.md)); and the feed acceptance root witness ([LIGHTER_ACCEPTANCE_WITNESS.md](LIGHTER_ACCEPTANCE_WITNESS.md)). The current archive snapshot has 30.03 h of BTC book and stats coverage and still no complete UTC hour bucket. 24-hour feed acceptance has not been achieved; short observer samples are below the 99% healthy criterion and are being diagnosed. No strategy has been scored and no order sent. The [BTC roadmap](BTC_ROADMAP.md) is the status backlog through to an operator-approved release.
+
 Continue with the remaining evidence gates in the [recovery summary](RECOVERY_STATUS.md). Keep the local database, vault key, logs and captures outside the repository.
+
+The 2026-11-29 local follow-up passed 666 Windows tests and all 12 browser checks.
+Registry v2 provides one-use prospective holdouts and an explicit verified
+backup migration. The independently inspected BTC short observation passed and
+the separate 24-hour run is recording, with a dedicated Windows Terminal
+progress display. Sustained qualification and the first scored candidate are
+still pending. See [BTC roadmap](BTC_ROADMAP.md).
 
 ## Prior continuation status (2026-11-18 and 2026-11-26)
 
@@ -33,9 +46,9 @@ Maintainer protocol: append a dated entry to the session log and refresh the cur
 
 ## 0. How to use this file (any AI agent or operator)
 
-1. Read this file top to bottom.
+1. Start with the [current continuation handoff](CONTINUE_ALGORY.md). Use this file for the history behind the current state.
 2. Skim `uptill.txt` at the repo root for the curated deep history (read-first doc).
-3. Check `docs/ROADMAP.md` for Done / In progress / Next up (living status board).
+3. Check the [BTC roadmap](BTC_ROADMAP.md) for the current checklist, evidence gates and remaining work.
 4. Take a baseline before changing anything: `bun run check` (typecheck + tests +
    build). Record failures BEFORE touching code — see 3.1 for why this matters.
 5. Never loosen a threshold, timeout or gate to make a run pass. Fail-closed everywhere.
@@ -120,6 +133,14 @@ Maintainer protocol: append a dated entry to the session log and refresh the cur
 - Historical handoff tracking rules applied to that checkout. This repository tracks this handoff under `docs/`.
 
 ## 3. Session log
+
+### 2026-11-29 — BTC research and account handoff
+
+- Chose Lighter BTC perpetual market 1 with Standard regular IOC. Kept ALGORY as the terminal, ledger, risk and release authority. Compared upstream terminals and bots with Kiro and agreed to adopt individual components. [Reuse decisions](UPSTREAM_REUSE.md)
+- Corrected the clock and diagnosed intermittent stats-channel gaps. An independently inspected current-source Windows short sample passed, then the separate sustained run started at 07:24 IST. The final sustained verdict was pending at handoff. [Observer state and inspection](CONTINUE_ALGORY.md#read-the-active-observer-before-touching-the-terminal)
+- Integrated the research registry, one-use holdout boundaries, causal hourly breakout draft, Standard evaluator, capture-depth bindings, public hourly funding evidence and deterministic reporting. No real holdout was opened. [BTC roadmap](BTC_ROADMAP.md)
+- Integrated Kiro's synthetic Workbench, job controls and cancellation correction, and exposed saved runs and jobs in the dashboard. The local `btc-job-demo` run succeeded on attempt 1. Kiro also built the offline release manifest verifier. Local review bound it to the current evaluator and Standard fee schedule and ran the actual Windows checkpointer tests. [Job runbook](AGENT_WORKBENCH_JOBS.md) · [Release verifier](PAPER_RELEASE_MANIFEST.md)
+- Consolidated project source, tests, exact dependency locks and the detailed continuation instructions for the account switch. The original Windows checkout retains its runtime evidence. The user wants an update after each completed milestone. [Continuation handoff](CONTINUE_ALGORY.md)
 
 ### 2026-11-28 — Decision evidence, terminal layout and Windows shortcuts
 

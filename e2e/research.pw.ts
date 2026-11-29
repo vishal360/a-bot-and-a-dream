@@ -14,6 +14,12 @@ test('tactical command center and guided research use real jobs without fictitio
     await page.goto(base);
     // Phones navigate with the workspace picker; wider layouts use the grouped nav buttons.
     const go = async (name: string) => { const picker = page.getByLabel('Go to workspace', { exact: true }); if (await picker.isVisible()) await picker.selectOption(name); else await page.getByRole('button', { name, exact: true }).click(); };
+    await page.getByText('Simulation assumptions & limitations', { exact: true }).click();
+    await page.getByRole('combobox', { name: 'Paper fee profile', exact: true }).selectOption('standard', { timeout: 5000 });
+    await page.getByRole('button', { name: 'Save paper fee profile', exact: true }).click();
+    await expect.poll(async () => (await (await page.request.get(base + '/api/paper/session')).json()).feeProfile?.id).toBe('standard');
+    const paper = await (await page.request.get(base + '/api/paper/session')).json();
+    expect(paper).toMatchObject({ feeBps: 0, enabled: false, latencyMs: 300 });
     await go('Command center');
     await expect(page.getByRole('heading', { name: 'PORTFOLIO COMMAND' })).toBeVisible();
     await page.getByRole('button', { name: 'RADAR', exact: true }).click();
@@ -26,6 +32,8 @@ test('tactical command center and guided research use real jobs without fictitio
     await expect(page.locator('.quality-grid > div').filter({ hasText: 'Explicit time gaps' })).toContainText('1');
     await page.getByRole('button', { name: 'Load synthetic demo', exact: true }).click();
     await expect(page.getByText('Synthetic demo:', { exact: false }).first()).toBeVisible();
+    await page.getByRole('combobox', { name: 'Lighter taker fee scenario', exact: true }).selectOption('plus', { timeout: 5000 });
+    await expect(page.getByLabel('Fee per side (bps)', { exact: true })).toHaveValue('0.5');
     await page.getByRole('button', { name: 'Run research', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Research complete', exact: true })).toBeVisible({ timeout: 15000 });
     await expect(page.getByRole('heading', { name: 'What this run tells you' })).toBeVisible();
@@ -41,6 +49,7 @@ test('tactical command center and guided research use real jobs without fictitio
     const evidenceUrl = base + '/api/research/jobs/' + job.id + '/evidence';
     const evidence = await (await page.request.get(evidenceUrl)).json();
     expect(evidence.request.demo).toBe(true);
+    expect(evidence.request.feeBps).toBe(0.5);
     expect(evidence.provenance).toBe('user-declared-synthetic-or-demo');
     expect(evidence.requestHash).toBe(job.requestHash);
     expect(JSON.parse(evidence.originalJson).klines).toHaveLength(720);

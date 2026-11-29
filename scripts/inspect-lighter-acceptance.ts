@@ -5,12 +5,23 @@ import { acceptanceCriteria } from '../src/lighter-acceptance';
 import { lighterStreamUrl } from '../src/lighter-stream';
 import { replayCapture } from '../src/lighter-evidence';
 import { acceptanceSourceFiles, readEvidenceFile } from './lighter-acceptance-evidence';
-import { clockPolicy, evaluateWindowsClock } from './lighter-acceptance-clock';
+import { clockPolicy, verifyClockRecord } from './lighter-acceptance-clock';
 import { lighterHosts } from '../src/lighter';
 
 const safety = Object.freeze({ automationAuthorized: false, agentsEnabled: false, executionEnabled: false, liveSigningEnabled: false });
 // The stream orders captured markets by market_id while reports keep requested-symbol order:
 // compare the exact market records as a set keyed by unique market_id, never by array position.
+/** The single host platform of a report's clock evidence: 'none' without clocks, 'mixed' when the
+ *  records disagree with each other or with the recorded runtime platform. */
+export function clockPlatform(report: any): string {
+  if (!Array.isArray(report?.clocks) || !report.clocks.length) return 'none';
+  const platforms = new Set(report.clocks.map((c: any) => c?.platform));
+  const [platform] = platforms;
+  if (platforms.size !== 1 || typeof platform !== 'string') return 'mixed';
+  // Every observer since runtime metadata existed records it; Linux evidence must carry it.
+  if (report.runtime?.platform !== undefined ? report.runtime.platform !== platform : platform === 'linux') return 'mixed';
+  return platform;
+}
 const marketSet = (markets: unknown) => {
   if (!Array.isArray(markets) || !markets.length || new Set(markets.map((m: any) => m?.market_id)).size !== markets.length ||
       markets.some((m: any) => !m || !Number.isSafeInteger(m.market_id))) return null;
@@ -59,12 +70,13 @@ async function inspectEvidence(directory: string) {
   if (!Array.isArray(report.clocks) || report.clocks.length < 2 || report.clocks.length > 110 ||
       report.clocks[0]?.phase !== 'starting' || report.clocks.at(-1)?.phase !== 'finalizing' ||
       report.clocks.some((c: any, i: number) => !c || c.passed !== true || c.utcCertified !== false || !Number.isFinite(Date.parse(c.observedAt)) ||
-        c.version !== 1 || c.automationAuthorized !== false || c.executionEnabled !== false || JSON.stringify(c.policy) !== JSON.stringify(clockPolicy) ||
+        c.automationAuthorized !== false || c.executionEnabled !== false || JSON.stringify(c.policy) !== JSON.stringify(clockPolicy) ||
         typeof c.observedAt !== 'string' || !Number.isFinite(c.observedMono) || c.observedMono < 0 ||
         (i > 0 && i < report.clocks.length - 1 && c.phase !== 'observing') ||
         (i > 0 && (c.observedMono < report.clocks[i - 1].observedMono || c.observedMono - report.clocks[i - 1].observedMono > clockPolicy.recheckMs + 75000)) ||
         Math.abs((Date.parse(c.observedAt) - Date.parse(report.clocks[0].observedAt)) - (c.observedMono - report.clocks[0].observedMono)) > acceptanceCriteria.maximumClockDriftMs ||
-        !evaluateWindowsClock(c.platform, c.command ?? { exitCode: null, stdout: '', stderr: '' }).passed)) failures.push('Required start/end host-clock evidence is incomplete or failed');
+        !verifyClockRecord(c).passed)) failures.push('Required start/end host-clock evidence is incomplete or failed');
+  if (Array.isArray(report.clocks) && report.clocks.length && !['win32', 'linux'].includes(clockPlatform(report))) failures.push('Host-clock evidence mixes platforms, backends or runtime platform');
   const observation = report.observation;
   if (!observation || !Number.isFinite(observation.startedMono) || observation.startedMono < 0 || !Number.isFinite(observation.endedMono) ||
       observation.endedMono < observation.startedMono || Math.abs(observation.endedMono - observation.startedMono - report.elapsedMs) > 0.001 ||
@@ -120,6 +132,7 @@ async function inspectEvidence(directory: string) {
   return { ...safety, status: passed ? 'verified-completed' : 'failed-or-unverifiable', complete: run?.complete === true,
     samplePassed: passed, sustainedFeedAccepted: passed && sustained, pid: report.pid, reportSha256: hash.sha256,
     sources: report.sources, failures, artifactChecks,
+    clockPlatform: clockPlatform(report),
     scope: 'Local hash/replay and OS clock checks; not complete trade continuity, UTC certification, strategy validation or trading authority' };
 }
 

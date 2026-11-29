@@ -1,8 +1,8 @@
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { inspectAcceptance } from './inspect-lighter-acceptance';
+import { clockPlatform, inspectAcceptance } from './inspect-lighter-acceptance';
 import { hashAcceptanceSources, readEvidenceFile, sha256, type EvidenceHash } from './lighter-acceptance-evidence';
-import { observeHostClock, evaluateWindowsClock, type ClockObservation } from './lighter-acceptance-clock';
+import { observeHostClock, verifyClockRecord, type ClockObservation } from './lighter-acceptance-clock';
 import { currentReviewSources, verifyReviewBundle } from './lighter-review-bundle';
 
 const safety = Object.freeze({ automationAuthorized: false, agentsEnabled: false, executionEnabled: false, liveSigningEnabled: false });
@@ -14,13 +14,18 @@ type InspectedRun = { id: string; inspection: { status: string; complete: boolea
 const canonicalSources = (sources: EvidenceHash[]) => JSON.stringify([...sources].sort((a, b) => a.file < b.file ? -1 : a.file > b.file ? 1 : 0));
 
 /** Aggregation policy only. Callers must first obtain inspection results from exact disk bytes. */
-export function evaluateObservationPair(short: InspectedRun | null, sustained: InspectedRun | null, sources: EvidenceHash[]) {
-  try { return evaluatePair(short, sustained, sources); }
+export function evaluateObservationPair(short: InspectedRun | null, sustained: InspectedRun | null, sources: EvidenceHash[], currentClockPlatform?: string) {
+  try { return evaluatePair(short, sustained, sources, currentClockPlatform); }
   catch (e) { return { passed: false, failures: [`Malformed observation pair: ${(e as Error).message}`] }; }
 }
 
-function evaluatePair(short: InspectedRun | null, sustained: InspectedRun | null, sources: EvidenceHash[]) {
+function evaluatePair(short: InspectedRun | null, sustained: InspectedRun | null, sources: EvidenceHash[], currentClockPlatform?: string) {
   const failures: string[] = [];
+  // Inspected reports always carry clocks; 'none' only arises for pre-inspected aggregate inputs.
+  if (currentClockPlatform !== undefined) for (const run of [short, sustained]) {
+    const platform = run?.report ? clockPlatform(run.report) : 'none';
+    if (platform !== 'none' && platform !== currentClockPlatform) failures.push('Observation host-clock platform differs from the current preflight platform');
+  }
   for (const [label, run, seconds] of [['short', short, 60], ['sustained', sustained, 86400]] as const) {
     if (!run) { failures.push(`Missing separate ${label} observation`); continue; }
     const { report, inspection } = run;
@@ -44,6 +49,8 @@ function evaluatePair(short: InspectedRun | null, sustained: InspectedRun | null
         priceDecimals: m.supported_price_decimals, sizeDecimals: m.supported_size_decimals })).sort((a: any, b: any) => a.marketId - b.marketId));
     };
     if (!markets(short.report) || markets(short.report) !== markets(sustained.report)) failures.push('Short and sustained market identities/precision must match');
+    const platforms = [clockPlatform(short.report), clockPlatform(sustained.report)];
+    if (platforms.includes('mixed') || platforms[0] !== platforms[1]) failures.push('Short and sustained host-clock evidence must come from the same single platform');
   }
   return { passed: failures.length === 0, failures };
 }
@@ -70,7 +77,7 @@ export async function inspectFoundationGate(root: string, options: { bundle?: st
       if (!review.passed) failures.push(...review.failures.map(failure => `Software review: ${failure}`));
     } else failures.push('Missing current independently verified software review bundle');
     clock = await clockQuery();
-    if (clock.passed !== true || clock.utcCertified !== false || !evaluateWindowsClock(clock.platform, clock.command).passed ||
+    if (clock.passed !== true || clock.utcCertified !== false || !verifyClockRecord(clock).passed ||
         clock.automationAuthorized !== false || clock.executionEnabled !== false) failures.push('Current host-clock preflight failed; administrator-approved repair remains required');
     const readRun = async (id: string): Promise<InspectedRun> => {
       const directory = resolve(root, 'data/acceptance', id);
@@ -86,7 +93,7 @@ export async function inspectFoundationGate(root: string, options: { bundle?: st
     };
     if (options.short) short = await readRun(options.short);
     if (options.sustained) sustained = await readRun(options.sustained);
-    pair = evaluateObservationPair(short, sustained, sources);
+    pair = evaluateObservationPair(short, sustained, sources, clock.platform);
     failures.push(...pair.failures);
     if ((await currentReviewSources(root)).fingerprint !== initial.fingerprint) failures.push('Sources changed during foundation inspection');
   } catch (e) { failures.push(`Foundation evidence unavailable: ${(e as Error).message}`); }

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import AgentWorkbenchPanel from './AgentWorkbenchPanel';
 import './agents.css';
 
 type JournalEntry = {
@@ -23,6 +24,7 @@ type AgentStatus = {
   enabled: boolean; apiKeyPresent: boolean;
   models: { agentId: string; model: string }[];
   requests: { day: string; used: number; cap: number };
+  usage?: { estimatedMicros: number | null; capMicros: number | null; unknown: number; reportedTokens: number | null; blockedReason: string | null };
   pendingShadow: number; pendingShadowList: OpenShadow[];
   personaPending: number; personaPendingList: OpenShadow[];
   intervalMs: number; lastTickAt: string | null; failures: string[];
@@ -79,7 +81,8 @@ export default function AgentsConsole() {
       setNotice('Done.'); await refresh(); return res;
     } catch (e) { setError((e as Error).message); await refresh().catch(() => {}); } finally { setBusy(false); }
   };
-  if (!data) return <section className="panel">{error || 'Connecting to the agent control plane…'}</section>;
+  if (!data) return <div className="fleet-console agents-console"><AgentWorkbenchPanel/>
+    <section className="panel">{error || 'Connecting to the agent control plane…'}</section></div>;
 
   const { status, entries, marks, open } = data;
   const enabled = status.enabled;
@@ -131,6 +134,7 @@ export default function AgentsConsole() {
   const moveSpan = (move: number | null) => move === null ? null : <strong className={move > 0 ? 'green' : move < 0 ? 'red' : ''}>{pct(move)}</strong>;
 
   return <div className="fleet-console agents-console">
+    <AgentWorkbenchPanel/>
     <div className="fleet-kpis">
       {metric('SHADOW MODE', enabled ? 'LIVE' : 'OFF', enabled ? 'journal-only · no orders' : 'agents idle — enable below', enabled ? '' : 'red')}
       {metric('MODEL REQUESTS', `${status.requests.used}/${status.requests.cap}`, `resets UTC ${status.requests.day}`)}
@@ -221,6 +225,12 @@ export default function AgentsConsole() {
         </div>
         {!enabled && <label className="muted small" style={{ display: 'block', marginTop: 6 }}><input type="checkbox" checked={persistNext} onChange={e => setPersistNext(e.target.checked)}/> resume shadow after restarts (persists the session latch; journal-only, no orders)</label>}
         <p className="muted small">Requests: {status.requests.used}/{status.requests.cap} today · cycle every {Math.round(status.intervalMs / 1000)}s · key {status.apiKeyPresent ? 'present' : 'MISSING'} · last cycle {timeAgo(status.lastTickAt)} · Telegram: {alerts === null ? '…' : alerts.configured ? `on · ${alerts.sent} sent` : 'not configured (.env: TELEGRAM_BOT_TOKEN + TELEGRAM_CHAT_ID)'} {alerts?.configured && <button disabled={busy} style={{ marginLeft: 6 }} onClick={() => act('alerts/test', {})}>Send test alert</button>}</p>
+      {status.usage && <p className="muted small">
+        Reported tokens {status.usage.reportedTokens?.toLocaleString() ?? '—'} · estimated spend {status.usage.estimatedMicros === null ? 'unknown' : `$${(status.usage.estimatedMicros / 1_000_000).toFixed(6)}`}
+        {status.usage.capMicros !== null && ` · daily budget $${(status.usage.capMicros / 1_000_000).toFixed(6)}`}
+        {status.usage.unknown > 0 && ` · ${status.usage.unknown} unpriced attempt${status.usage.unknown === 1 ? '' : 's'}`}
+        {status.usage.blockedReason && ` · ${status.usage.blockedReason}`}
+      </p>}
         {!!status.failures.length && <div className="warnings">{status.failures.map((f, i) => <p key={i}>⚠ {f}</p>)}</div>}
       </section>
     </div>

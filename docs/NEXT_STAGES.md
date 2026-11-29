@@ -1,5 +1,7 @@
 # Next implementation stages — 2026-11-11
 
+The [BTC roadmap](BTC_ROADMAP.md) and [continuation handoff](CONTINUE_ALGORY.md) track the current release path and observer. The sections below retain the November 11 foundation work.
+
 Requested order: funding settlement, multiple strategy candidates, durability/recovery/alerts, execution foundations. The operator owns the 24-hour run. This work does not initiate that run, trade, fund an account, deploy, or overwrite the original checkout.
 
 ## 1. Funding settlement model
@@ -9,11 +11,11 @@ The previous stats-rate continuous approximation has been replaced by discrete h
 Public history export (read-only, fixed mainnet public endpoint, no keys):
 
 ```
-bun run scripts/fetch-replay-funding.ts --market-id 0 --symbol BTC --from <epoch-seconds> --to <epoch-seconds> --out data/funding-history.json
+bun run scripts/fetch-replay-funding.ts --market-id 1 --symbol BTC --from <epoch-seconds> --to <epoch-seconds> --out data/funding-history.json
 bun run scripts/research-promote.ts --capture <capture.json> --market BTC --funding data/funding-history.json
 ```
 
-All five exporter arguments are required; existing output is refused; span <=30 days; current/nonfinal/missing hours fail validation. Use historical windows whose last boundary was observed at least one hour later. Export is not trading authority, and the screen command still cannot promote. Capture history may need a wider data window than a short 2,000-frame prefix to evaluate slow candidates.
+All five exporter arguments are required; existing output is refused; span <=30 days; current/nonfinal/missing hours fail validation. Lighter mainnet BTC perp is market 1. `--from`/`--to` are inclusive, but the public `fundings` endpoint treats `start_timestamp`/`end_timestamp` as exclusive (a 00:00→05:00 query returns 01..04), so the exporter queries one hour beyond the first and last required boundary (start clamped at 0) in a single public GET, records that actual padded URL as `source`, and drops rows outside `--from..--to` before the digest and the unchanged strict coverage/finality validation. Use historical windows whose last boundary was observed at least one hour later. Export is not trading authority, and the screen command still cannot promote. Capture history may need a wider data window than a short 2,000-frame prefix to evaluate slow candidates.
 
 Independent venue verification still needs the evidence listed in LIGHTER_FUNDING_EVIDENCE.md. No funding strategy is declared profitable or live-approved merely because event arithmetic passes fixtures.
 

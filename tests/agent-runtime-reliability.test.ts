@@ -220,3 +220,57 @@ test('reservation storage failure dispatches no HTTP and cannot escape through f
     expect(h.journal.list({ limit: 20 }).some(e => e.rationale.includes('request storage failed'))).toBe(true);
   } finally { h.close(); }
 });
+
+const pricedResponse = () => Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify({ direction: 'long', confidence: .8, horizonSeconds: 900, rationale: 'test' }) }] } }],
+  usageMetadata: { promptTokenCount: 100, cachedContentTokenCount: 20, candidatesTokenCount: 10, thoughtsTokenCount: 5, totalTokenCount: 115 } });
+const rate = { inputMicrosPerMillion: 1_000_000, outputMicrosPerMillion: 2_000_000, cachedMicrosPerMillion: 500_000, reserveMicros: 300 };
+const policy = (dailyMicros: number, reserveMicros = 300) => JSON.stringify({ version: 'synthetic-v1', dailyMicros, models: { primary: { ...rate, reserveMicros }, fallback: { ...rate, reserveMicros } } });
+
+test('model spend reserves with request accounting and charges cached, output and thought tokens', async () => {
+  let calls = 0, h: ReturnType<typeof setup>;
+  h = setup((async () => {
+    calls++;
+    expect(h.runtime.status().usage.encumberedMicros).toBe(300);
+    return pricedResponse();
+  }) as unknown as typeof fetch, { agents, spendPolicy: policy(400) });
+  try {
+    await h.runtime.tick();
+    expect(h.runtime.status().usage).toMatchObject({ estimatedMicros: 120, encumberedMicros: 120, reportedTokens: 115, unknown: 0 });
+    expect((await h.runtime.tick()).reason).toContain('exceed the daily spend limit');
+    expect(calls).toBe(1);
+    expect(h.runtime.status().requests.used).toBe(1);
+    expect(h.store.db.query('SELECT provider, model, role, policy_version, estimated_micros FROM agent_model_attempts').get())
+      .toEqual({ provider: 'gemini', model: 'primary', role: 'agent-test-a', policy_version: 'synthetic-v1', estimated_micros: 120 });
+  } finally { h.close(); }
+});
+
+test('unpriced responses keep their reservation and a new UTC day can reserve again', async () => {
+  let calls = 0;
+  const h = setup((async () => { calls++; return response(); }) as unknown as typeof fetch, { agents, spendPolicy: policy(300) });
+  try {
+    await h.runtime.tick();
+    expect(h.runtime.status().usage).toMatchObject({ estimatedMicros: null, encumberedMicros: 300, unknown: 1 });
+    expect((await h.runtime.tick()).reason).toContain('spend limit');
+    h.advance(86400000);
+    await h.runtime.tick();
+    expect(calls).toBe(2);
+    expect(h.store.db.query('SELECT COUNT(*) AS attempts FROM agent_model_attempts').get()).toEqual({ attempts: 2 });
+  } finally { h.close(); }
+});
+
+test('accounting blocks a wrong price bound, malformed policy and a partially accounted day', async () => {
+  for (const scenario of ['breach', 'malformed', 'legacy'] as const) {
+    let calls = 0;
+    const h = setup((async () => { calls++; return pricedResponse(); }) as unknown as typeof fetch,
+      { agents, spendPolicy: scenario === 'malformed' ? '{' : policy(500, 100) });
+    try {
+      if (scenario === 'legacy') {
+        h.store.set('agentRequests:2026-11-01', 1);
+        h.store.set('agentRequestAccountingVersion:2026-11-01', 1);
+      }
+      if (scenario === 'breach') await h.runtime.tick();
+      expect((await h.runtime.tick()).reason).toContain({ breach: 'exceeded its reservation', malformed: 'Invalid ALGORY_AGENT_SPEND_POLICY', legacy: 'untracked' }[scenario]);
+      expect(calls).toBe(scenario === 'breach' ? 1 : 0);
+    } finally { h.close(); }
+  }
+});

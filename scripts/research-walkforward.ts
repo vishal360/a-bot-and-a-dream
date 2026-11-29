@@ -11,17 +11,22 @@
  *    bun run scripts/research-walkforward.ts --history data/history/binance-spot-BTCUSDT-1s
  *        [--market BTC] [--train-days 20] [--holdout-days 5] [--configs <json>]
  *        [--alpha 0.05] [--reps 2000] [--equity-step 300] [--capital 10000] [--fee-bps 2] [--notional 1000]
+ *
+ *  Every run is admitted to the shared research trials registry (docs/RESEARCH_TRIALS.md)
+ *  before the first candidate is scored; if admission fails nothing is scored.
  */
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { replayKlines, type Kline } from '../src/backtest-klines';
 import { builtinStrategies } from '../src/strategies/builtin';
 import { researchStrategies } from '../src/strategies/research';
-import { StrategyRegistry } from '../src/strategies/registry';
+import { StrategyRegistry, artifactHash } from '../src/strategies/registry';
 import { validateParams } from '../src/strategies/types';
 import { configId } from '../src/promotion';
 import { splitWalkForward, walkForwardVerdict } from '../src/walkforward';
 import { assessDayQuality } from '../src/backfill-quality';
+import { researchHash } from '../src/research-lab';
+import { engineIdentity, klinesDigest, sha256Hex, startCliTrial, type TrialInputRef } from '../src/research-trials';
 
 const root = resolve(import.meta.dir, '..');
 const args = process.argv.slice(2);
@@ -43,7 +48,10 @@ for (const strategy of [...builtinStrategies, ...researchStrategies]) registry.r
 const historyDir = resolve(arg('history') ?? 'data/history/binance-spot-BTCUSDT-1s');
 const metaPath = join(historyDir, 'meta.json');
 if (!existsSync(metaPath)) throw new Error(`Not a history directory (meta.json missing): ${historyDir}`);
-const meta = JSON.parse(readFileSync(metaPath, 'utf8'));
+// Raw input bytes are hashed as read, in the order used (trial provenance).
+const trialInputs: TrialInputRef[] = [];
+const readHashed = (path: string, role: string, ref: string) => { const bytes = readFileSync(path); trialInputs.push({ role, ref, sha256: sha256Hex(bytes), bytes: bytes.length }); return bytes.toString('utf8'); };
+const meta = JSON.parse(readHashed(metaPath, 'history-meta', 'meta.json'));
 const market = arg('market') ?? String(meta.symbol ?? 'BTCUSDT').replace(/USDT$/, '');
 const trainDays = Math.trunc(num('train-days', 20));
 const holdoutDays = Math.trunc(num('holdout-days', 5));
@@ -62,14 +70,14 @@ const qualitySummary: Record<string, { verdict: string; problems: number }> = {}
 const badDays: string[] = [];
 for (const f of dayFiles) {
   const dayKlines: Kline[] = [];
-  for (const line of readFileSync(join(historyDir, f), 'utf8').split(/\r?\n/).filter(Boolean)) dayKlines.push(JSON.parse(line) as Kline);
+  for (const line of readHashed(join(historyDir, f), 'history-day', f).split(/\r?\n/).filter(Boolean)) dayKlines.push(JSON.parse(line) as Kline);
   // Fail-closed quality gate: every day is RE-ASSESSED from the data itself (a stale or
   // missing quality file cannot sneak a bad day through), and a recorded 'bad' verdict
   // file stands even if the re-assessment would pass (recorded badness is not forgiven).
   const quality = assessDayQuality(dayKlines, f.replace('.jsonl', ''));
   const recordedPath = join(historyDir, 'quality', f.replace('.jsonl', '.json'));
   if (existsSync(recordedPath)) {
-    const recorded = JSON.parse(readFileSync(recordedPath, 'utf8'));
+    const recorded = JSON.parse(readHashed(recordedPath, 'quality-record', `quality/${f.replace('.jsonl', '.json')}`));
     if (recorded.verdict === 'bad') quality.verdict = 'bad';
   }
   qualitySummary[quality.day] = { verdict: quality.verdict, problems: quality.problems.length };
@@ -81,14 +89,17 @@ if (badDays.length && !allowBadQuality) {
 }
 const degradedDays = Object.entries(qualitySummary).filter(([, q]) => q.verdict === 'degraded').map(([d]) => d);
 const funding = existsSync(join(historyDir, 'funding.jsonl'))
-  ? readFileSync(join(historyDir, 'funding.jsonl'), 'utf8').split(/\r?\n/).filter(Boolean).map(line => JSON.parse(line) as { time: number; rate: number })
+  ? readHashed(join(historyDir, 'funding.jsonl'), 'funding', 'funding.jsonl').split(/\r?\n/).filter(Boolean).map(line => JSON.parse(line) as { time: number; rate: number })
   : [];
 
 type Candidate = { strategyId: string; params: Record<string, number> };
 let candidates: Candidate[] = builtinStrategies.map(strategy => ({ strategyId: strategy.id, params: {} }));
+let membership: { mode: 'default-builtins' | 'configs-file' | 'attempts-file'; sourceSha256: string | null } = { mode: 'default-builtins', sourceSha256: null };
 const configsPath = arg('configs');
 if (configsPath) {
-  const raw = await Bun.file(resolve(configsPath)).json();
+  const text = readFileSync(resolve(configsPath));
+  membership = { mode: 'configs-file', sourceSha256: sha256Hex(text) };
+  const raw = JSON.parse(text.toString('utf8'));
   if (!Array.isArray(raw) || raw.length < 2) throw new Error('--configs must be a JSON array of at least 2 entries');
   candidates = raw.map((entry: any) => {
     if (!entry || typeof entry.strategyId !== 'string') throw new Error('Every config needs a strategyId');
@@ -101,7 +112,9 @@ if (configsPath) {
 // honest way to grade a sweep. Without it, only the candidates listed here count.
 const attemptsFile = arg('attempts');
 if (attemptsFile) {
-  const lines = readFileSync(resolve(attemptsFile), 'utf8').split(/\r?\n/).filter(Boolean);
+  const text = readFileSync(resolve(attemptsFile));
+  membership = { mode: 'attempts-file', sourceSha256: sha256Hex(text) };
+  const lines = text.toString('utf8').split(/\r?\n/).filter(Boolean);
   const attempts: Candidate[] = lines.map((line, idx) => {
     const entry = JSON.parse(line);
     if (!entry || typeof entry.strategyId !== 'string') throw new Error(`--attempts line ${idx + 1} needs a strategyId`);
@@ -124,12 +137,25 @@ const runLane = (series: Kline[]) => candidates.map(candidate => {
     resolvedParams: validateParams(registry.get(candidate.strategyId), candidate.params), result };
 });
 
+// Trial admission BEFORE any scoring: enumerated candidates, ordered raw + normalized
+// input hashes, config, and the engine closure (script, replay helpers, verifier).
+const trialConfig = { market, trainDays, holdoutDays, alpha, reps, equityStep, capital, feeBps, notional, executionModel, allowBadQuality, refusedDays: badDays.length, source };
+const trialCandidates = candidates.map((candidate, i) => ({ strategyId: candidate.strategyId, configId: ids[i],
+  params: validateParams(registry.get(candidate.strategyId), candidate.params), artifactHash: artifactHash(registry.get(candidate.strategyId)) }));
+trialInputs.push({ role: 'train-klines', ref: 'normalized-train', sha256: klinesDigest(train), count: train.length },
+  { role: 'holdout-klines', ref: 'normalized-holdout', sha256: klinesDigest(holdout), count: holdout.length },
+  { role: 'funding-events', ref: 'normalized-funding', sha256: researchHash(funding), count: funding.length });
+const trial = startCliTrial(root, { lane: 'history-walkforward', entry: 'scripts/research-walkforward.ts', candidates: trialCandidates, inputs: trialInputs, membership,
+  config: trialConfig, inputDigest: researchHash({ config: trialConfig, candidates: trialCandidates, inputs: trialInputs }),
+  engine: engineIdentity(root, ['scripts/research-walkforward.ts', 'research/spa_verify.py'], { requirementsSha256: sha256Hex(readFileSync(join(root, 'research', 'requirements.txt'))), pythonRuntime: 'not-recorded' }) });
+
 console.log(`history: ${klines.length} candles (${dayFiles[0].slice(0, 10)} .. ${dayFiles[dayFiles.length - 1].slice(0, 10)}), funding events: ${funding.length}`);
 console.log(`split: train ${train.length} candles, holdout ${holdout.length} candles (last ${holdoutDays} day(s))`);
 
 const trainResults = runLane(train);
 const trainEquities = trainResults.map(result => result.result.equity.filter((_, i) => i % equityStep === 0));
 const minSampled = Math.min(...trainEquities.map(e => e.length));
+if (minSampled < 102) trial.finish({ status: 'inconclusive', outcome: 'insufficient-train-samples', metrics: { minSampled } });
 if (minSampled < 102) throw new Error(`Train equity sampled at --equity-step ${equityStep} yields only ${minSampled} points; lower the step or download more days`);
 
 const verdictsDir = join(root, 'research', 'verdicts');
@@ -165,9 +191,13 @@ const report = {
   holdout: holdoutResults.map(result => ({ id: result.id, strategyId: result.candidate.strategyId, netPnl: result.result.netPnl, trades: result.result.trades.length, fees: result.result.feesUsd, maxDrawdown: result.result.maxDrawdown })),
   verdict,
   canPromote: false,
+  researchTrialId: trial.id,
   note: 'Historical walk-forward verification NEVER installs research/promotions.json; only Lighter-capture PASS verdicts can promote (scripts/research-promote.ts).',
 };
 const reportPath = join(verdictsDir, `${stamp}-walkforward.json`);
-writeFileSync(reportPath, JSON.stringify(report, null, 1) + '\n');
-console.log(JSON.stringify({ report: reportPath, trainVerdict: trainVerdict.verdict, trainSpaPvalue: trainVerdict.spa_pvalue, ...verdict }, null, 2));
+const reportText = JSON.stringify(report, null, 1) + '\n';
+writeFileSync(reportPath, reportText);
+trial.finish({ status: 'completed', outcome: verdict.verified.length ? 'holdout-survivors' : 'no-holdout-survivors', resultSha256: sha256Hex(reportText), resultRef: `research/verdicts/${reportPath.split(/[\\/]/).pop()}`,
+  metrics: { candidates: candidates.length, trainSurvivors: trainSurvivors.length, verified: verdict.verified.length } });
+console.log(JSON.stringify({ trial: trial.id, report: reportPath, trainVerdict: trainVerdict.verdict, trainSpaPvalue: trainVerdict.spa_pvalue, ...verdict }, null, 2));
 process.exit(verdict.verified.length ? 0 : 1);

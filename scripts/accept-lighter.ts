@@ -3,17 +3,17 @@ import { fileURLToPath } from 'node:url';
 import { Store } from '../src/store';
 import { LighterStream } from '../src/lighter-stream';
 import { lighterHosts } from '../src/lighter';
-import { replayCapture } from '../src/lighter-evidence';
 import { LighterAcceptance, type CaptureCheck } from '../src/lighter-acceptance';
 import { AcceptanceProgress } from './lighter-acceptance-progress';
 import { observeAcceptance } from './lighter-acceptance-observation';
 import { clockPolicy, observeHostClock, type ClockObservation } from './lighter-acceptance-clock';
 import { hashAcceptanceSources, hashEvidenceFile, type EvidenceHash } from './lighter-acceptance-evidence';
 import type { StreamMarket } from '../src/lighter-book';
+import { RootWitness, selectCaptureChecks } from '../src/lighter-evidence';
 
 const args = process.argv.slice(2);
 if (args.length === 1 && args[0] === '--help') {
-  console.log('Usage: bun run scripts/accept-lighter.ts [--seconds 60..86400] [--symbols BTC,ETH]\nRead-only mainnet sample; isolated evidence under data/acceptance. No orders.\nFails closed before network access without recent Windows Time synchronization. No clock override.\nOnly a completed 24-hour run can satisfy sustained feed criteria; never strategy/automation approval.');
+  console.log('Usage: bun run scripts/accept-lighter.ts [--seconds 60..86400] [--symbols BTC,ETH]\nRead-only mainnet sample; isolated evidence under data/acceptance. No orders.\nFails closed before network access without recent OS time synchronization (Windows Time or Linux chrony). No clock override.\nOnly a completed 24-hour run can satisfy sustained feed criteria; never strategy/automation approval.');
 } else {
   let seconds = 60, symbols = ['BTC', 'ETH'];
   for (let i = 0; i < args.length; i += 2) {
@@ -26,7 +26,9 @@ if (args.length === 1 && args[0] === '--help') {
   mkdirSync(directory, { recursive: true });
   const store = new Store(fileURLToPath(new URL('evidence.sqlite', directory)));
   async function observe() {
-  const stream = new LighterStream(store, { marketStats: true, tradeEvidence: true });
+  // The root witness is taken in the stream's synchronous post-record hook, before rolling can evict it.
+  const witness = new RootWitness();
+  const stream: LighterStream = new LighterStream(store, { marketStats: true, tradeEvidence: true, onUpdate: () => witness.observe(stream, markets) });
   const acceptance = new LighterAcceptance();
   let error: string | null = null, markets: StreamMarket[] = [], final: ReturnType<LighterStream['status']> | null = null;
   let warmupMs = 0;
@@ -116,21 +118,24 @@ if (args.length === 1 && args[0] === '--help') {
       if (clocks[0]?.passed) await checkClock('finalizing');
     } catch (e) { error = [error, (e as Error).message].filter(Boolean).join('; '); }
     const checks: CaptureCheck[] = [];
-    for (const manifest of stream.evidence!.list()) {
+    const selection = selectCaptureChecks(witness, stream.evidence!, markets);
+    for (const { check, capture } of selection.items) {
       try {
-        const capture = stream.evidence!.export(manifest.id), result = replayCapture(capture);
-        await Bun.write(new URL(`${manifest.id}.json`, directory), JSON.stringify(capture));
-        artifacts.push(await hashEvidenceFile(fileURLToPath(directory), `${manifest.id}.json`));
-        checks.push({ id: manifest.id, snapshotRooted: result.snapshotRooted, statsCovered: result.statsCovered,
-          frames: result.frames, stateSha256: result.stateSha256, error: null });
-      } catch (e) { checks.push({ id: manifest.id, snapshotRooted: false, statsCovered: false, frames: 0, stateSha256: '', error: (e as Error).message }); }
+        if (capture && !check.error) {
+          await Bun.write(new URL(`${check.id}.json`, directory), JSON.stringify(capture));
+          artifacts.push(await hashEvidenceFile(fileURLToPath(directory), `${check.id}.json`));
+        }
+        checks.push(check);
+      } catch (e) { checks.push({ id: check.id, snapshotRooted: false, statsCovered: false, frames: 0, stateSha256: '', error: (e as Error).message }); }
     }
+    const captureWitness = { witnessRootId: selection.witnessRootId, witnessFrames: selection.witnessFrames, witnessInRing: selection.witnessInRing,
+      excludedRingSuccessors: selection.excludedRingSuccessors, omittedRoots: selection.omittedRoots, error: witness.error };
     const observed = markets.map(m => ({ marketId: m.market_id, tradesObserved: stream.evidence!.recentTrades(m.market_id).length > 0 }));
     // Metadata failures still produce a failed report, not a missing evidence record.
     const report = acceptance.report(seconds * 1000, checks, observed.length ? observed : [{ marketId: 0, tradesObserved: false }], error);
     const diagnostics = store.db.query("SELECT received_ms,kind,payload FROM lighter_feed_journal WHERE kind!='frame' ORDER BY id DESC LIMIT 20").all();
     await lifecycle.finish({ ...report, startedAt, endedAt: new Date().toISOString(), symbols,
-      sources, sourcesStable, artifacts, clocks, runtime: { bun: Bun.version, platform: process.platform, arch: process.arch },
+      sources, sourcesStable, artifacts, captureWitness, clocks, runtime: { bun: Bun.version, platform: process.platform, arch: process.arch },
       observation: { startedMono: observationStart, endedMono: observationEnd },
       metadataSource: `${lighterHosts.mainnet}/api/v1/orderBookDetails`,
       metadata: markets, metadataResolved: markets.length > 0, warmupMs, warmupLimitMs: 30000, finalState: final?.state ?? null, finalError: final?.error ?? null,

@@ -1,0 +1,13 @@
+{
+  "schema": "algory-lighter-btc-research-fee-v1",
+  "version": "lighter-public-fees-2026-11-29",
+  "source": "https://docs.lighter.xyz/trading/trading-fees",
+  "checkedOn": "2026-11-29",
+  "product": "BTC perpetual",
+  "marketId": 1,
+  "orderPath": "regular-ioc",
+  "feeTier": "standard",
+  "makerFeeBps": 0,
+  "takerFeeBps": 0,
+  "basis": "published-schedule-and-declared-research-tier"
+}

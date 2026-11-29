@@ -1,7 +1,10 @@
 import type { Store } from './store';
 import { type Fill, type Mark } from './ledger';
 import { lighterHosts } from './lighter';
-import { matchIOC, units } from './paper-math';
+import { units } from './paper-math';
+import { matchIocWithFee } from './paper-fee-matching';
+import { feeBpsToPpm, feeFromQuoteMicros } from './fee-rate';
+import { LIGHTER_FEE_SCHEDULE, LIGHTER_REGULAR_IOC_TIERS } from './lighter-fee-schedule';
 import { paperBalance, markedMicros, paperAnalytics, positionEffect } from './paper-ledger';
 import { PaperFunding, readPaperEvents } from './paper-funding';
 import { paperMargin } from './paper-margin';
@@ -176,6 +179,21 @@ export class Paper {
     if (body.enabled && this.riskDays.status().blocked) throw new Error('Paper baseline reconciliation required');
     this.store.set('paperSession', { ...this.store.get('paperSession'), enabled: body.enabled });
     this.store.audit('PAPER_ACTIVATION', String(body.enabled));
+    return this.status();
+  }
+  setFeeProfile(body: { tier?: unknown } | null) {
+    const tier = LIGHTER_REGULAR_IOC_TIERS.find(candidate => candidate.id === body?.tier);
+    if (!tier) throw new Error('Choose a documented Lighter regular IOC fee profile');
+    this.store.db.transaction(() => {
+      const session = this.store.get('paperSession');
+      if (session.enabled || this.busy || this.lifecycle.pending() || [...this.balance().inventory.values()].some(position => position.quantity !== 0n)) {
+        throw new Error('Pause paper, clear pending orders and close paper positions before changing the fee profile');
+      }
+      if (session.feeProfile?.id === tier.id && session.feeProfile?.scheduleVersion === LIGHTER_FEE_SCHEDULE.version && session.feeBps === tier.takerBps) return;
+      const feeProfile = { id: tier.id, scheduleVersion: LIGHTER_FEE_SCHEDULE.version, orderPath: LIGHTER_FEE_SCHEDULE.orderPath };
+      this.store.set('paperSession', { ...session, feeBps: tier.takerBps, feeProfile });
+      this.store.audit('PAPER_FEE_PROFILE', JSON.stringify({ ...feeProfile, oldFeeBps: session.feeBps, newFeeBps: tier.takerBps }));
+    }).immediate();
     return this.status();
   }
   async reconcileBaseline(body: any) {
@@ -380,7 +398,8 @@ export class Paper {
   private prepare(order: any, observation: any) {
     this.lifecycle.assertPending(order.id);
     const { market } = observation, session = this.store.get('paperSession'), risk = this.store.get('risk');
-    if (!Number.isInteger(session.feeBps) || session.feeBps < 0 || session.feeBps > 100 || !Number.isInteger(session.latencyMs) || session.latencyMs < 0 || session.latencyMs > 4000) throw new Error('Invalid paper simulation configuration');
+    if (!Number.isInteger(session.latencyMs) || session.latencyMs < 0 || session.latencyMs > 4000) throw new Error('Invalid paper simulation configuration');
+    const feePpm = feeBpsToPpm(session.feeBps);
     if (units(order.quantity, market.supported_size_decimals) < units(market.min_base_amount, market.supported_size_decimals)) throw new Error('Quantity violates venue precision/minimum');
     if (order.type === 'limit') units(order.limitPrice, market.supported_price_decimals);
     const balance = this.balance(), requested = units(order.quantity, 8);
@@ -414,7 +433,7 @@ export class Paper {
       // Hold the full request at the 50bps IOC price ceiling, even if depth will underfill.
       const denominator = 100000000n * 10n ** BigInt(market.supported_price_decimals);
       notional = (requested * ceiling * 1000000n + denominator - 1n) / denominator;
-      charge = (notional + BigInt(order.leverage) - 1n) / BigInt(order.leverage) + (notional * BigInt(session.feeBps) + 9999n) / 10000n;
+      charge = (notional + BigInt(order.leverage) - 1n) / BigInt(order.leverage) + feeFromQuoteMicros(notional, 1n, feePpm);
       const allocation = this.store.get('allocationPct') ?? 0, { exposure, equity } = this.portfolio(balance);
       const fail = (message: string) => { throw new Error(`Paper risk limit: ${message}`); };
       if (!Number.isInteger(allocation) || allocation < 0 || allocation > 100) throw new Error('Invalid allocation policy');
@@ -528,7 +547,7 @@ export class Paper {
           return level.quantity > 0 && distance * 10000n <= best * 50n;
         });
         if (!levels.length) throw new Error('No unused Lighter liquidity; verified replenishment required');
-        const matched = matchIOC(body.side, body.quantity, levels, decimals, observation.market.supported_price_decimals, session.feeBps);
+        const matched = matchIocWithFee(body.side, body.quantity, levels, decimals, observation.market.supported_price_decimals, session.feeBps);
         const { filled, cost, fee } = matched;
         const allocation = this.store.get('allocationPct') ?? 0;
         if (!Number.isInteger(allocation) || allocation < 0 || allocation > 100) throw new Error('Invalid allocation policy');

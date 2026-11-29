@@ -12,13 +12,19 @@
  *    bun run scripts/research-own-captures.ts [--market BTC] [--bucket-seconds 60]
  *        [--archive data/archive] [--train-days 2] [--holdout-days 1] [--equity-step 20]
  *        [--capital 10000] [--fee-bps 2] [--notional 1000] [--alpha 0.05] [--reps 2000]
+ *
+ *  Runs that reach scoring are admitted to the shared research trials registry
+ *  (docs/RESEARCH_TRIALS.md) first; INSUFFICIENT exits before scoring are not trials.
  */
 import { existsSync, readdirSync, readFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { replayKlines } from '../src/backtest-klines';
 import { builtinStrategies } from '../src/strategies/builtin';
 import { researchStrategies } from '../src/strategies/research';
-import { StrategyRegistry } from '../src/strategies/registry';
+import { StrategyRegistry, artifactHash } from '../src/strategies/registry';
+import { validateParams } from '../src/strategies/types';
+import { researchHash } from '../src/research-lab';
+import { engineIdentity, klinesDigest, sha256Hex, startCliTrial, type TrialInputRef } from '../src/research-trials';
 import { configId } from '../src/promotion';
 import { splitByBars, splitWalkForward, walkForwardVerdict } from '../src/walkforward';
 import { captureBars, marketIdFor, toKlines, type CaptureObject } from '../src/own-captures';
@@ -87,6 +93,7 @@ const driveDays = dayFolders.filter(f => f.root === driveRoot).length;
 const bars = new Map<number, { openTime: number; open: number; high: number; low: number; close: number; volume: number; closeTime: number; samples: number }>();
 let capturesRead = 0, capturesUsed = 0, midSamples = 0;
 const perDayCounts = new Map<string, number>();
+const trialInputs: TrialInputRef[] = [];
 for (const { root: rootDir, day } of dayFolders) {
   let parseFailures = 0;
   // Cloud filters (Google Drive) can return PARTIAL listings on a cold enumeration:
@@ -99,11 +106,13 @@ for (const { root: rootDir, day } of dayFolders) {
     await new Promise(r => setTimeout(r, 250));
   }
   for (const file of files) {
-    let capture: CaptureObject;
-    try { capture = JSON.parse(readFileSync(join(rootDir, day, file), 'utf8')); capturesRead++; } catch (error) { parseFailures++; if (parseFailures <= 3) console.log('  unreadable:', file, (error as Error).message.slice(0, 80)); continue; }
+    let capture: CaptureObject, bytes: Buffer;
+    try { bytes = readFileSync(join(rootDir, day, file)); capture = JSON.parse(bytes.toString('utf8')); capturesRead++; } catch (error) { parseFailures++; if (parseFailures <= 3) console.log('  unreadable:', file, (error as Error).message.slice(0, 80)); continue; }
     const marketId = marketIdFor(capture, market);
     if (marketId === null) continue;
     capturesUsed++;
+    // Raw bytes of every capture that contributes bars, in merge order (later captures refresh buckets).
+    trialInputs.push({ role: 'capture-file', ref: `${rootDir === archiveRoot ? 'local' : 'drive'}:${day}/${file}`, sha256: sha256Hex(bytes), bytes: bytes.length });
     captureBars(capture, marketId, bucketMs, bars);
     const dayKey = new Date(capture.manifest?.startedMs ?? 0).toISOString().slice(0, 10);
     console.log(`  ${day}: ${files.length} capture file(s), ${capturesRead} parsed, ${capturesUsed} with ${market}`);
@@ -124,15 +133,19 @@ const coveragePct = spanHours > 0 ? Number((barsHours / spanHours * 100).toFixed
 const verdictsDir = join(root, 'research', 'verdicts');
 mkdirSync(verdictsDir, { recursive: true });
 const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+let activeTrial: ReturnType<typeof startCliTrial> | null = null;
 const insufficient = (reason: string): never => {
   const report = {
     generatedAt: new Date().toISOString(), kind: 'own-captures-walkforward', market, bucketSeconds: bucketMs / 1000,
     archive: { localRoot: archiveRoot, driveRoot, dayFolders: dayFolders.length, driveDays, capturesRead, capturesUsed, midSamples, bars: klines.length, barsHours, spanHours: Number(spanHours.toFixed(2)), coveragePct },
     verdict: { verified: [], rejected: [], overall: 'INSUFFICIENT' }, reason, canPromote: false,
     note: 'Not enough own-capture history yet. Keep recording; rerun as days accumulate.',
+    ...(activeTrial ? { researchTrialId: activeTrial.id } : {}),
   };
   const path = join(verdictsDir, `${stamp}-own-captures.json`);
-  writeFileSync(path, JSON.stringify(report, null, 1) + '\n');
+  const text = JSON.stringify(report, null, 1) + '\n';
+  writeFileSync(path, text);
+  activeTrial?.finish({ status: 'inconclusive', outcome: 'insufficient', resultSha256: sha256Hex(text), resultRef: `research/verdicts/${stamp}-own-captures.json` });
   console.log(`INSUFFICIENT: ${reason}`);
   console.log(`report: ${path}`);
   process.exit(1);
@@ -167,6 +180,17 @@ const runLane = (series: typeof klines) => candidates.map(candidate => {
 });
 console.log(`split: train ${train.length} bars, holdout ${holdout.length} bars`);
 
+// Trial admission BEFORE any scoring (see docs/RESEARCH_TRIALS.md).
+const trialConfig = { market, bucketSeconds: bucketMs / 1000, splitMode, trainDays, holdoutDays, trainBars: trainBarsArg === null ? null : Math.trunc(Number(trainBarsArg)),
+  from: fromDay ?? null, to: toDay ?? null, equityStep, capital, feeBps, notional, alpha, reps, dayFolders: dayFolders.length, driveDays };
+const trialCandidates = candidates.map(c => ({ strategyId: c.strategyId, configId: configId(c.strategyId, c.params), params: validateParams(registry.get(c.strategyId), c.params), artifactHash: artifactHash(registry.get(c.strategyId)) }));
+trialInputs.push({ role: 'train-klines', ref: 'normalized-train', sha256: klinesDigest(train), count: train.length },
+  { role: 'holdout-klines', ref: 'normalized-holdout', sha256: klinesDigest(holdout), count: holdout.length });
+activeTrial = startCliTrial(root, { lane: 'own-captures-walkforward', entry: 'scripts/research-own-captures.ts', candidates: trialCandidates, inputs: trialInputs,
+  membership: { mode: args.includes('--include-research') ? 'default-builtins-and-research' : 'default-builtins' }, config: trialConfig,
+  inputDigest: researchHash({ config: trialConfig, candidates: trialCandidates, inputs: trialInputs }),
+  engine: engineIdentity(root, ['scripts/research-own-captures.ts', 'research/spa_verify.py'], { requirementsSha256: sha256Hex(readFileSync(join(root, 'research', 'requirements.txt'))), pythonRuntime: 'not-recorded' }) });
+
 const trainResults = runLane(train);
 const trainEquities = trainResults.map(result => result.result.equity.filter((_, i) => i % equityStep === 0));
 const minSampled = Math.min(...trainEquities.map(e => e.length));
@@ -197,9 +221,13 @@ const report = {
   holdout: holdoutResults.map(result => ({ id: result.id, strategyId: result.candidate.strategyId, netPnl: result.result.netPnl, trades: result.result.trades.length, maxDrawdown: result.result.maxDrawdown })),
   verdict,
   canPromote: false,
+  researchTrialId: activeTrial.id,
   note: 'Screening on quote-derived target-venue bars, not execution proof or research approval. No screen installs promotions, including research-promote.ts; independent holdout provenance, complete costs and prospective evidence remain required.',
 };
 const reportPath = join(verdictsDir, `${stamp}-own-captures.json`);
-writeFileSync(reportPath, JSON.stringify(report, null, 1) + '\n');
-console.log(JSON.stringify({ report: reportPath, trainVerdict: trainVerdict.verdict, trainSpaPvalue: trainVerdict.spa_pvalue, ...verdict }, null, 2));
+const reportText = JSON.stringify(report, null, 1) + '\n';
+writeFileSync(reportPath, reportText);
+activeTrial.finish({ status: 'completed', outcome: verdict.verified.length ? 'holdout-survivors' : 'no-holdout-survivors', resultSha256: sha256Hex(reportText), resultRef: `research/verdicts/${stamp}-own-captures.json`,
+  metrics: { candidates: candidates.length, trainSurvivors: trainSurvivors.length, verified: verdict.verified.length } });
+console.log(JSON.stringify({ trial: activeTrial.id, report: reportPath, trainVerdict: trainVerdict.verdict, trainSpaPvalue: trainVerdict.spa_pvalue, ...verdict }, null, 2));
 process.exit(verdict.verified.length ? 0 : 1);

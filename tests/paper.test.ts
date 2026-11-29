@@ -60,6 +60,31 @@ test('paper IOC persists depth-based partial fills, deduplicates and permits hal
   } finally { s.db.close(); }
 });
 
+test('paper fee profiles are audited, use exact fractional fees and cannot change with exposure', async () => {
+  const store = new Store(':memory:');
+  new Operations(store, {} as any); new ExecutionRisk(store);
+  const mock = (async (url: unknown) => Response.json(String(url).includes('orderBookDetails') ? { code: 200,
+    order_book_details: [{ symbol: 'BTC', status: 'active', market_id: 1, supported_size_decimals: 5,
+      supported_price_decimals: 2, min_base_amount: '.00001', min_quote_amount: '0' }] } : { code: 200,
+    bids: [{ price: '100', remaining_base_amount: '2' }], asks: [{ price: '101', remaining_base_amount: '2' }] })) as typeof fetch;
+  const paper = new Paper(store, mock);
+  try {
+    store.set('allocationPct', 10);
+    store.set('paperSession', { ...store.get('paperSession'), latencyMs: 0 });
+    expect(() => paper.setFeeProfile({ tier: 'unknown' })).toThrow('documented');
+    expect(paper.setFeeProfile({ tier: 'standard' })).toMatchObject({ feeBps: 0, enabled: false, latencyMs: 0, feeProfile: { id: 'standard', orderPath: 'regular-ioc' } });
+    paper.setFeeProfile({ tier: 'standard' });
+    expect(paper.setFeeProfile({ tier: 'plus' })).toMatchObject({ feeBps: 0.5, feeProfile: { id: 'plus' } });
+    expect(store.db.query("SELECT count(*) AS count FROM audit WHERE action='PAPER_FEE_PROFILE'").get()).toEqual({ count: 2 });
+    paper.configure({ enabled: true });
+    expect(() => paper.setFeeProfile({ tier: 'standard' })).toThrow('Pause paper');
+    expect(await paper.order({ id: 'fractional-fee-order', side: 'buy', quantity: .01 })).toMatchObject({ status: 'filled', feeMicros: '51' });
+    paper.configure({ enabled: false });
+    expect(() => paper.setFeeProfile({ tier: 'standard' })).toThrow('close paper positions');
+    expect(paper.status().fills[0].settlement.feeMicros).toBe('51');
+  } finally { store.db.close(); }
+});
+
 test('paper fails closed on zero allocation and data failure', async () => {
   const s = new Store(':memory:'); new Operations(s, {} as any); new ExecutionRisk(s);
   const p = new Paper(s, (async () => { throw new Error('offline'); }) as unknown as typeof fetch);

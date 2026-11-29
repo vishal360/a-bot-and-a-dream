@@ -37,7 +37,7 @@ describe('honest unified research lab', () => {
   });
   test('strict bounds, dates, OHLC, finite params and no implicit synthetic data', () => {
     const r = registry();
-    for (const patch of [{ capital: NaN }, { feeBps: 1.5 }, { spreadBps: Infinity }, { notionalPerOrderUsd: 1001 }, { params: { x: NaN } }, { dataset: { ...request().dataset, declared: '' } }, { demo: 'yes' }, { unexpected: true }]) {
+    for (const patch of [{ capital: NaN }, { feeBps: 1.501 }, { spreadBps: Infinity }, { notionalPerOrderUsd: 1001 }, { params: { x: NaN } }, { dataset: { ...request().dataset, declared: '' } }, { demo: 'yes' }, { unexpected: true }]) {
       expect(() => runResearch(r, { ...request(2), ...patch })).toThrow();
     }
     expect(() => runResearch(r, { ...request(2), klines: undefined })).toThrow();

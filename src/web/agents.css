@@ -74,3 +74,7 @@
 }
 
 @media(max-width:1100px){.agents-console .agents-grid{grid-template-columns:1fr}.agents-console .live-grid{grid-template-columns:1fr}}
+.agent-workbench-picker{display:block;max-width:24rem}
+.agent-workbench-view details{border-top:1px solid #2f4056;padding:10px 0;overflow-wrap:anywhere}
+.agent-workbench-view summary{cursor:pointer}
+.agent-workbench-view code{display:block;margin:4px 0 8px;color:#9aaac0}

@@ -4,12 +4,15 @@ import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { captureValidationState, readValidationArtifact, readValidationSource, validateStageResult } from './acceptance-hardening-state';
 
-test('validation source snapshot is reproducible and includes every ignored helper', async () => {
+test('validation source snapshot includes the tracked Workbench and every validation helper', async () => {
   const root = resolve(import.meta.dir, '../..'), state = await captureValidationState(root);
   expect(await captureValidationState(root)).toEqual(state);
   expect(state.sources.filter(s => s.file.startsWith('data/'))).toHaveLength(4);
   expect(state.sources.some(s => s.file === 'bun.lock')).toBe(true);
+  expect(state.sources.some(s => s.file === '.gitattributes')).toBe(true);
   expect(state.sources.some(s => s.file === 'scripts/inspect-lighter-acceptance.ts')).toBe(true);
+  expect(state.sources.some(s => s.file === 'research/workbench/src/jobs.ts')).toBe(true);
+  expect(state.sources.some(s => s.file === 'research/workbench/package-lock.json')).toBe(true);
 });
 
 test('validation source readers refuse private, operational, linked and out-of-root files', async () => {
@@ -18,7 +21,7 @@ test('validation source readers refuse private, operational, linked and out-of-r
     await Bun.write(join(dir, 'README.md'), '# Fixture\n');
     expect(new TextDecoder().decode(await readValidationSource(dir, 'README.md'))).toBe('# Fixture\n');
     for (const file of ['.env', '.env.local', 'data/terminal.sqlite', 'node_modules/package.json', '../README.md',
-      'src/../../README.md', 'src//index.ts', 'src/secret.json', 'C:/private.md', 'src\\index.ts'])
+      'src/../../README.md', 'src//index.ts', 'src/secret.json', 'C:/private.md', 'src\\index.ts', 'research/workbench/jobs.sqlite'])
       await expect(readValidationSource(dir, file)).rejects.toThrow();
     mkdirSync(join(dir, 'ordinary'));
     await Bun.write(join(dir, 'ordinary/index.ts'), 'export {};\n');

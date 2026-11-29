@@ -1,5 +1,7 @@
 # External-review implementation status — 2026-11-11
 
+For the current BTC-first delivery, use the [continuation handoff](CONTINUE_ALGORY.md) and [BTC roadmap](BTC_ROADMAP.md). The sections below describe the 2026-11-11 audit snapshot.
+
 ## Scope and authority
 
 Audited GitHub snapshot 58e08c8 against the external profitability roadmap. Work is in a separate workspace clone, not the operator's original Cline checkout or running terminal. No credentials copied, no venue orders submitted, no production state changed, no automatic authorization enabled. No commit or push yet. This status supersedes historical contradictory completion/promotion claims in older docs.

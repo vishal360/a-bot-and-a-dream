@@ -1,0 +1,2 @@
+# The holdout freeze hashes the exact published fee-evidence bytes.
+research/lighter-btc-standard-fee.json text eol=lf

@@ -1,4 +1,8 @@
-# Current implementation review (2026-11-28)
+# ALGORY · A Bot and a Dream
+
+**Picking up this project from another account?** Start with the [current handoff](docs/CONTINUE_ALGORY.md), [Lighter BTC roadmap](docs/BTC_ROADMAP.md), and [upstream reuse decisions](docs/UPSTREAM_REUSE.md). The first market is Lighter BTC perpetual, market 1, with the Standard regular IOC fee profile. For the local terminal, see the [Windows launcher](docs/WINDOWS_LAUNCHER.md) and [Agent Workbench jobs](docs/AGENT_WORKBENCH_JOBS.md).
+
+## Implementation review from 2026-11-28
 
 See [implementation status and remaining release gates](docs/IMPLEMENTATION_STATUS.md) for the code-audited continuation of the profitability roadmap. **Paper only; no profitable strategy or live readiness established.** Single-capture SPA is screening and cannot install promotions. Replay v4 corrects delayed orders, shorts, partial-close accounting and liquidity assumptions, and uses explicit hourly funding-history events (model coverage is not venue corroboration). Four research-only candidates, fail-closed backup retention/restore verification, durable critical alerts and isolated locked testnet execution foundations are implemented; see [next-stage handoff](docs/NEXT_STAGES.md). No execution routes are enabled and no actual testnet signing/submission has been validated. Durable decision history and reduction-safe fleet loss brakes are implemented. Historical descriptions below may predate this review.
 

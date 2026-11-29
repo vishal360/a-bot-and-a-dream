@@ -83,6 +83,17 @@ database, reuse its partial captures, or relabel it as patched acceptance. Befor
 any validation run, review active runner identities and `.lock` directories. Never
 automatically delete a lock. If sources change, rerun validation and packaging.
 
+Clock platforms: the current preflight and both observations must come from one platform.
+Windows records (`version: 1`, w32tm) are re-verified exactly as before. Linux records
+(`version: 2`, `chronyc -n -c tracking`, see [cloud acceptance](CLOUD_ACCEPTANCE.md)) are
+re-evaluated from their raw output and `observedAt`, and every field must match. Reports that
+mix platforms, or disagree with their `runtime.platform`, are refused. On a Linux host, step 2
+can pass, but step 1 cannot: the review package format records W32Time and Windows process
+snapshots, and the verifier refuses a Linux preflight with an explicit
+"Windows-specific" failure. Linux runs are standalone feed evidence until a Linux review
+package format exists. The clock and observer source changes also mean earlier runs are not
+current-source observations.
+
 Administrator-approved time repair remains an external prerequisite. After repair,
 run `bun run scripts/lighter-acceptance-clock.ts`, inspect its result, then conduct
 and inspect the short run before starting the sustained run. Neither time repair

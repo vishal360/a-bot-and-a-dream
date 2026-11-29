@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import type { Paper } from '../paper';
 import type { Fill } from '../ledger';
+import { LIGHTER_FEE_SCHEDULE, LIGHTER_REGULAR_IOC_TIERS, LIGHTER_STANDARD_IOC_TIER, lighterFeeTierLabel } from '../lighter-fee-schedule';
 import './terminal.css';
 import './manual-controls.css';
 type Snapshot = ReturnType<Paper['status']>;
@@ -12,6 +13,7 @@ export default function PaperAccount() {
   const [busy, setBusy] = useState(false), [quantity, setQuantity] = useState(.001), [allocation, setAllocation] = useState<number | null>(null);
   const [tab, setTab] = useState('Orders'), [chart, setChart] = useState('Price'), [hover, setHover] = useState<number | null>(null);
   const [orderType, setOrderType] = useState('market'), [limitPrice, setLimitPrice] = useState('');
+  const [feeProfile, setFeeProfile] = useState<string | null>(null);
   const [stopLoss, setStopLoss] = useState(''), [takeProfit, setTakeProfit] = useState('');
   const [leverage, setLeverage] = useState<number | null>(null), [pushConnected, setPushConnected] = useState(false), [receivedAt, setReceivedAt] = useState(0), [now, setNow] = useState(Date.now());
   const refresh = async () => { const r = await fetch('/api/paper/session'); if (!r.ok) throw new Error('Unable to read paper account'); setData(await r.json()); };
@@ -44,6 +46,8 @@ export default function PaperAccount() {
   const a: Analytics = data.analytics;
   const symbol: string = data.symbol, p = a.positions.find(p => p.symbol === `${symbol}-USD`), held = p?.quantity ?? 0, ask = data.feed?.ask, bid = data.feed?.bid;
   const savedLeverage = data.leverage, selectedLeverage = leverage ?? savedLeverage;
+  const savedFeeProfile = data.feeProfile?.id, selectedFeeProfile = feeProfile ?? savedFeeProfile ?? LIGHTER_STANDARD_IOC_TIER.id;
+  const feeProfileLocked = busy || data.enabled || data.orderManagement.pending || a.positions.length > 0;
   const exposure = a.positions.reduce((sum, p) => sum + Math.abs(p.quantity) * (p.mark ?? 0), 0), budget = (a.equity ?? 0) * data.allocationPct / 100;
   const reservedCharge = Number(data.orderManagement.chargeMicros) / 1e6, reservedNotional = Number(data.orderManagement.notionalMicros) / 1e6;
   const buyingPower = data.orderManagement.blocked || data.orderManagement.pending || data.riskDays.blocked || data.funding.blocked || data.margin.state !== 'healthy' ? 0 : Math.max(0, Math.min((a.cash - reservedCharge) * savedLeverage, (budget - a.marginUsed - reservedCharge) * savedLeverage, data.risk.maxGrossNotional - exposure - reservedNotional, data.risk.maxOrderNotional));
@@ -104,6 +108,15 @@ export default function PaperAccount() {
         {tab === 'Closed trades' && [...a.trades].reverse().slice(0, 100).map(t => <tr key={t.id}><td>{new Date(t.time).toLocaleString()}</td><td>{t.symbol}</td><td>{qty(t.quantity)}</td><td>{money(t.entry)}</td><td>{money(t.exit)}</td><td className={t.pnl < 0 ? 'red' : 'green'}>{money(t.pnl)}</td></tr>)}
       </tbody></table>{!(tab === 'Orders' ? data.orders.length : tab === 'Fills' ? data.fills.length : a.trades.length) && <div className="terminal-empty">No {tab.toLowerCase()} yet.</div>}</div>}
       <small>{tab === 'Closed trades' ? 'Partial exits are separate closed legs. Net trade P&L includes allocated entry and exit fees. Latest 100 shown.' : tab === 'Statistics' ? 'All manual-paper history. Drawdown uses realized equity, not historical mark-to-market.' : 'Latest 100 records shown. Rejected orders do not change holdings or cash.'}</small>
-    </section><details className="terminal-disclosure"><summary>Simulation assumptions & limitations</summary><p>{money(data.capital)} starting collateral · {data.feeBps} bps fee per side · {data.latencyMs} ms configured delay. Signed perpetual paper simulation with validated WebSocket depth. Hourly funding is reconciled from history after a one-hour delay, using the pre-timestamp position; venue timestamp ordering remains unverified. Liquidation is an approximate full-position depth IOC with a conservative 1% notional surcharge, not venue zero-price, LLP or ADL behavior. No venue orders or agents. Leverage increases losses as well as gains; losses can exceed reserved margin and account equity can become negative. Consumed liquidity is not automatically replenished. Limits use IOC only; stops/targets are locally monitored, not venue-native. Fees and delay are simulation assumptions, not automatic account-tier selection.</p></details>
+    </section><details className="terminal-disclosure"><summary>Simulation assumptions & limitations</summary>
+      <p>{money(data.capital)} starting collateral · {data.feeBps} bps saved fee per side · {data.latencyMs} ms configured delay.</p>
+      <div className="row"><label>Paper fee profile<select value={selectedFeeProfile} disabled={feeProfileLocked} onChange={event => setFeeProfile(event.target.value)}>
+        {LIGHTER_REGULAR_IOC_TIERS.map(tier => <option key={tier.id} value={tier.id}>{lighterFeeTierLabel(tier)} · {tier.takerBps} bps</option>)}
+      </select></label><button disabled={feeProfileLocked || (selectedFeeProfile === savedFeeProfile && data.feeProfile?.scheduleVersion === LIGHTER_FEE_SCHEDULE.version)}
+        onClick={async () => { await act('paper/fee-profile', { tier: selectedFeeProfile }); setFeeProfile(null); }}>Save paper fee profile</button></div>
+      {feeProfileLocked && <p className="hint">Pause paper and clear orders and positions to change fees.</p>}
+      <p>Fee profiles apply to simulated regular IOC orders. Earlier fills keep their recorded fees. The configured execution delay is separate from the published fee tier.</p>
+      <p>Signed perpetual paper simulation uses validated WebSocket depth. Hourly funding is reconciled from history after a one-hour delay using the pre-timestamp position. Venue timestamp ordering remains unverified. Liquidation approximates a full-position depth IOC with a conservative 1% notional surcharge. Leverage increases gains and losses, which can exceed reserved margin and leave negative equity. The engine tracks consumed liquidity across updates. Limits use IOC, and stops and targets are monitored locally.</p>
+    </details>
   </div>;
 }

@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import type { btcFleetEvidenceBrief } from '../fleet-evidence-brief';
 import './fleet.css';
 
 type ParamSpec = { key: string; label: string; min: number; max: number; default: number; integer?: boolean };
@@ -46,6 +47,44 @@ const STAGE_LABELS: Record<string, string> = {
   'before-proposal': 'No proposal produced', 'strategy-proposal': 'Strategy proposal evaluated',
   'paper-submission': 'Paper submission intent recorded', 'paper-outcome': 'Paper executor returned a result'
 };
+
+type EvidenceBrief = ReturnType<typeof btcFleetEvidenceBrief>;
+
+function DecisionEvidenceBrief({ id }: { id: number }) {
+  const [open, setOpen] = useState(false);
+  return <details className="fleet-decision-brief" onToggle={event => setOpen(event.currentTarget.open)}>
+    <summary>Evidence brief</summary>
+    {open && <DecisionEvidenceRows id={id}/>}
+  </details>;
+}
+
+function DecisionEvidenceRows({ id }: { id: number }) {
+  const [brief, setBrief] = useState<EvidenceBrief | null>(null);
+  const [unavailable, setUnavailable] = useState(false);
+  useEffect(() => {
+    const request = new AbortController();
+    fetch(`/api/fleet/evidence-brief?id=${id}`, { signal: request.signal }).then(async response => {
+      if (!response.ok) throw new Error('Evidence unavailable');
+      const evidence = await response.json() as EvidenceBrief;
+      if (evidence.version !== 1 || evidence.journalId !== id || evidence.scope !== 'recorded-btc-fleet-decision') throw new Error('Evidence identity mismatch');
+      if (!request.signal.aborted) setBrief(evidence);
+    }).catch(() => { if (!request.signal.aborted) setUnavailable(true); });
+    return () => request.abort();
+  }, [id]);
+  return <>
+    {unavailable ? <p className="hint">Evidence brief unavailable for this record.</p> : brief ? <>
+      <p className="hint"><time dateTime={brief.asOf}>{new Date(brief.asOf).toLocaleString()}</time> · Journal entry {brief.journalId}
+        {brief.completeness === 'partial' && ' · Some risk checks are unavailable'}</p>
+      {brief.answer.failedChecks.length > 0 && <p>{brief.answer.failedChecks.length} recorded {brief.answer.failedChecks.length === 1 ? 'check reported a failure' : 'checks reported a failure'}.</p>}
+      <dl className="fleet-evidence">{brief.answer.fields.map(({ field, fact }) => <React.Fragment key={field}>
+        <dt>{INPUT_LABELS[field] ?? field}</dt><dd>{fact ? <>{String(fact.value)}{' '}<small>{fact.evidenceId}</small></> : 'Unknown'}</dd>
+      </React.Fragment>)}</dl>
+      {brief.answer.failedChecks.length > 0 && <ul className="fleet-checks">{brief.answer.failedChecks.map(check => <li key={check.evidenceId}>
+        {check.field.split(':')[2]} · <small>{check.evidenceId}</small>
+      </li>)}</ul>}
+    </> : <p role="status" className="hint">Loading recorded evidence…</p>}
+  </>;
+}
 
 function DecisionDetail({ entry }: { entry: JournalEntry }) {
   const { evidenceVersion, stage, ...evidence } = entry.inputs ?? {};
@@ -213,7 +252,10 @@ export default function FleetConsole() {
         <h3 id="fleet-decision-title">Decision details</h3>
         <form method="dialog"><button>Close</button></form>
       </div>
-      {selectedDecision && <DecisionDetail entry={selectedDecision}/>}
+      {selectedDecision && <>
+        <DecisionDetail entry={selectedDecision}/>
+        {selectedDecision.symbol === 'BTC' && !selectedDecision.bot_id.startsWith('agent-') && <DecisionEvidenceBrief key={selectedDecision.id} id={selectedDecision.id}/>}
+      </>}
     </dialog>
   </div>;
 }

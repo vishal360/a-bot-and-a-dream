@@ -1,4 +1,5 @@
 import type { StrategyRegistry } from './strategies/registry';
+import { feeBpsToPpm } from './fee-rate';
 import { validateParams, type StrategyContext, type StrategyProposal } from './strategies/types';
 
 /** One candle from a public venue REST API (default: Binance spot klines). */
@@ -37,7 +38,7 @@ export function replayKlines(input: {
   const params = validateParams(strategy, input.params ?? {});
   const spreadBps = input.spreadBps ?? 2;
   if (!Number.isFinite(input.capital) || input.capital < 100 || input.capital > 1e8) throw new Error('Invalid replay capital');
-  if (!Number.isInteger(input.feeBps) || input.feeBps < 0 || input.feeBps > 100) throw new Error('Invalid replay feeBps');
+  feeBpsToPpm(input.feeBps);
   if (!Number.isFinite(spreadBps) || spreadBps < 0 || spreadBps > 100) throw new Error('Invalid replay spreadBps');
   if (!Number.isFinite(input.notionalPerOrderUsd) || input.notionalPerOrderUsd < 10 || input.notionalPerOrderUsd > input.capital) throw new Error('Invalid notionalPerOrderUsd');
   if (input.limitTtlCandles !== undefined && (!Number.isInteger(input.limitTtlCandles) || input.limitTtlCandles < 1 || input.limitTtlCandles > 100)) throw new Error('Invalid limitTtlCandles');

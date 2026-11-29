@@ -4,6 +4,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { buildProposal, validateProposalFields, validateStoredProposal, type AgentProposal } from './agent-contract';
 import { ensembleDirection } from './agent-ensemble';
 import { AgentPromotion, loadGateStats, recordGateOutcome } from './agent-promotion';
+import { AgentSpendBlocked, AgentUsageLedger } from './agent-usage';
 
 export type AgentMarketContext = {
   symbol: string; mark: number; fundingRate: number | null; equity: number | null; time: string;
@@ -42,6 +43,7 @@ export type AgentRuntimeOptions = {
   intervalMs?: number;
   dailyRequestCap?: number;
   requestTimeoutMs?: number;
+  spendPolicy?: string;
   maxMarketsPerTick?: number;
   now?: () => number;
   /** Paper executor for a PROMOTED ensemble (src/agent-promotion.ts). Undefined =
@@ -74,6 +76,7 @@ export class AgentRuntime {
   private busy = false;
   private lastTickAt: string | null = null;
   private readonly promotion: AgentPromotion;
+  private readonly usage: AgentUsageLedger;
   private personaStreaks: Record<string, number> = {};
 
   constructor(
@@ -85,6 +88,7 @@ export class AgentRuntime {
   ) {
     if (!Number.isInteger(this.cap) || this.cap < 3) throw new Error('Invalid daily request cap');
     if (!Number.isInteger(this.intervalMs) || this.intervalMs < 30000) throw new Error('Agent tick interval must be >= 30000ms');
+    this.usage = new AgentUsageLedger(this.store.db, this.options.spendPolicy ?? process.env.ALGORY_AGENT_SPEND_POLICY);
     // Restart discipline (docs/AGENT_SETUP.md): a session-only shadow latch never survives a
     // restart; a PERSISTED one does (the operator opted in at enable time). Agent EXECUTION
     // is always session-only: a restart re-locks the promotion gate, no exceptions.
@@ -190,14 +194,16 @@ export class AgentRuntime {
   status() {
     const pending = (this.store.get('agentShadowPending') ?? []) as PendingShadow[];
     const personas = (this.store.get('agentPersonaPending') ?? []) as PendingShadow[];
+    const day = this.dayKey(), used = this.requestsUsed();
     return {
       enabled: !!this.store.get('agentEnabled'),
       shadowPersist: this.store.get('agentShadowPersist') === true,
       apiKeyPresent: !!this.apiKey(),
       models: this.agents.map(a => ({ agentId: a.agentId, model: a.model })),
-      requests: { day: this.dayKey(), used: this.requestsUsed(), cap: this.cap,
-        accountingVersion: this.store.get(`agentRequestAccountingVersion:${this.dayKey()}`),
-        accountingBlockedReason: this.requestAccountingError(this.dayKey()) },
+      requests: { day, used, cap: this.cap,
+        accountingVersion: this.store.get(`agentRequestAccountingVersion:${day}`),
+        accountingBlockedReason: this.requestAccountingError(day) },
+      usage: this.usage.status(day, used),
       pendingShadow: pending.length,
       pendingShadowList: pending,
       personaPending: personas.length,
@@ -226,6 +232,8 @@ export class AgentRuntime {
       const accountingError = this.requestAccountingError(this.dayKey());
       if (accountingError) return { ran: false, reason: accountingError, shadowsClosed };
       const used = this.requestsUsed();
+      const usageBlock = this.usage.status(this.dayKey(), used).blockedReason;
+      if (usageBlock) return { ran: false, reason: usageBlock, shadowsClosed };
       if (used >= this.cap) {
         this.journalCap(used);
         return { ran: false, reason: `daily request cap reached (${used}/${this.cap})`, shadowsClosed };
@@ -259,6 +267,7 @@ export class AgentRuntime {
             valid.push(proposal);
             proposals++;
           } catch (error) {
+            if (error instanceof AgentSpendBlocked) return { ...this.finish(proposals, rejections, shadowsOpened, shadowsClosed), reason: error.message };
             if (error instanceof RuntimeInterrupted || error instanceof RequestAccountingBlocked) return this.finish(proposals, rejections, shadowsOpened, shadowsClosed);
             if (error instanceof RequestCapReached) {
               this.journalCap(this.requestsUsed());
@@ -441,17 +450,19 @@ export class AgentRuntime {
 
   /** Commit each outbound attempt before dispatch, including retries and fallback models.
    *  No await between the UTC-day snapshot, durable reservation and fetch dispatch. */
-  private reserveRequest() {
-    const day = this.dayKey();
-    this.store.db.transaction(() => {
+  private reserveRequest(model: string, role: string) {
+    const at = new Date(this.nowMs()).toISOString(), day = at.slice(0, 10);
+    return this.store.db.transaction(() => {
       const key = `agentRequests:${day}`;
       const error = this.requestAccountingError(day);
       if (error) throw new RequestAccountingBlocked(error);
       const used = this.store.get(key) ?? 0;
       if (used >= this.cap) throw new RequestCapReached('daily request cap reached');
+      const reservation = this.usage.reserve(day, at, model, role, used);
       // Version is day-scoped: legacy counts are preserved, never reinterpreted as exact attempts.
       this.store.set(`agentRequestAccountingVersion:${day}`, REQUEST_ACCOUNTING_VERSION);
       this.store.set(key, used + 1);
+      return reservation;
     }).immediate();
   }
 
@@ -471,9 +482,11 @@ export class AgentRuntime {
         this.assertActive(generation);
         if (!this.freshMarket(market, this.nowMs())) throw new Error('market context became stale before model dispatch');
         // Reservation failures must escape the fallback loop: no dispatch on storage failure.
-        this.reserveRequest();
+        const reservation = this.reserveRequest(model, agent.agentId);
         const controller = new AbortController();
         this.inFlight = controller;
+        let outcome: Parameters<AgentUsageLedger['finish']>[1] = 'transport-error';
+        let metadata: unknown;
         try {
           const response = await this.geminiFetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
             method: 'POST',
@@ -481,8 +494,10 @@ export class AgentRuntime {
             body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { temperature: 0.7, maxOutputTokens: 512 } }),
             signal: AbortSignal.any([controller.signal, AbortSignal.timeout(this.options.requestTimeoutMs ?? 30000)]),
           });
+          outcome = response.ok ? 'response' : 'http-error';
           if (response.ok) {
             const body = await response.json() as any;
+            metadata = body?.usageMetadata;
             const text = body?.candidates?.[0]?.content?.parts?.map((p: any) => p.text).join('') ?? '';
             return { text: String(text), model };
           }
@@ -495,6 +510,11 @@ export class AgentRuntime {
           break; // network/timeout can try the next configured fallback
         } finally {
           if (this.inFlight === controller) this.inFlight = null;
+          try { this.usage.finish(reservation, outcome, metadata); }
+          catch {
+            this.fail('Model response accounting could not be finalized; reservation retained');
+            throw new RequestAccountingBlocked('Model response accounting could not be finalized');
+          }
         }
       }
     }

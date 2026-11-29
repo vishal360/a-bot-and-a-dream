@@ -1,6 +1,7 @@
 import { LighterBook, type StreamMarket, type BookClock } from './lighter-book';
 import { dollars, floorDiv, fundingPayment } from './paper-ledger';
 import { units } from './paper-math';
+import { feeBpsToPpm } from './fee-rate';
 import { validateFundingHistory, type FundingHistoryInput, type FundingCoverage } from './replay-funding';
 import { parseStats } from './lighter-stats';
 import { parseTrades, type PublicTrade } from './lighter-trades';
@@ -64,7 +65,7 @@ export function replayStrategy(input: {
   if (!Number.isInteger(executionDelayMs) || executionDelayMs < 0 || executionDelayMs > 60000) throw new Error('Invalid executionDelayMs (0..60000)');
   if (!Number.isInteger(worstPriceBps) || worstPriceBps < 0 || worstPriceBps > 1000) throw new Error('Invalid worstPriceBps (0..1000)');
   if (!Number.isFinite(input.capital) || input.capital < 100 || input.capital > 1e8) throw new Error('Invalid replay capital');
-  if (!Number.isInteger(input.feeBps) || input.feeBps < 0 || input.feeBps > 100) throw new Error('Invalid replay feeBps');
+  feeBpsToPpm(input.feeBps);
   if (!Number.isInteger(input.leverage) || input.leverage < 1 || input.leverage > 20) throw new Error('Invalid replay leverage');
   if (!Number.isFinite(input.notionalPerOrderUsd) || input.notionalPerOrderUsd < 10 || input.notionalPerOrderUsd > input.capital) throw new Error('Invalid notionalPerOrderUsd');
   if (!Array.isArray(frames) || !frames.length || frames.length > MAX_FRAMES) throw new Error(`Replay needs 1–${MAX_FRAMES} recorded frames`);

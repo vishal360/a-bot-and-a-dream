@@ -6,16 +6,16 @@ import { evaluateWindowsClock } from './lighter-acceptance-clock';
 import { assertSafePath } from '../src/path-safety';
 
 const safety = Object.freeze({ automationAuthorized: false, agentsEnabled: false, executionEnabled: false, liveSigningEnabled: false });
-const helperFiles = [
+export const reviewSourceHelpers = Object.freeze([
   'data/resumption/acceptance-hardening-check.ts', 'data/resumption/acceptance-hardening-state.ts',
   'data/resumption/acceptance-hardening-package.ts', 'data/resumption/acceptance-hardening-helpers.test.ts',
-];
+]);
 export const reviewStages = Object.freeze(['typecheck', 'helperTypecheck', 'helperTests', 'targeted', 'unit',
   'build', 'browser', 'drills', 'whitespace', 'preflight', 'legacy', 'failedShort']);
 export const reviewStageArguments: Readonly<Record<string, readonly string[]>> = Object.freeze({
   typecheck: ['run', 'typecheck'],
   helperTypecheck: ['node_modules/typescript/bin/tsc', '--noEmit', '--strict', '--skipLibCheck', '--target', 'ES2022',
-    '--module', 'ESNext', '--moduleResolution', 'Bundler', '--esModuleInterop', '--types', 'bun', ...helperFiles],
+    '--module', 'ESNext', '--moduleResolution', 'Bundler', '--esModuleInterop', '--types', 'bun', ...reviewSourceHelpers],
   helperTests: ['test', './data/resumption/acceptance-hardening-helpers.test.ts'],
   targeted: ['test', './tests/lighter-acceptance-clock.test.ts', './tests/lighter-acceptance-inspection.test.ts',
     './tests/lighter-acceptance-progress.test.ts', './tests/lighter-acceptance-observation.test.ts',
@@ -26,12 +26,12 @@ export const reviewStageArguments: Readonly<Record<string, readonly string[]>> =
   legacy: ['run', 'scripts/inspect-lighter-acceptance.ts', 'a8923e7b-c22a-42a8-9cfd-98789e28f7db'],
   failedShort: ['run', 'scripts/inspect-lighter-acceptance.ts', '4b7bb361-1c97-41f2-bfcc-46893bf47c44'],
 });
-const rootFiles = ['.dockerignore', '.gitignore', 'Dockerfile', 'README.md', 'bun.lock', 'index.html',
+const rootFiles = ['.dockerignore', '.gitattributes', '.gitignore', 'Dockerfile', 'README.md', 'bun.lock', 'index.html',
   'package.json', 'tsconfig.json', 'playwright.config.ts', 'vite.config.ts', 'uptill.txt', 'AGENTS.md', 'Dashboard.cmd'];
-const sourceAllowed = (file: string) => rootFiles.includes(file) || helperFiles.includes(file) ||
-  /^(?:src|scripts|tests|e2e|docs|\.github\/workflows)\/[A-Za-z0-9_./-]+\.(?:ts|tsx|css|md|ps1|sh|yml|yaml|py|txt|toml)$|^research\/[A-Za-z0-9_./-]+\.(?:py|txt|toml|json)$/.test(file);
 const safePath = (file: string) => typeof file === 'string' && /^[A-Za-z0-9._/-]+$/.test(file) &&
   file.split('/').every(part => part && part !== '.' && part !== '..');
+export const isReviewSourcePath = (file: string) => safePath(file) && (rootFiles.includes(file) || reviewSourceHelpers.includes(file) ||
+  /^(?:src|scripts|tests|e2e|docs|\.github\/workflows)\/[A-Za-z0-9_./-]+\.(?:ts|tsx|css|md|ps1|sh|yml|yaml|py|txt|toml)$|^research\/[A-Za-z0-9_./-]+\.(?:py|txt|toml|json)$|^research\/workbench\/(?:src|test)\/[A-Za-z0-9_./-]+\.ts$|^research\/workbench\/bun\.lock$/.test(file));
 const validHash = (record: any): record is EvidenceHash => record && safePath(record.file) &&
   Number.isSafeInteger(record.bytes) && record.bytes >= 0 && /^[a-f0-9]{64}$/.test(record.sha256);
 const disabled = (record: any) => record && Object.keys(safety).every(key => record[key] === false);
@@ -67,9 +67,9 @@ export async function currentReviewSources(root: string) {
   const files = Bun.spawnSync(['git', 'ls-files', '--cached', '--others', '--exclude-standard', '-z'], { cwd: root });
   const head = Bun.spawnSync(['git', 'rev-parse', 'HEAD'], { cwd: root });
   if (files.exitCode !== 0 || head.exitCode !== 0) throw new Error('Cannot determine working-tree source state');
-  const paths = [...new Set([...files.stdout.toString('utf8').split('\0').filter(Boolean), ...helperFiles])].sort();
+  const paths = [...new Set([...files.stdout.toString('utf8').split('\0').filter(Boolean), ...reviewSourceHelpers])].sort();
   const sources = await Promise.all(paths.map(async file => {
-    if (!safePath(file) || !sourceAllowed(file)) throw new Error(`Non-source path refused: ${file}`);
+    if (!isReviewSourcePath(file)) throw new Error(`Non-source path refused: ${file}`);
     const bytes = await readBounded(root, file, 4 * 1024 * 1024);
     return { file, bytes: bytes.byteLength, sha256: sha256(bytes) };
   }));
@@ -92,7 +92,7 @@ export async function verifyReviewBundle(directory: string, root: string) {
         !/^[a-f0-9]{64}$/.test(manifest.sourceFingerprint) || !Array.isArray(manifest.included) ||
         manifest.included.length < 1 || manifest.included.length > 512 ||
         manifest.included.some((entry: any) => !validHash(entry) || entry.bytes > 16 * 1024 * 1024 ||
-          !(entry.file.startsWith('source/') && sourceAllowed(entry.file.slice(7)) ||
+          !(entry.file.startsWith('source/') && isReviewSourcePath(entry.file.slice(7)) ||
             /^validation\/[A-Za-z0-9._-]+\.(?:json|log)$/.test(entry.file))) ||
         new Set(manifest.included.map((entry: EvidenceHash) => entry.file)).size !== manifest.included.length ||
         manifest.included.reduce((sum: number, entry: EvidenceHash) => sum + entry.bytes, 0) > 64 * 1024 * 1024)
@@ -156,7 +156,11 @@ export async function verifyReviewBundle(directory: string, root: string) {
     }
     for (const field of ['typecheck', 'helperTypecheck', 'build', 'trackedWhitespace', 'changedAndUntrackedWhitespace', 'sourcesStable'])
       if (manifest.validation?.[field] !== true) throw new Error(`Missing software validation: ${field}`);
-    const clock = json('preflight-out.log'), clockPassed = evaluateWindowsClock(clock.platform, clock.command).passed;
+    const clock = json('preflight-out.log');
+    // The review package format records W32Time service and Windows process snapshots; there is
+    // no Linux package format yet, so a Linux preflight is refused explicitly, not mislabelled.
+    if (clock?.platform !== 'win32') throw new Error('Review package format is Windows-specific (W32Time/process snapshots); no Linux review package is defined');
+    const clockPassed = evaluateWindowsClock(clock.platform, clock.command).passed;
     if (clock.passed !== clockPassed || clockPassed !== (results.get('preflight').exitCode === 0) ||
         clockPassed !== manifest.operational?.clockPassed || clock.automationAuthorized !== false || clock.executionEnabled !== false)
       throw new Error('Clock preflight evidence mismatch');

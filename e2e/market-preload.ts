@@ -4,7 +4,40 @@ import { Store } from '../src/store';
 import { Operations } from '../src/operations';
 import { PaperRiskDays } from '../src/paper-risk-days';
 import { PaperFunding } from '../src/paper-funding';
+import { DecisionJournal } from '../src/journal';
+import { Workspace, initWorkspace } from '../research/workbench/src/workspace';
+import { buildHypothesis } from '../research/workbench/src/hypothesis';
+import { canonicalHash } from '../research/workbench/src/ids';
+import { JOB_REQUEST_VERSION, JobStore } from '../research/workbench/src/job-store';
+import { resolve } from 'node:path';
 import type { Fill } from '../src/ledger';
+if (process.env.FLEET_EVIDENCE_FIXTURE === '1') {
+  mkdirSync('data', { recursive: true });
+  const store = new Store('data/terminal.sqlite');
+  try {
+    const journal = new DecisionJournal(store, 100, null);
+    if (!journal.list({ botId: 'evidence-fixture', limit: 1 }).length) {
+      const time = new Date().toISOString();
+      journal.record({ time, botId: 'evidence-fixture', strategyId: 'fixture-btc', symbol: 'BTC', decision: 'skip', rationale: 'Fixture skip',
+        inputs: { evidenceVersion: 1, stage: 'strategy-proposal', bestBid: 50_000, bookReceivedAt: time, bookPublicationTimeMs: Date.parse(time) },
+        riskChecks: [{ check: 'feed-guard', pass: false }] });
+    }
+  } finally { store.db.close(); }
+  const lab = resolve('data/lab');
+  const workspace = resolve(lab, 'browser-fixture');
+  mkdirSync(lab, { recursive: true });
+  if (!existsSync(workspace)) {
+    initWorkspace(workspace);
+    const ws = Workspace.open(workspace);
+    try {
+      const input = buildHypothesis({ name: 'synthetic-drift-demo' });
+      ws.ensureRun({ name: 'demo-run', runId: crypto.randomUUID(), trialId: crypto.randomUUID(), input, inputSha256: canonicalHash(input) });
+      const jobs = JobStore.open(ws, { create: true })!;
+      try { jobs.submit({ version: JOB_REQUEST_VERSION, workspaceId: ws.id, run: 'queued-demo', hypothesis: input }); }
+      finally { jobs.close(); }
+    } finally { ws.close(); }
+  }
+}
 if (process.env.PAPER_FIXTURE_BASELINE_HALT === '1') {
   mkdirSync('data', { recursive: true });
   const store = new Store('data/terminal.sqlite'); new Operations(store, {} as any); new PaperFunding(store);

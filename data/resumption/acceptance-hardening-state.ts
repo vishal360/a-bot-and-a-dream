@@ -1,20 +1,14 @@
 import { lstatSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { sha256 } from '../../scripts/lighter-acceptance-evidence';
+import { isReviewSourcePath, reviewSourceHelpers } from '../../scripts/lighter-review-bundle';
 import { assertSafePath } from '../../src/path-safety';
 
 /** Local validation provenance only; no clock certification or readiness writes. */
-export const validationHelpers = Object.freeze([
-  'data/resumption/acceptance-hardening-check.ts', 'data/resumption/acceptance-hardening-state.ts',
-  'data/resumption/acceptance-hardening-package.ts', 'data/resumption/acceptance-hardening-helpers.test.ts',
-]);
+export const validationHelpers = reviewSourceHelpers;
 
 export async function readValidationSource(root: string, file: string) {
-  const rootFiles = ['.dockerignore', '.gitignore', 'Dockerfile', 'README.md', 'bun.lock', 'index.html',
-    'package.json', 'tsconfig.json', 'playwright.config.ts', 'vite.config.ts', 'uptill.txt', 'AGENTS.md', 'Dashboard.cmd'];
-  if (typeof file !== 'string' || file.split('/').some(part => !part || part === '.' || part === '..') ||
-      (!rootFiles.includes(file) && !validationHelpers.includes(file) &&
-       !/^(?:src|scripts|tests|e2e|docs|\.github\/workflows)\/[A-Za-z0-9_./-]+\.(?:ts|tsx|css|md|ps1|sh|yml|yaml|py|txt|toml)$|^research\/[A-Za-z0-9_./-]+\.(?:py|txt|toml|json)$/.test(file)))
+  if (!isReviewSourcePath(file))
     throw new Error(`Non-source path refused: ${file}`);
   assertSafePath(root);
   let path = root;

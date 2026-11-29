@@ -2,6 +2,7 @@ import type { Store } from './store';
 import { LighterBook, type BookClock, type StreamMarket } from './lighter-book';
 import { parseStats, type MarketStats } from './lighter-stats';
 import { parseTrades, type PublicTrade } from './lighter-trades';
+import type { CaptureCheck } from './lighter-acceptance';
 
 export type EvidenceLimits = { captureFrames?: number; captureBytes?: number; captures?: number; tradeRecords?: number };
 type Manifest = {
@@ -136,4 +137,105 @@ export function replayCapture(capture: ReplayCapture) {
     snapshotRooted: snapshots.size === books.size, statsCovered: !m.marketStats || stats.size === books.size,
     state: m.state, boundaryReason: m.reason, tradeContinuity: 'unproven', strategyValidationReady: false, executionEnabled: false,
     stateSha256: hash({ books: finalBooks, stats: [...stats], trades: [...trades] }), books: finalBooks.map(b => ({ ...b, bids: b.bids.slice(0, 8), asks: b.asks.slice(0, 8) })) };
+}
+
+/* Snapshot-rooted capture witness for feed acceptance (docs/LIGHTER_ACCEPTANCE_WITNESS.md).
+ * A long healthy connection rolls its capture every 2,000 frames and the bounded ring keeps
+ * only the newest captures, so the connection's snapshot-rooted first capture is evicted and
+ * the surviving successors cannot replay alone. RootWitness retains a genuine bounded prefix
+ * of the root capture the moment the stream first becomes healthy (called from the stream's
+ * synchronous post-record update hook, so rolling cannot race it); selectCaptureChecks keeps
+ * only standalone-replayable roots for the bounded acceptance checks. Nothing here fabricates
+ * a snapshot, treats a successor as a root, waives a recording failure or changes a threshold.
+ * A missing, evicted, tampered or incomplete root yields a failing check. */
+const SUCCESSOR = /-r[1-9]\d*$/;
+const MAX_CHECKS = 4;
+export const WITNESS_CHECK_ID = 'root-witness-missing';
+
+const marketSet = (markets: unknown) => Array.isArray(markets)
+  ? JSON.stringify(markets.map((m: any) => [m?.symbol, m?.market_id, m?.supported_price_decimals, m?.supported_size_decimals]).sort())
+  : '';
+const failed = (id: string, error: string): CaptureCheck => ({ id, snapshotRooted: false, statsCovered: false, frames: 0, stateSha256: '', error });
+
+/** Standalone root validation: identity bindings plus an independent replay. Throws on any failure. */
+export function validateRootCapture(capture: ReplayCapture, markets: StreamMarket[]): CaptureCheck {
+  const m = capture?.manifest;
+  if (!m || typeof m.id !== 'string' || SUCCESSOR.test(m.id)) throw new Error('Not a connection root capture');
+  if (m.source !== source || m.marketStats !== true || m.staleMs !== 5000) throw new Error('Root capture source/stats/staleness binding mismatch');
+  if (!markets.length || marketSet(m.markets) !== marketSet(markets)) throw new Error('Root capture market universe mismatch');
+  const replay = replayCapture(capture);
+  if (!replay.snapshotRooted) throw new Error('Root capture is not snapshot-rooted for every market');
+  if (!replay.statsCovered) throw new Error('Root capture is not stats-covered for every market');
+  if (!replay.frames) throw new Error('Root capture has no frames');
+  return { id: m.id, snapshotRooted: true, statsCovered: true, frames: replay.frames, stateSha256: replay.stateSha256, error: null };
+}
+
+/** The retained witness must be an exact prefix of a later export of the same root. */
+export function assertWitnessPrefix(witness: ReplayCapture, later: ReplayCapture) {
+  const identity = (c: ReplayCapture) => { const { id, version, source, markets, staleMs, marketStats, startedMs } = c.manifest; return JSON.stringify({ id, version, source, markets, staleMs, marketStats, startedMs }); };
+  if (identity(witness) !== identity(later)) throw new Error('Witness and later root identity differ');
+  if (witness.frames.length > later.frames.length || witness.frames.some((f, i) => JSON.stringify(f) !== JSON.stringify(later.frames[i]))) throw new Error('Witness is not an exact prefix of the later root capture');
+}
+
+type WitnessStream = {
+  status(): { healthy: boolean };
+  read(marketId: number, limit?: number): { epoch: string } | null;
+  evidence: { export(id: string): ReplayCapture } | null;
+};
+
+/** Retains the first healthy connection's root prefix. Never throws into the stream. */
+export class RootWitness {
+  capture: ReplayCapture | null = null;
+  check: CaptureCheck | null = null;
+  error: string | null = null;
+  observe(stream: WitnessStream, markets: StreamMarket[]) {
+    if (this.capture || this.error || !markets.length) return;
+    try {
+      if (!stream.evidence) throw new Error('Stream evidence recording is not enabled');
+      if (!stream.status().healthy) return;
+      const epoch = stream.read(markets[0].market_id, 1)?.epoch;
+      if (!epoch) return;
+      let exported: ReplayCapture;
+      try { exported = stream.evidence.export(epoch); }
+      catch { throw new Error('Root capture was evicted before a witness could be retained'); }
+      const copy = JSON.parse(JSON.stringify(exported)) as ReplayCapture;
+      this.check = validateRootCapture(copy, markets);
+      this.capture = copy;
+    } catch (error) { this.error = `Root witness: ${(error as Error).message}`; }
+  }
+}
+
+export type SelectedCheck = { check: CaptureCheck; capture: ReplayCapture | null };
+export type Selection = { items: SelectedCheck[]; witnessRootId: string | null; witnessFrames: number; witnessInRing: boolean; excludedRingSuccessors: number; omittedRoots: number };
+
+/** Witness first, then standalone ring roots (newest first), at most four checks. Successors are excluded and counted. */
+export function selectCaptureChecks(witness: RootWitness, evidence: { list(): { id: string }[]; export(id: string): ReplayCapture }, markets: StreamMarket[]): Selection {
+  const ring = evidence.list(), roots = ring.filter(m => !SUCCESSOR.test(m.id)), excluded = ring.length - roots.length;
+  let first: SelectedCheck, witnessInRing = false;
+  const others: SelectedCheck[] = [];
+  if (!witness.capture) first = { check: failed(WITNESS_CHECK_ID, witness.error ?? 'No snapshot-rooted witness was retained before eviction'), capture: null };
+  else {
+    try { first = { check: validateRootCapture(witness.capture, markets), capture: witness.capture }; }
+    catch (error) { first = { check: failed(witness.capture.manifest?.id ?? WITNESS_CHECK_ID, `Root witness: ${(error as Error).message}`), capture: null }; }
+  }
+  for (const manifest of roots) {
+    try {
+      const capture = evidence.export(manifest.id), check = validateRootCapture(capture, markets);
+      if (witness.capture && manifest.id === witness.capture.manifest.id) {
+        witnessInRing = true;
+        assertWitnessPrefix(witness.capture, capture);
+        // The longer, prefix-consistent export replaces the retained prefix as the evidence artifact.
+        if (!first.check.error) first = { check, capture };
+        continue;
+      }
+      others.push({ check, capture });
+    } catch (error) {
+      const message = (error as Error).message;
+      if (witness.capture && manifest.id === witness.capture.manifest.id) { witnessInRing = true; first = { check: failed(manifest.id, `Root witness: ${message}`), capture: null }; }
+      else others.push({ check: failed(manifest.id, message), capture: null });
+    }
+  }
+  const kept = others.slice(0, MAX_CHECKS - 1);
+  return { items: [first, ...kept], witnessRootId: witness.capture?.manifest.id ?? null, witnessFrames: witness.capture?.frames.length ?? 0, witnessInRing,
+    excludedRingSuccessors: excluded, omittedRoots: others.length - kept.length };
 }

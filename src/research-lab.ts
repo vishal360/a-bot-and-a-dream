@@ -2,6 +2,7 @@ import { replayKlines, type Kline, type KlineReplayResult } from './backtest-kli
 import { artifactHash, StrategyRegistry } from './strategies/registry';
 import { validateParams } from './strategies/types';
 import { readFileSync } from 'node:fs';
+import { feeBpsToPpm } from './fee-rate';
 
 /** Stable JSON identity, independent of object key insertion order; arrays retain supplied order. */
 export function researchJson(value: unknown): string {
@@ -75,7 +76,7 @@ export const researchLabRequestSchema = {
       product: { enum: ['spot', 'perpetual'] }, declared: { type: 'string', minLength: 1, maxLength: 1000 },
     } },
     strategyId: { type: 'string', pattern: '^[a-z0-9-]{2,60}$' }, params: { type: 'object', maxProperties: 100, additionalProperties: { type: 'number' } },
-    capital: numberSchema(100, 1e8), feeBps: { type: 'integer', minimum: 0, maximum: 100 }, spreadBps: numberSchema(0, 100), notionalPerOrderUsd: numberSchema(10, 1e8),
+    capital: numberSchema(100, 1e8), feeBps: { type: 'number', minimum: 0, maximum: 100, multipleOf: 0.01 }, spreadBps: numberSchema(0, 100), notionalPerOrderUsd: numberSchema(10, 1e8),
     mode: { enum: ['quick', 'walk-forward', 'stress'] }, demo: { type: 'boolean' },
   },
 } as const;
@@ -106,8 +107,7 @@ export function validateResearchRequest(raw: unknown, registry: StrategyRegistry
   if (Object.keys(supplied).length > 100 || Object.values(supplied).some(v => typeof v !== 'number' || !Number.isFinite(v))) throw new Error('Invalid finite strategy params');
   const params = validateParams(strategy, supplied as Record<string, number>);
   const capital = finite(x.capital, 100, 1e8, 'capital');
-  const feeBps = finite(x.feeBps, 0, 100, 'feeBps');
-  if (!Number.isInteger(feeBps)) throw new Error('feeBps must be an integer');
+  const feeBps = feeBpsToPpm(x.feeBps) / 100;
   const spreadBps = finite(x.spreadBps, 0, 100, 'spreadBps');
   const notionalPerOrderUsd = finite(x.notionalPerOrderUsd, 10, capital, 'notionalPerOrderUsd');
   if (x.mode !== 'quick' && x.mode !== 'walk-forward' && x.mode !== 'stress') throw new Error('Invalid research mode');
@@ -230,7 +230,7 @@ export function runResearch(registry: StrategyRegistry, raw: unknown): ResearchL
   } else {
     result.baseline = evaluate(x.klines); result.status = result.baseline.status;
     if (x.mode === 'stress') {
-      const adverse = evaluate(x.klines, Math.min(100, x.feeBps * 2), Math.min(100, x.spreadBps * 2));
+      const adverse = evaluate(x.klines, Math.min(10_000, feeBpsToPpm(x.feeBps) * 2) / 100, Math.min(100, x.spreadBps * 2));
       result.stress = [{ scenario: 'baseline', available: true, evaluation: result.baseline }, { scenario: 'adverse-costs', available: true, evaluation: adverse },
         { scenario: 'extra-candle-delay', available: false, reason: 'Replay engine has no configurable extra-candle order delay; no delayed simulation was performed.', evaluation: null }];
       warnings.push('Adverse costs double fees and spread capped at engine maximum 100bps; zero remains zero. Delay stress unavailable, so stress coverage is incomplete.');

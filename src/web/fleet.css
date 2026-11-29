@@ -94,3 +94,6 @@ svg[aria-label*="realized trend"]{display:block;margin:2px auto}
 .fleet-evidence dt{color:#9aaac0}
 .fleet-evidence dd{margin:0;font-family:Consolas,monospace}
 .fleet-checks{padding-left:20px}
+.fleet-decision-brief{margin-top:18px;padding-top:12px;border-top:1px solid #2f4056}
+.fleet-decision-brief summary{cursor:pointer;color:#dfe9f6}
+.fleet-decision-brief small{color:#9aaac0}

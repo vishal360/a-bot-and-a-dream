@@ -6,9 +6,15 @@ import { compareFundingEvidence, positionFundingRows, publicFundingRows, type Po
 // GET-only public-pool evidence. No credentials, operator database or trading imports.
 const args = process.argv.slice(2);
 if (args.length === 1 && args[0] === '--help') {
-  console.log('Usage: bun run scripts/corroborate-lighter-funding.ts\nBounded public protocol-pool BTC/ETH funding evidence; no credentials or orders.\nSample arithmetic can corroborate a candidate interpretation, never eligibility, ordering or finality.');
+  console.log('Usage: bun run scripts/corroborate-lighter-funding.ts [--symbol BTC|ETH]\nBounded public protocol-pool funding evidence (default BTC and ETH); no credentials or orders.\nSample arithmetic can corroborate a candidate interpretation, never eligibility, ordering or finality.');
 } else {
-  if (args.length) throw new Error('No account/authentication arguments accepted; use --help');
+  let symbols = ['BTC', 'ETH'];
+  if (args.length) {
+    if (args.length !== 2 || args[0] !== '--symbol' || !symbols.includes(args[1])) {
+      throw new Error('No account/authentication arguments accepted. Use --symbol BTC or --symbol ETH, or see --help');
+    }
+    symbols = [args[1]];
+  }
   const directory = new URL(`../data/funding-evidence/${crypto.randomUUID()}/`, import.meta.url);
   mkdirSync(directory, { recursive: true });
   const startedAt = new Date().toISOString();
@@ -38,20 +44,20 @@ if (args.length === 1 && args[0] === '--help') {
   try {
     for (const [name, source] of [
       ['funding', 'https://docs.lighter.xyz/trading/funding.md'],
-      ['fundings', 'https://apidocs.lighter.xyz/reference/fundings.md'],
-      ['positionfunding', 'https://apidocs.lighter.xyz/reference/positionfunding.md'],
-      ['publicpoolsmetadata', 'https://apidocs.lighter.xyz/reference/publicpoolsmetadata.md'],
-      ['trades', 'https://apidocs.lighter.xyz/reference/trades.md'],
-      ['timestamps', 'https://apidocs.lighter.xyz/docs/timestamps.md'],
+      ['fundings', 'https://docs.lighter.xyz/api/funding/fundings.md'],
+      ['positionfunding', 'https://docs.lighter.xyz/api/account/positionfunding.md'],
+      ['publicpoolsmetadata', 'https://docs.lighter.xyz/api/account/publicpoolsmetadata.md'],
+      ['trades', 'https://docs.lighter.xyz/api/orders/trades.md'],
+      ['timestamps', 'https://docs.lighter.xyz/developers/reference/timestamps.md'],
     ]) await get(source, `official-${name}.md`, false);
     const metadata = await get(`${lighterHosts.mainnet}/api/v1/orderBookDetails`, 'metadata.json');
     if (metadata?.code !== 200 || !Array.isArray(metadata.order_book_details)) throw new Error('Invalid market metadata');
-    for (const symbol of ['BTC', 'ETH']) {
+    for (const symbol of symbols) {
       const matches = metadata.order_book_details.filter((m: any) => m.symbol === symbol && m.status === 'active' && m.market_type === 'perp');
       if (matches.length !== 1 || !Number.isSafeInteger(matches[0].market_id) || matches[0].market_id < 0) throw new Error('Unique market identity required');
       markets.push({ symbol, marketId: matches[0].market_id });
     }
-    if (new Set(markets.map(m => m.marketId)).size !== 2) throw new Error('Duplicate market identity');
+    if (new Set(markets.map(m => m.marketId)).size !== markets.length) throw new Error('Duplicate market identity');
     const pools = await get(`${lighterHosts.mainnet}/api/v1/publicPoolsMetadata?index=${Number.MAX_SAFE_INTEGER}&limit=5&filter=protocol`, 'pools.json');
     if (pools?.code !== 200 || !Array.isArray(pools.public_pools) || pools.public_pools.length > 5) throw new Error('Invalid public pool discovery');
     const p = pools.public_pools[0];

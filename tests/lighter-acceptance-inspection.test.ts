@@ -8,7 +8,7 @@ import { replayCapture } from '../src/lighter-evidence';
 import { lighterStreamUrl } from '../src/lighter-stream';
 import { AcceptanceProgress } from '../scripts/lighter-acceptance-progress';
 import { inspectAcceptance } from '../scripts/inspect-lighter-acceptance';
-import { clockPolicy, evaluateWindowsClock } from '../scripts/lighter-acceptance-clock';
+import { clockPolicy, evaluateLinuxClock, evaluateWindowsClock, linuxClockArgv, verifyClockRecord } from '../scripts/lighter-acceptance-clock';
 import { acceptanceSourceFiles, hashAcceptanceSources, hashEvidenceFile, readEvidenceFile, sha256 } from '../scripts/lighter-acceptance-evidence';
 
 const market = { symbol: 'BTC', market_id: 1, supported_price_decimals: 2, supported_size_decimals: 5 };
@@ -19,7 +19,14 @@ const clockCommand = { exitCode: 0, stderr: '', stdout: [
   'Phase Offset: 0.001s', 'Root Delay: 0.02s', 'Root Dispersion: 0.03s',
 ].join('\n') };
 
-async function fixture(duration = 60000, metadata = [market], captured = metadata) {
+// chronyc -n -c tracking: provider NTP server, reference updated 30 s before each observation.
+const chronyLine = (observedAt: string) => ['A9FEA97B', '169.254.169.123', '3', (Date.parse(observedAt) / 1000 - 30).toFixed(9), '0.000004315',
+  '-0.000003372', '0.000002759', '1.274', '-0.005', '0.161', '0.020000000', '0.001000000', '64.2', 'Normal'].join(',') + '\n';
+const clockRecord = (platform: 'win32' | 'linux', observedAt: string) => platform === 'linux'
+  ? evaluateLinuxClock('linux', { exitCode: 0, stdout: chronyLine(observedAt), stderr: '' }, observedAt)
+  : evaluateWindowsClock('win32', { ...clockCommand });
+
+async function fixture(duration = 60000, metadata = [market], captured = metadata, platform: 'win32' | 'linux' = 'win32') {
   const dir = mkdtempSync(join(tmpdir(), 'dream-acceptance-inspection-'));
   const frames = metadata.flatMap(m => [
     { type: 'subscribed/order_book', channel: `order_book:${m.market_id}`, timestamp: wall,
@@ -40,10 +47,11 @@ async function fixture(duration = 60000, metadata = [market], captured = metadat
     metadataSource: 'https://mainnet.zklighter.elliot.ai/api/v1/orderBookDetails', sourcesStable: true,
     sources: acceptanceSourceFiles.map(file => ({ file, bytes: 1, sha256: 'a'.repeat(64) })),
     clocks: Array.from({ length: Math.ceil(duration / clockPolicy.recheckMs) + 1 }, (_, i) => {
-      const observedMono = Math.min(i * clockPolicy.recheckMs, duration);
-      return { ...evaluateWindowsClock('win32', { ...clockCommand }), observedMono,
-        phase: i === 0 ? 'starting' : observedMono === duration ? 'finalizing' : 'observing', observedAt: new Date(wall + observedMono).toISOString() };
+      const observedMono = Math.min(i * clockPolicy.recheckMs, duration), observedAt = new Date(wall + observedMono).toISOString();
+      return { ...clockRecord(platform, observedAt), observedMono,
+        phase: i === 0 ? 'starting' : observedMono === duration ? 'finalizing' : 'observing', observedAt };
     }) };
+  if (platform === 'linux') report.runtime = { bun: Bun.version, platform: 'linux', arch: 'x64' };
   await Bun.write(join(dir, 'fixture.json'), JSON.stringify(capture));
   await Bun.write(join(dir, 'metadata.json'), JSON.stringify({ code: 200, order_book_details: metadata.map(m => ({ ...m, status: 'active', market_type: 'perp' })) }));
   report.artifacts = await Promise.all(['fixture.json', 'metadata.json'].map(file => hashEvidenceFile(dir, file)));
@@ -370,4 +378,112 @@ Bun.write = ((path, contents, ...rest) => {
       }
     } finally { rmSync(dir, { recursive: true, force: true }); }
   }
+});
+test('Linux chrony evidence verifies end to end with ages recomputed from each recorded observedAt', async () => {
+  for (const duration of [60000, acceptanceCriteria.sustainedMs]) {
+    const f = await fixture(duration, [market], [market], 'linux');
+    try {
+      expect(f.report.clocks.every((c: any) => c.platform === 'linux' && c.version === 2 && verifyClockRecord(c).passed)).toBe(true);
+      expect(await inspectAcceptance(f.dir)).toMatchObject({ status: 'verified-completed', samplePassed: true, clockPlatform: 'linux',
+        sustainedFeedAccepted: duration === acceptanceCriteria.sustainedMs, automationAuthorized: false, executionEnabled: false });
+    } finally { f.close(); }
+  }
+  const windows = await fixture();
+  try { expect(await inspectAcceptance(windows.dir)).toMatchObject({ status: 'verified-completed', clockPlatform: 'win32' }); }
+  finally { windows.close(); }
+});
+
+test('Linux clock tampering, stale recomputed ages and mixed-platform reports are unverifiable', async () => {
+  const linuxClock = (observedAt: string) => clockRecord('linux', observedAt);
+  for (const [name, mutate] of [
+    ['edited age', (r: any) => { r.clocks[1].syncAgeSeconds = 1; }],
+    ['edited source', (r: any) => { r.clocks[0].source = '10.0.0.1'; }],
+    ['stale reference', (r: any) => { r.clocks[1] = { ...r.clocks[1], ...evaluateLinuxClock('linux', { exitCode: 0, stderr: '',
+      stdout: chronyLine(r.clocks[1].observedAt).replace(/^([^,]+,[^,]+,[^,]+,)[^,]+/, `$1${(Date.parse(r.clocks[1].observedAt) / 1000 - 3601).toFixed(9)}`) }, r.clocks[1].observedAt) }; }],
+    ['failed chronyc', (r: any) => { r.clocks.at(-1).command.exitCode = 1; }],
+    ['windows clock inside linux report', (r: any) => { r.clocks[1] = { ...r.clocks[1], ...evaluateWindowsClock('win32', { ...clockCommand }) }; }],
+    ['missing runtime platform', (r: any) => { delete r.runtime; }],
+    ['runtime says win32', (r: any) => { r.runtime.platform = 'win32'; }],
+    ['linux record relabelled v1', (r: any) => { r.clocks[0].version = 1; }],
+    ['linux record without backend', (r: any) => { delete r.clocks[0].backend; }],
+  ] as const) {
+    const f = await fixture(60000, [market], [market], 'linux');
+    try {
+      mutate(f.report); await f.publish();
+      const result = await inspectAcceptance(f.dir);
+      expect({ name, samplePassed: result.samplePassed }).toEqual({ name, samplePassed: false });
+    } finally { f.close(); }
+  }
+  // A Windows report claiming a Linux runtime, or carrying one chrony record, is mixed as well.
+  for (const mutate of [(r: any) => { r.runtime = { platform: 'linux' }; },
+    (r: any) => { r.clocks[1] = { ...r.clocks[1], ...linuxClock(r.clocks[1].observedAt) }; }]) {
+    const f = await fixture();
+    try { mutate(f.report); await f.publish(); expect((await inspectAcceptance(f.dir)).samplePassed).toBe(false); }
+    finally { f.close(); }
+  }
+});
+
+async function linuxObserverRun(scenario: 'chronyc-failed' | 'chronyc-missing' | 'clock-ok-metadata-refused') {
+  const dir = mkdtempSync(join(tmpdir(), 'dream-linux-clock-cli-'));
+  const root = fileURLToPath(new URL('../', import.meta.url));
+  for (const file of acceptanceSourceFiles) {
+    mkdirSync(dirname(join(dir, file)), { recursive: true }); copyFileSync(join(root, file), join(dir, file));
+  }
+  await Bun.write(join(dir, 'guard.ts'), `
+Object.defineProperty(process, 'platform', { value: 'linux' });
+const scenario = ${JSON.stringify(scenario)}, argv = ${JSON.stringify([...linuxClockArgv])};
+Bun.spawn = ((command: string[], options: any) => {
+  if (JSON.stringify(command) !== JSON.stringify(argv) || options?.env?.LC_ALL !== 'C' || options?.env?.PATH !== '/usr/bin:/bin' || Object.keys(options.env).length !== 3)
+    throw new Error('Unexpected subprocess');
+  require('node:fs').appendFileSync('chronyc-calls', JSON.stringify(command) + '\\n');
+  if (scenario === 'chronyc-missing') throw new Error("ENOENT: no such file or directory, posix_spawn '/usr/bin/chronyc'");
+  const line = ['A9FEA97B', '169.254.169.123', '3', (Date.now() / 1000 - 30).toFixed(9), '0.000004315', '-0.000003372', '0.000002759',
+    '1.274', '-0.005', '0.161', '0.020000000', '0.001000000', '64.2', 'Normal'].join(',') + '\\n';
+  const failed = scenario === 'chronyc-failed';
+  return { stdout: new Blob([failed ? '' : line]).stream(), stderr: new Blob([failed ? '506 Cannot talk to daemon\\n' : '']).stream(), exited: Promise.resolve(failed ? 1 : 0) };
+}) as any;
+globalThis.fetch = (async () => { require('node:fs').writeFileSync('fetch-attempted', 'metadata'); throw new Error('Fixture metadata refused'); }) as any;
+globalThis.WebSocket = class { constructor() { require('node:fs').writeFileSync('socket-attempted', 'socket'); throw new Error('Network forbidden'); } } as any;
+`);
+  const child = Bun.spawn([process.execPath, '--preload', join(dir, 'guard.ts'), join(dir, 'scripts/accept-lighter.ts'), '--seconds', '60'],
+    { cwd: dir, stdout: 'pipe', stderr: 'pipe', timeout: 10000 });
+  const [stdout, stderr] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text()]);
+  const exitCode = await child.exited;
+  const runs = existsSync(join(dir, 'data/acceptance')) ? readdirSync(join(dir, 'data/acceptance')) : [];
+  const runDir = join(dir, 'data/acceptance', runs[0] ?? 'missing');
+  const report = existsSync(join(runDir, 'report.json')) ? await Bun.file(join(runDir, 'report.json')).json() : null;
+  return { dir, runs, runDir, report, exitCode, stdout, stderr, fetched: existsSync(join(dir, 'fetch-attempted')), socket: existsSync(join(dir, 'socket-attempted')),
+    calls: existsSync(join(dir, 'chronyc-calls')) ? (await Bun.file(join(dir, 'chronyc-calls')).text()).trim().split('\n').length : 0,
+    close: () => rmSync(dir, { recursive: true, force: true }) };
+}
+
+test('Linux observer CLI fails closed before any network access when chronyc fails or is missing', async () => {
+  for (const scenario of ['chronyc-failed', 'chronyc-missing'] as const) {
+    const r = await linuxObserverRun(scenario);
+    try {
+      expect({ scenario, exit: r.exitCode, fetched: r.fetched, socket: r.socket, runs: r.runs.length }).toEqual({ scenario, exit: 1, fetched: false, socket: false, runs: 1 });
+      expect(r.report).toMatchObject({ samplePassed: false, sustainedFeedAccepted: false, metadataResolved: false, runtime: { platform: 'linux' } });
+      expect(r.report.failures.some((f: string) => f.includes('Host clock preflight failed'))).toBe(true);
+      expect(r.report.clocks).toHaveLength(1);
+      expect(r.report.clocks[0]).toMatchObject({ platform: 'linux', version: 2, backend: 'chronyc-tracking-csv', passed: false });
+      expect(r.report.clocks[0].command.exitCode).toBe(scenario === 'chronyc-failed' ? 1 : null);
+      expect(verifyClockRecord(r.report.clocks[0])).toMatchObject({ passed: false });
+      expect((await inspectAcceptance(r.runDir)).samplePassed).toBe(false);
+    } finally { r.close(); }
+  }
+});
+
+test('Linux observer CLI records verifiable passing chrony start/final checks around a failed feed', async () => {
+  const r = await linuxObserverRun('clock-ok-metadata-refused');
+  try {
+    expect(r.exitCode).toBe(1); expect(r.fetched).toBe(true); expect(r.socket).toBe(false);
+    expect(r.calls).toBe(2);
+    expect(r.report.failures.some((f: string) => f.includes('Fixture metadata refused'))).toBe(true);
+    expect(r.report.clocks.map((c: any) => [c.phase, c.platform, c.passed])).toEqual([['starting', 'linux', true], ['finalizing', 'linux', true]]);
+    for (const clock of r.report.clocks) expect(verifyClockRecord(clock)).toEqual({ passed: true, failures: [] });
+    const inspection = await inspectAcceptance(r.runDir);
+    expect(inspection.samplePassed).toBe(false);
+    expect(inspection.failures).not.toContain('Required start/end host-clock evidence is incomplete or failed');
+    expect(inspection.failures).not.toContain('Host-clock evidence mixes platforms, backends or runtime platform');
+  } finally { r.close(); }
 });

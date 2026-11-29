@@ -1,4 +1,7 @@
 import { test, expect } from 'bun:test';
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { compareFundingEvidence, positionFundingRows, publicFundingRows, type PositionFundingRow } from '../scripts/lighter-funding-evidence';
 
@@ -93,11 +96,71 @@ test('arithmetic comparison exposes no readiness, finality or execution approval
 
 test('public-pool CLI help and forbidden account/auth flags are offline', async () => {
   const path = fileURLToPath(new URL('../scripts/corroborate-lighter-funding.ts', import.meta.url));
-  for (const [args, code] of [[['--help'], 0], [['--account-index', '1'], 1], [['--authorization', 'fixture'], 1], [['--live'], 1]] as const) {
+  for (const [args, code] of [[['--help'], 0], [['--account-index', '1'], 1], [['--authorization', 'fixture'], 1],
+    [['--live'], 1], [['--symbol', 'SOL'], 1], [['--symbol', 'BTC', '--live'], 1]] as const) {
     const child = Bun.spawn([process.execPath, path, ...args], { stdout: 'pipe', stderr: 'pipe' });
     const [stdout, stderr] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text()]);
     expect(await child.exited).toBe(code);
     if (!code) expect(stdout).toContain('never eligibility, ordering or finality');
     else expect(stderr).toContain('No account/authentication arguments accepted');
+  }
+});
+
+test('the public BTC collector records direct official sources and venue data without following redirects', () => {
+  const root = mkdtempSync(join(tmpdir(), 'lighter-public-funding-'));
+  try {
+    for (const folder of ['scripts', 'src']) mkdirSync(join(root, folder));
+    for (const file of ['scripts/corroborate-lighter-funding.ts', 'scripts/lighter-funding-evidence.ts', 'src/lighter.ts']) {
+      copyFileSync(new URL(`../${file}`, import.meta.url), join(root, file));
+    }
+    const stub = join(root, 'preload.ts');
+    writeFileSync(stub, `
+      Date.now = () => ${(hour + 3600) * 1000};
+      globalThis.fetch = async (input, opts) => {
+        const url = new URL(input);
+        if (opts.method !== 'GET' || opts.redirect !== 'error') throw new Error('Unsafe request');
+        if (url.origin === 'https://docs.lighter.xyz') return new Response('# official source fixture');
+        if (url.origin !== 'https://mainnet.zklighter.elliot.ai') throw new Error('Unexpected origin');
+        let body;
+        switch (url.pathname) {
+          case '/api/v1/orderBookDetails':
+            body = { order_book_details: [{ symbol: 'BTC', status: 'active', market_type: 'perp', market_id: 1 }] };
+            break;
+          case '/api/v1/publicPoolsMetadata':
+            body = { public_pools: [{ account_index: 100, name: 'fixture', account_type: 2 }] };
+            break;
+          case '/api/v1/account': body = {}; break;
+          case '/api/v1/positionFunding':
+            if (url.searchParams.get('market_ids') !== '1') throw new Error('Unexpected funding market');
+            body = { position_fundings: [${JSON.stringify(position)}] };
+            break;
+          case '/api/v1/fundings':
+            if (url.searchParams.get('market_id') !== '1') throw new Error('Unexpected history market');
+            body = { resolution: '1h', fundings: [${JSON.stringify(publicRow)}] };
+            break;
+          case '/api/v1/trades': body = { trades: [] }; break;
+          default: throw new Error('Unexpected endpoint');
+        }
+        return Response.json({ code: 200, ...body });
+      };
+    `);
+    const run = Bun.spawnSync([process.execPath, '--preload', stub, join(root, 'scripts/corroborate-lighter-funding.ts'), '--symbol', 'BTC']);
+    expect(run.exitCode, run.stderr.toString()).toBe(0);
+    const report = JSON.parse(readFileSync(run.stdout.toString().split(/\r?\n/)[0], 'utf8'));
+    expect(report.markets).toEqual([{ symbol: 'BTC', marketId: 1 }]);
+    expect(report.comparisons[0].status).toBe('candidate-consistent');
+    for (const flag of ['eligibilityVerified', 'roundingVerified', 'finalityVerified', 'executionEnabled']) {
+      expect(report[flag]).toBe(false);
+    }
+    expect(report.artifacts.filter((a: { file: string }) => a.file.startsWith('official-')).map((a: { source: string }) => a.source)).toEqual([
+      'https://docs.lighter.xyz/trading/funding.md',
+      'https://docs.lighter.xyz/api/funding/fundings.md',
+      'https://docs.lighter.xyz/api/account/positionfunding.md',
+      'https://docs.lighter.xyz/api/account/publicpoolsmetadata.md',
+      'https://docs.lighter.xyz/api/orders/trades.md',
+      'https://docs.lighter.xyz/developers/reference/timestamps.md',
+    ]);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
   }
 });

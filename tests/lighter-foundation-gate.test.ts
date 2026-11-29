@@ -2,9 +2,9 @@ import { test, expect } from 'bun:test';
 import { copyFileSync, mkdirSync, mkdtempSync, rmSync, symlinkSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
-import { currentReviewSources, reviewStageArguments, reviewStages, verifyReviewBundle } from '../scripts/lighter-review-bundle';
+import { currentReviewSources, reviewSourceHelpers, reviewStageArguments, reviewStages, verifyReviewBundle } from '../scripts/lighter-review-bundle';
 import { evaluateObservationPair, inspectFoundationGate } from '../scripts/lighter-foundation-gate';
-import { evaluateWindowsClock } from '../scripts/lighter-acceptance-clock';
+import { evaluateLinuxClock, evaluateWindowsClock } from '../scripts/lighter-acceptance-clock';
 import { acceptanceSourceFiles, sha256, type EvidenceHash } from '../scripts/lighter-acceptance-evidence';
 
 const safety = { automationAuthorized: false, agentsEnabled: false, executionEnabled: false, liveSigningEnabled: false };
@@ -14,9 +14,14 @@ const shortId = '11111111-1111-1111-1111-111111111111', sustainedId = '22222222-
 async function bundleFixture() {
   const base = mkdtempSync(join(tmpdir(), 'dream-foundation-')), working = join(base, 'working'), bundle = join(base, 'bundle');
   mkdirSync(working); mkdirSync(bundle);
-  const original = await currentReviewSources(root);
-  for (const source of original.sources) {
-    const target = join(working, source.file); mkdirSync(dirname(target), { recursive: true }); copyFileSync(join(root, source.file), target);
+  // Bind the real runtime subset and representative Workbench paths. Copying the
+  // whole checkout for every tamper case made runtime scale with unrelated files.
+  const files = [...acceptanceSourceFiles, ...reviewSourceHelpers, 'research/workbench/package-lock.json',
+    'research/workbench/src/jobs.ts', 'research/workbench/test/jobs-cancellation.test.ts'];
+  for (const file of files) {
+    const target = join(working, file);
+    mkdirSync(dirname(target), { recursive: true });
+    copyFileSync(join(root, file), target);
   }
   for (const command of [
     ['git', 'init', '--quiet'], ['git', 'add', '.'],
@@ -164,4 +169,61 @@ test('new read-only CLIs provide offline help and reject duplicate/unknown flags
   }
   const child = Bun.spawn([process.execPath, join(root, 'scripts/lighter-foundation-gate.ts'), '--short', shortId, '--short', shortId], { stdout: 'pipe', stderr: 'pipe' });
   await new Response(child.stderr).text(); expect(await child.exited).toBe(1);
+});
+const windowsStatus = { exitCode: 0, stderr: '', stdout: ['Leap Indicator: 0(no warning)', 'Stratum: 2', 'Source: time.windows.com,0x9',
+  'Time since Last Good Sync Time: 30s', 'Last Sync Error: 0', 'Phase Offset: 0.001s', 'Root Delay: 0.02s', 'Root Dispersion: 0.03s'].join('\n') };
+const chrony = (observedAt: string) => evaluateLinuxClock('linux', { exitCode: 0, stderr: '', stdout: ['A9FEA97B', '169.254.169.123', '3',
+  (Date.parse(observedAt) / 1000 - 30).toFixed(9), '0.000004315', '-0.000003372', '0.000002759', '1.274', '-0.005', '0.161', '0.020000000', '0.001000000', '64.2', 'Normal'].join(',') + '\n' }, observedAt);
+const withClocks = (r: ReturnType<typeof run>, platform: 'win32' | 'linux') => {
+  const at = r.report.startedAt;
+  const clock = platform === 'linux' ? chrony(at) : evaluateWindowsClock('win32', windowsStatus);
+  (r.report as any).clocks = ['starting', 'finalizing'].map((phase, i) => ({ ...clock, observedAt: at, observedMono: i, phase }));
+  if (platform === 'linux') (r.report as any).runtime = { platform: 'linux' };
+  return r;
+};
+
+test('pair policy refuses mixed-platform clock evidence within or across runs and versus the current preflight', () => {
+  const pair = (a: 'win32' | 'linux', b: 'win32' | 'linux') => [withClocks(run(60, shortId, 1800000000000), a), withClocks(run(86400, sustainedId, 1800000060000), b)] as const;
+  for (const platform of ['win32', 'linux'] as const) {
+    const [short, sustained] = pair(platform, platform);
+    expect(evaluateObservationPair(short, sustained, sources)).toEqual({ passed: true, failures: [] });
+    expect(evaluateObservationPair(short, sustained, sources, platform)).toEqual({ passed: true, failures: [] });
+    const other = platform === 'linux' ? 'win32' : 'linux';
+    expect(evaluateObservationPair(short, sustained, sources, other).failures).toContain('Observation host-clock platform differs from the current preflight platform');
+  }
+  for (const [a, b] of [['win32', 'linux'], ['linux', 'win32']] as const)
+    expect(evaluateObservationPair(...pair(a, b), sources).failures).toContain('Short and sustained host-clock evidence must come from the same single platform');
+  const [short, sustained] = pair('linux', 'linux');
+  (sustained.report as any).clocks[1] = { ...(sustained.report as any).clocks[1], platform: 'win32' };
+  expect(evaluateObservationPair(short, sustained, sources).passed).toBe(false);
+  const [s2, l2] = pair('linux', 'linux'); delete (l2.report as any).runtime;
+  expect(evaluateObservationPair(s2, l2, sources).passed).toBe(false);
+});
+
+test('foundation gate re-verifies a passing Linux chrony preflight but the review package stays Windows-specific', async () => {
+  let calls = 0;
+  const observedAt = new Date().toISOString();
+  const result = await inspectFoundationGate(root, {}, async () => { calls++; return { ...chrony(observedAt), phase: 'starting', observedAt, observedMono: 1 }; });
+  expect(calls).toBe(1);
+  expect(result.clock).toMatchObject({ platform: 'linux', passed: true });
+  expect(result.failures).not.toContain('Current host-clock preflight failed; administrator-approved repair remains required');
+  expect(result).toMatchObject({ ...safety, foundationEvidencePassed: false }); // review bundle and observations still missing
+  // An edited Linux preflight (age changed without new chronyc evidence) is refused.
+  const edited = await inspectFoundationGate(root, {}, async () => ({ ...chrony(observedAt), syncAgeSeconds: 1, phase: 'starting', observedAt, observedMono: 1 }));
+  expect(edited.failures).toContain('Current host-clock preflight failed; administrator-approved repair remains required');
+  const f = await bundleFixture();
+  try {
+    const at = new Date().toISOString();
+    // A correctly bound Linux preflight log (exit 0, hashes rebound) so only the format check can refuse it.
+    const log = JSON.stringify({ ...chrony(at), observedAt: at, observedMono: 1, phase: 'starting' });
+    await f.put('validation/preflight-out.log', log);
+    const result = await Bun.file(join(f.bundle, 'validation/preflight-result.json')).json();
+    result.exitCode = 0; result.childExitCode = 0; result.logHashes.stdout = { bytes: Buffer.byteLength(log), sha256: sha256(log) };
+    await f.put('validation/preflight-result.json', JSON.stringify(result));
+    f.manifest.operational.clockPassed = true;
+    await f.save();
+    const review = await verifyReviewBundle(f.bundle, f.working);
+    expect(review.passed).toBe(false);
+    expect(review.failures.some(failure => failure.includes('Review package format is Windows-specific'))).toBe(true);
+  } finally { f.close(); }
 });
