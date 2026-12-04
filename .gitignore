@@ -8,6 +8,7 @@ data/verified-evidence/**
 !data/verified-evidence/**/
 !data/verified-evidence/**/*.json
 !data/verified-evidence/packages/algory-btc-archive-source.tgz
+!data/verified-evidence/packages/algory-observer.tgz
 !data/resumption/
 data/resumption/*
 !data/resumption/acceptance-hardening-check.ts

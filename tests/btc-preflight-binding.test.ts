@@ -187,6 +187,23 @@ test('freeze and post-window preflight refuse substituted settings and invalid s
   expect(preflightBtcInputs(input({ p })).mapped?.planSha256).toBeNull();
 });
 
+test('freeze refuses impossible closed trade sample floors before admission', () => {
+  const plannedWindow = (hours: number, minimumTrades: number) => {
+    const fixture = fixtureProtocol();
+    return plannedFixture({ ...fixture, window: `${iso(START)}/${iso(START + hours * HOUR)}`,
+      uncertainty: { ...fixture.uncertainty, minimumTrades } });
+  };
+  const check = (hours: number, minimumTrades: number) => {
+    const { planned, committed } = plannedWindow(hours, minimumTrades);
+    return checkBtcEvaluatorPlanAtFreeze(planned, bytes(committed), feeBytes, engine).map(rejection => rejection.field);
+  };
+  expect(check(25, 1)).toEqual(['protocol.window', 'protocol.uncertainty.minimumTrades']);
+  expect(check(26, 1)).toEqual(['protocol.uncertainty.minimumTrades']);
+  expect(check(27, 1)).toEqual([]);
+  expect(check(84, 30)).toEqual(['protocol.uncertainty.minimumTrades']);
+  expect(check(85, 30)).toEqual([]);
+});
+
 test('synthetic freeze, preflight, one-use admission, four scenarios and durable terminal seal', () => {
   const { planned: p, committed: b } = plannedFixture();
   const i = input({ p, b });

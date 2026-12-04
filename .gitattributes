@@ -3,3 +3,27 @@ research/lighter-btc-standard-fee.json text eol=lf
 
 # Catalog pins and evidence receipts bind the exact publication bytes.
 data/verified-evidence/**/*.json -text
+
+# Match the source bytes of the independently verified Azure observations.
+# Git stores normalized text. These checkout endings preserve the evidence pins.
+package.json text eol=crlf
+bun.lock text eol=crlf
+scripts/accept-lighter.ts text eol=crlf
+scripts/inspect-lighter-acceptance.ts text eol=crlf
+scripts/lighter-acceptance-clock.ts text eol=crlf
+scripts/lighter-acceptance-evidence.ts text eol=crlf
+scripts/lighter-acceptance-observation.ts text eol=crlf
+scripts/lighter-acceptance-progress.ts text eol=crlf
+src/archive-audit.ts text eol=crlf
+src/backup-verification.ts text eol=lf
+src/domain.ts text eol=crlf
+src/lighter.ts text eol=crlf
+src/lighter-acceptance.ts text eol=crlf
+src/lighter-book.ts text eol=crlf
+src/lighter-evidence.ts text eol=crlf
+src/lighter-stats.ts text eol=crlf
+src/lighter-stream.ts text eol=crlf
+src/lighter-trades.ts text eol=crlf
+src/paper-math.ts text eol=crlf
+src/path-safety.ts text eol=lf
+src/store.ts text eol=crlf

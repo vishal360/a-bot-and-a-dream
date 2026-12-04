@@ -4,7 +4,7 @@ Last updated 2026-12-03 IST. Scope: the Lighter BTC perpetual (market ID 1), pap
 
 The [upstream reuse decisions](UPSTREAM_REUSE.md) record which components to adopt, the evidence needed for each integration, and the Windows statistics, reporting and workflow restart probes.
 
-For account transfer, start with the [continuation handoff](CONTINUE_ALGORY.md). The local checklist has 40 of 83 P0–P8 entries checked and 43 open, including 8 gates and 3 optional entries. The first strategy holdout and forward paper are still ahead.
+For account transfer, start with the [continuation handoff](CONTINUE_ALGORY.md). The local checklist has 41 of 83 P0–P8 entries checked and 42 open, including 8 gates and 2 optional entries. The first strategy holdout and forward paper are still ahead.
 
 Status qualifiers used below:
 
@@ -132,7 +132,7 @@ The screening lane and the execution-evidence lane must not substitute for each 
 - [ ] **pending** Lengthen continuous qualified BTC quote/depth runs. The December 2 re-audit found two complete UTC hour buckets in disjoint runs and a longest contiguous complete-minute run of 108 minutes. This is too short for the hourly rule's warmup and prospective evaluation.
   - The read-only archive CLI now checks a specified number of complete UTC hours in one locally verified run. A fixture crossing a UTC funding boundary shows why total complete hours and consecutive hours differ. [Capture continuity check](DATA_ENGINE.md#capture-continuity-check)
   - The isolated December 2 live recorder smoke reconciled all 1,693 accepted frames in one qualified capture. The separate UTC-hour probe `3e2978df-10f9-4290-87f5-aff490c9deb3` failed before its target after the wall/monotonic guard tripped. Disk replay recovered all 31,414 accepted frames. The tape shows two stats gaps and a gradual offset change approaching −1,000 ms. [Data verdict](BTC_DATA_VERDICT.md)
-  - The overnight retry replayed 151,179 of 151,179 frames with zero clock breaks and failed the exact target after a reconnect. Extended capture and validation now support the 25-hour minimum decision window. A synthetic 25-hour archive passed and split connections were refused. [Extended continuity](DATA_ENGINE.md#extended-btc-continuity)
+  - The overnight retry replayed 151,179 of 151,179 frames with zero clock breaks and failed the exact target after a reconnect. Extended capture and validation support the 25-hour warmup and first eligible close check. A synthetic 25-hour archive passed and split connections were refused. A scored window must also leave time for fills and satisfy the planned sample floor. [Extended continuity](DATA_ENGINE.md#extended-btc-continuity)
   - The December 4 Azure exact-hour run passed independent replay with all 96,260 frames matched and zero coverage gaps. A fresh 25-hour recording is running on that VM with an independent watchdog. Production warmup and decision-window qualification remain open. [Hour and extended run](BTC_OPERATOR_RUNBOOK.md#december-4-azure-deployment)
 - [x] **verified** 24-hour feed acceptance run under the documented policy (`src/lighter-acceptance.ts`). Azure run `3a681b9a-ef3b-4c9f-b1cd-3525d9f0cb54` passed unchanged duration, health, clock and integrity limits. The exact report remains on the VM alongside the full run evidence. [Azure report](CLOUD_ACCEPTANCE.md#azure-student-subscription)
 - [x] **source** Acceptance root witness: `scripts/accept-lighter.ts` retains a snapshot-rooted prefix of the connection root before rolling can evict it, instead of replaying unrooted ring successors. Thresholds unchanged. See [LIGHTER_ACCEPTANCE_WITNESS.md](LIGHTER_ACCEPTANCE_WITNESS.md).
@@ -220,7 +220,7 @@ No scored trial has started. The feed observation passed. P1 scoring still requi
   - funding treatment, with flat and funded buy-and-hold benchmarks;
   - dependence-aware uncertainty, a risk bound and rejection rules;
   - one untouched holdout.
-- [ ] **pending, optional** A plan-only critic reviews the pre-registration without access to data or results.
+- [x] **verified, optional** The plan-only review found a half-open-window error and clarified terminal benchmark economics. The CLI pins the plan bytes and reviews the decision-hour and trade ceilings before reading any result. The evaluator binding rejects an impossible trade floor at freeze. [Plan review](BTC_PREREGISTRATION_DRAFT.md#plan-only-review)
 - [ ] **pending** Bar-native BTC rule with lookahead and recursive-indicator checks, causal funding, and measured spread/depth at size.
 - [ ] **pending** Qualify continuous execution coverage independently, bind it to the evaluator and verify reconciliation with forward-paper liquidity, precision, exposure and ledger policies. Version 3 evaluates fractional modeled fees exactly to quote micros and the Standard baseline uses zero fees.
 - [ ] **pending** Freeze the benchmark decision and risk bounds, add the preregistered exposure-matched null where the sample supports it, and enforce attempt-aware statistics when multiple configurations are tried.

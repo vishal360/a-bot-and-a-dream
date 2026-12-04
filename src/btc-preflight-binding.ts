@@ -25,10 +25,18 @@ import type { TrialEngine } from './research-trials';
 import type { BtcBootstrapPlan } from './btc-statistics-input';
 import { btcTrialThresholds, type BtcDecisionThresholds } from './btc-trial-decision';
 
+export { BTC_HOURLY_BREAKOUT };
 export const BTC_BINDING_SCHEMA = 'algory-btc-evaluator-binding-v1';
 export const BTC_PREFLIGHT_SCHEMA = 'algory-btc-input-preflight-v1';
 const HOUR = 3_600_000;
 const WARMUP_HOURS = Math.max(BTC_HOURLY_BREAKOUT.entryLookback, BTC_HOURLY_BREAKOUT.exitLookback);
+export function btcHoldoutTradeCapacity(windowHours: number) {
+  // Completed bars become actionable at close. The final boundary admits no subsequent receipt.
+  const executableDecisionHours = Math.max(0, windowHours - WARMUP_HOURS - 1);
+  // A round trip needs separate buy and sell decisions, with no forced terminal exit.
+  return { windowHours, warmupHours: WARMUP_HOURS, executableDecisionHours,
+    theoreticalMaximumClosedRoundTrips: Math.floor(executableDecisionHours / 2) };
+}
 /** Engine sources a frozen BTC trial must lock: evaluator, rule and statistics worker. */
 export const REQUIRED_ENGINE_SOURCES = Object.freeze([
   'src/btc-preflight-binding.ts', 'src/btc-execution-evaluator.ts', 'src/btc-hourly-breakout.ts',
@@ -233,8 +241,9 @@ function mapConfig(protocol: HoldoutProtocol, binding: BtcEvaluatorBinding, fee:
   if (protocol.costs.maxDepthLevels > EVALUATOR_LIMITS.maxDepthLevels) reject('protocol.costs.maxDepthLevels', protocol.costs.maxDepthLevels, `evaluator maximum is ${EVALUATOR_LIMITS.maxDepthLevels}`);
   // Window and in-window warmup.
   const window = parseUtcWindow(protocol.window)!, hours = (window.endMs - window.startMs) / HOUR;
+  const capacity = btcHoldoutTradeCapacity(hours);
   if (hours > EVALUATOR_LIMITS.maxWindowHours) reject('protocol.window', protocol.window, `evaluator maximum is ${EVALUATOR_LIMITS.maxWindowHours} hours`);
-  if (hours <= WARMUP_HOURS) reject('protocol.window', protocol.window, `in-window warmup uses ${WARMUP_HOURS} hours; the window leaves no decision hour`);
+  if (capacity.executableDecisionHours === 0) reject('protocol.window', protocol.window, `in-window warmup uses ${WARMUP_HOURS} hours; the window leaves no decision with time to fill`);
   // Uncertainty: alpha -> two-sided percentile confidence in bps; seconds -> whole hourly periods.
   const alphaBps = exactUnits(protocol.uncertainty.alpha, 4), confidenceBps = alphaBps === null ? null : 10_000 - Number(alphaBps);
   if (confidenceBps === null || confidenceBps < STATS.minConfidenceBps || confidenceBps > STATS.maxConfidenceBps) reject('protocol.uncertainty.alpha', protocol.uncertainty.alpha, 'must map exactly to a 4-decimal alpha with confidence 80.00%..99.90%');
@@ -242,6 +251,9 @@ function mapConfig(protocol: HoldoutProtocol, binding: BtcEvaluatorBinding, fee:
   if (replications < STATS.minReplications || replications > STATS.maxReplications) reject('protocol.uncertainty.replications', replications, `statistics worker accepts ${STATS.minReplications}..${STATS.maxReplications}`);
   else if (confidenceBps !== null && replications * (1 - confidenceBps / 10_000) / 2 < 1) reject('protocol.uncertainty.replications', replications, 'too few replications for the declared confidence tails');
   if (minimumTrades > STATS.maxPoints - 1) reject('protocol.uncertainty.minimumTrades', minimumTrades, 'statistics worker accepts at most 10000');
+  else if (minimumTrades > capacity.theoreticalMaximumClosedRoundTrips) {
+    reject('protocol.uncertainty.minimumTrades', minimumTrades, `window permits at most ${capacity.theoreticalMaximumClosedRoundTrips} closed round trips even with perfect fills`);
+  }
   const block = meanBlockSeconds % 3600 === 0 ? meanBlockSeconds / 3600 : null;
   if (block === null) reject('protocol.uncertainty.meanBlockSeconds', meanBlockSeconds, 'statistics periods are whole hours; must be a multiple of 3600');
   if (block !== null && binding.statistics.minimumPeriods <= block) reject('binding.statistics.minimumPeriods', binding.statistics.minimumPeriods, 'must exceed the mean block length in periods');

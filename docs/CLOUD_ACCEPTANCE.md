@@ -44,11 +44,21 @@ and Azure Run Command provides an administrative path independent of SSH.
 Use an ephemeral Azure Cloud Shell session to send the observer package to the
 VM. The package contains the 18 paths in `acceptanceSourceFiles`, the independent
 inspector, and the VM setup script. Preserve each source byte as it exists in the
-current Windows checkout, including line endings. Validate the archive SHA-256
-and the per-file manifest before running the VM script. The December 1 package,
-its generator, and its guest script are retained in the ignored local directory
-`scratch-acceptance-observer-nov30/azure`. Record the final package hash against
-the exact files used when posting a verdict.
+checkout, including line endings. Validate the archive SHA-256 and the per-file
+manifest before running the VM script. The [frozen December 1 package](../data/verified-evidence/packages/algory-observer.tgz)
+has SHA-256 `10bd048a69ca5181fed84e617feb41d69acba6b01ef9ff9b55e5e716729d446e`.
+It contains the guest script and `source.sha256`. Its generator also remains
+in `scratch-acceptance-observer-nov30/azure` on the collecting PC.
+
+Git attributes preserve the byte endings of observer and audit source files in
+fresh Git checkouts. Use a Git checkout or the frozen package for historical
+verification. A Git archive exports repository blobs without checkout
+conversion. Actual source changes still require a matching observation before
+the current-source holdout gate can pass.
+
+The software review bundle includes the published catalog records and the two
+frozen packages by exact path. It refuses unlisted runtime data and includes
+the approved files in the same source fingerprint as the software.
 
 The guest script can install and verify the pinned Bun runtime, configure chrony
 to use an NTP network reference, run the 60-second BTC probe, and independently

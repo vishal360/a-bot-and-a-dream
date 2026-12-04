@@ -3,11 +3,15 @@ import { mkdirSync, mkdtempSync, rmSync, symlinkSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { captureValidationState, readValidationArtifact, readValidationSource, validateStageResult } from './acceptance-hardening-state';
+import { reviewSourceHelpers } from '../../scripts/lighter-review-bundle';
 
 test('validation source snapshot includes the tracked Workbench and every validation helper', async () => {
   const root = resolve(import.meta.dir, '../..'), state = await captureValidationState(root);
   expect(await captureValidationState(root)).toEqual(state);
-  expect(state.sources.filter(s => s.file.startsWith('data/'))).toHaveLength(4);
+  const dataFiles = state.sources.filter(s => s.file.startsWith('data/')).map(s => s.file);
+  expect(dataFiles.filter(file => file.startsWith('data/resumption/'))).toEqual([...reviewSourceHelpers].sort());
+  expect(dataFiles).toContain('data/verified-evidence/packages/algory-observer.tgz');
+  expect(dataFiles.every(file => reviewSourceHelpers.includes(file) || file.startsWith('data/verified-evidence/'))).toBe(true);
   expect(state.sources.some(s => s.file === 'bun.lock')).toBe(true);
   expect(state.sources.some(s => s.file === '.gitattributes')).toBe(true);
   expect(state.sources.some(s => s.file === 'scripts/inspect-lighter-acceptance.ts')).toBe(true);

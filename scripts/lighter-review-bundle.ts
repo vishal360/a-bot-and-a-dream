@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { acceptanceSourceFiles, sha256, type EvidenceHash } from './lighter-acceptance-evidence';
 import { evaluateWindowsClock } from './lighter-acceptance-clock';
 import { assertSafePath } from '../src/path-safety';
+import { BTC_DATASET_ANCHORS } from '../src/btc-dataset-catalog';
 
 const safety = Object.freeze({ automationAuthorized: false, agentsEnabled: false, executionEnabled: false, liveSigningEnabled: false });
 export const reviewSourceHelpers = Object.freeze([
@@ -30,9 +31,18 @@ const explicitReviewFiles = ['.dockerignore', '.gitattributes', '.gitignore', 'D
   'package.json', 'tsconfig.json', 'playwright.config.ts', 'vite.config.ts', 'uptill.txt', 'AGENTS.md', 'Dashboard.cmd',
   'START-CLOUD-ACCEPTANCE.cmd', 'scripts/azure/acceptance_dashboard.html', 'research/qualia_signal_inventory.ts',
   'research/qualia_lighter_starter.ipynb', 'research/qualia_power_reference.ipynb'];
+const publishedEvidenceFiles = new Set<string>([
+  ...BTC_DATASET_ANCHORS.flatMap(entry => 'tapeAudit' in entry ? [entry.path, entry.tapeAudit.path] : [entry.path]).map(path => `data/${path}`),
+  'data/verified-evidence/roadmap-operator-kit/azure-hour-ad59441a/watch.json',
+  'data/verified-evidence/observations/azure-feed-acceptance-3a681b9a.json',
+  'data/verified-evidence/observations/funding-history-20261204-manifest.json',
+  'data/verified-evidence/observations/funding-public-pool-20261204-verification.json',
+  'data/verified-evidence/packages/algory-btc-archive-source.tgz',
+  'data/verified-evidence/packages/algory-observer.tgz',
+]);
 const safePath = (file: string) => typeof file === 'string' && /^[A-Za-z0-9._/-]+$/.test(file) &&
   file.split('/').every(part => part && part !== '.' && part !== '..');
-export const isReviewSourcePath = (file: string) => safePath(file) && (explicitReviewFiles.includes(file) || reviewSourceHelpers.includes(file) ||
+export const isReviewSourcePath = (file: string) => safePath(file) && (explicitReviewFiles.includes(file) || reviewSourceHelpers.includes(file) || publishedEvidenceFiles.has(file) ||
   /^(?:src|scripts|tests|e2e|docs|\.github\/workflows)\/[A-Za-z0-9_./-]+\.(?:ts|tsx|css|md|ps1|sh|yml|yaml|py|txt|toml)$|^research\/[A-Za-z0-9_./-]+\.(?:py|txt|toml|json)$|^research\/workbench\/(?:src|test)\/[A-Za-z0-9_./-]+\.ts$|^research\/workbench\/bun\.lock$/.test(file));
 const validHash = (record: any): record is EvidenceHash => record && safePath(record.file) &&
   Number.isSafeInteger(record.bytes) && record.bytes >= 0 && /^[a-f0-9]{64}$/.test(record.sha256);

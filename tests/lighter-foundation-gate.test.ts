@@ -18,6 +18,13 @@ test('review source inventory admits the committed-shape dashboard and Qualia so
     'scripts/../START-CLOUD-ACCEPTANCE.cmd']) expect(isReviewSourcePath(file)).toBe(false);
 });
 
+test('review inventory admits pinned published summaries and packages, but refuses runtime evidence paths', () => {
+  expect(isReviewSourcePath('data/verified-evidence/independent-audit-archive-20261202-185809.json')).toBe(true);
+  expect(isReviewSourcePath('data/verified-evidence/packages/algory-observer.tgz')).toBe(true);
+  for (const path of ['data/verified-evidence/observations/extra.json', 'data/cloud-acceptance/dashboard.json',
+    'data/terminal.sqlite', 'data/btc-archive-probes/status.json']) expect(isReviewSourcePath(path)).toBe(false);
+});
+
 async function bundleFixture() {
   const base = mkdtempSync(join(tmpdir(), 'dream-foundation-')), working = join(base, 'working'), bundle = join(base, 'bundle');
   mkdirSync(working); mkdirSync(bundle);

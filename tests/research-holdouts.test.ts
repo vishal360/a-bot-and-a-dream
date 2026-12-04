@@ -10,6 +10,8 @@ import { builtinStrategies } from '../src/strategies/builtin';
 import { validateParams } from '../src/strategies/types';
 import { materialChecks } from '../scripts/research-holdouts';
 import { hashAcceptanceSources } from '../scripts/lighter-acceptance-evidence';
+import { BTC_HOURLY_BREAKOUT } from '../src/btc-hourly-breakout';
+import { critiqueBtcPlan } from '../scripts/critique-btc-plan';
 
 // Isolation: temporary registries only. Time is moved with setSystemTime so a registration can
 // precede its window; it is always reset afterwards. No real data, prices or scoring.
@@ -55,6 +57,46 @@ const count = (t: ResearchTrials, table: string) => (t.db.query(`SELECT COUNT(*)
 const v1Registry = (path: string) => { const db = new Database(path, { create: true }); db.exec(trialsDdl('v1')); db.query('INSERT INTO trials_meta VALUES (?,?)').run('schema', TRIALS_SCHEMA); db.close(); return path; };
 const trialAdmission = () => ({ lane: 'history-walkforward' as const, entry: 'fixture', membership: { mode: 'enumerated' as const }, config: {}, inputDigest: hex('d'),
   candidates: [{ strategyId: 'breakout-v1', params: {}, artifactHash: hex('a') }], inputs: [], engine: { version: 't', runtime: 'b', platform: 'p', arch: 'a', sources: [] } });
+
+test('plan-only critic bounds trade capacity without treating warmup, the closing boundary or pending gates as evidence', () => {
+  const bytes = (p: unknown) => Buffer.from(JSON.stringify(p));
+  const plan = (hours: number, minimumTrades = 1) => protocol({
+    window: `${iso(T0 + HOUR)}/${iso(T0 + (hours + 1) * HOUR)}`,
+    btcEvaluatorPlanSha256: hex('e'),
+    candidates: [{ strategyId: BTC_HOURLY_BREAKOUT.id, params: {}, artifactHash: hex('a') }],
+    uncertainty: { ...protocol().uncertainty, meanBlockSeconds: 3600, minimumTrades },
+  });
+  const check = (hours: number, minimumTrades?: number) => critiqueBtcPlan(bytes(plan(hours, minimumTrades)));
+  expect(check(25)).toMatchObject({ status: 'changes-required', capacity: { warmupHours: 24, executableDecisionHours: 0, theoreticalMaximumClosedRoundTrips: 0 } });
+  expect(check(25).findings.map(f => f.code)).toEqual(['no-executable-decision', 'trade-floor-unreachable']);
+  expect(check(26)).toMatchObject({ capacity: { executableDecisionHours: 1, theoreticalMaximumClosedRoundTrips: 0 } });
+  expect(check(27)).toMatchObject({ status: 'screened', capacity: { executableDecisionHours: 2, theoreticalMaximumClosedRoundTrips: 1 },
+    scope: { marketDataRead: false, resultsRead: false, scoring: false, holdoutAdmission: false } });
+  expect(check(84, 30)).toMatchObject({ status: 'changes-required', capacity: { theoreticalMaximumClosedRoundTrips: 29 } });
+  expect(check(85, 30)).toMatchObject({ status: 'screened', capacity: { theoreticalMaximumClosedRoundTrips: 30 } });
+  const open = plan(85);
+  open.gates['funding-semantics'] = { status: 'open', reason: 'Account settlement is still missing.' };
+  expect(critiqueBtcPlan(bytes(open)).findings.map(f => f.code)).toContain('open-funding-semantics');
+  expect(critiqueBtcPlan(bytes({ ...open, returns: [] })).status).toBe('invalid-protocol');
+  expect(() => critiqueBtcPlan(Buffer.from('{"x":1,"x":2}'))).toThrow();
+});
+
+test('plan-only CLI reads the supplied JSON without creating state or accepting extra evidence inputs', () => {
+  const dir = temp(), file = join(dir, 'plan.json');
+  try {
+    const p = Buffer.from(JSON.stringify(protocol()));
+    writeFileSync(file, p);
+    const run = (...args: string[]) => Bun.spawnSync([process.execPath, resolve('scripts/critique-btc-plan.ts'), file, ...args], {
+      cwd: dir, stdout: 'pipe', stderr: 'pipe', timeout: 10_000,
+    });
+    const report = run();
+    expect(report.exitCode).toBe(1);
+    expect(JSON.parse(report.stdout.toString())).toMatchObject({ inputSha256: sha256Hex(p), status: 'changes-required' });
+    expect(run('--results', 'example.json').exitCode).toBe(2);
+    expect(readdirSync(dir)).toEqual(['plan.json']);
+    expect(readFileSync(file)).toEqual(p);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
 
 test('protocol validation requires every field, BTC market 1, a closed later UTC window, positive size and both benchmarks', () => {
   const ok = validateHoldoutProtocol(protocol());

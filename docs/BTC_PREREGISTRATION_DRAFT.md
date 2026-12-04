@@ -25,7 +25,7 @@ Source: `src/btc-hourly-breakout.ts` (`btc-hourly-breakout-draft`, version `draf
 
 - **Screening candles:** sealed bundle `[2026-08-30, 2026-11-28)`, 25,920 contiguous 5-minute candles. Bundle digest `f85e19440c20fde31e565b33811b3e7ed3eb9e50350cdbf79655097d726ef2e1`, normalized klines digest `2ec8ff3ba133a22c4f66ed586df6daeff63228839d0e82d4c99ffed762c13b9a`. Venue trade candles: screening only, not depth or fills.
 - **Funding:** public hourly history for BTC market 1, 2026-08-30 00:00 to 2026-11-27 23:00 UTC inclusive (2,160 rows). Public history, not account settlement. Comparison status: [LIGHTER_FUNDING_EVIDENCE.md](LIGHTER_FUNDING_EVIDENCE.md).
-- **Execution evidence:** **missing for the prospective trial.** The December 2 re-audit found two complete UTC hours in disjoint spans, with 108 complete minutes in the longest continuous run. The in-window rule needs at least 25 complete hours before its first possible decision. See the [data verdict](BTC_DATA_VERDICT.md) for the displayed-book diagnostic and the coverage still required for fills, slippage and capacity.
+- **Execution evidence:** **missing for the prospective trial.** The first eligible close occurs 25 hours after the start, and a fill must follow inside the half-open window. At least 26 full hours are needed to allow that first fill and 27 to allow one complete round trip. See the [data verdict](BTC_DATA_VERDICT.md) for the displayed-book diagnostic and the coverage still required for fills, slippage and capacity.
 
 ## Split and holdout
 
@@ -37,7 +37,7 @@ Source: `src/btc-hourly-breakout.ts` (`btc-hourly-breakout-draft`, version `draf
 ## Benchmarks
 
 - **Flat:** no position; zero return before any fixed costs.
-- **Funding-inclusive buy-and-hold:** long one unit of the perpetual from the first to the last bar of the same period. It pays or receives every hourly funding settlement and pays one entry and one exit cost under the same cost model.
+- **Funding-inclusive buy-and-hold:** targets the same base quantity as the candidate from the opening boundary. Recorded IOC fills determine when exposure starts. It pays or receives funding on the exposure held before each boundary. Terminal equity uses a fresh bid mark for both lanes. There is no assumed exit fill or exit fee. The report must show any position still open at the end.
 
 ## Execution and cost model (to be fixed before freeze)
 
@@ -81,5 +81,19 @@ Source: `src/btc-hourly-breakout.ts` (`btc-hourly-breakout-draft`, version `draf
 - [ ] Sensitivity cases declared.
 - [ ] Uncertainty method parameters and every rejection threshold filled in.
 - [ ] Scored evaluation path implemented, writing registry rows, with tests, keeping the open-proxy screen and the execution-evidence lane separately labeled.
-- [ ] Optional plan-only critic review of this document, with no data or results.
+- [x] Plan-only critic review of this document, with no market data or results. Repeat the review with the final values when drafting the prospective protocol.
 - [ ] Final document hash recorded in the research trials registry before the first scored run.
+
+## Plan-only review
+
+The December 4 review used the draft, rule, evaluator, and protocol contracts. Three findings constrain the next draft.
+
+1. **Window and trade count.** After 24 warmup bars, the first eligible decision comes at the close of hour 25. A decision at the end of the half-open window cannot fill. Even with perfect fills, at most `floor(max(0, windowHours − 25) / 2)` complete trips fit. For example, a proposed 30-trip floor requires at least 85 complete hours even under that ideal case. The current recorder command is capped at 72 hours per run, so that example would also require longer capture support and a larger evidence budget. Choose a window and trade floor with prospective power justified separately from development-only activity. The current Azure 25-hour run checks continuous capture through warmup.
+2. **Comparable terminal economics.** The benchmark and candidate share size, fees, mark freshness, and funding order. A terminal bid mark is an indicative valuation. State this explicitly and keep the proportion of open terminal positions visible when judging results.
+3. **Freeze blockers.** Keep execution-size evidence, measured latency and stressed latency distinct, and pin the bootstrap settings, drawdown and evidence gates before observing the holdout. Count the four stress scenarios as paired uses of the same sample. A veto or insufficient sample keeps the candidate flat.
+
+```powershell
+bun scripts/critique-btc-plan.ts <prospective-protocol.json>
+```
+
+The JSON report pins the exact plan bytes and returns the decision-hour and closed-trade ceilings. Exit 0 means the listed checks found no changes, exit 1 flags changes, and exit 2 means invalid input. The checker reads only the supplied JSON. Protocol declarations do not establish custody, prove statistical power, or authorize freeze, scoring, or orders. The BTC evaluator binding separately enforces the hard trade-capacity bound at freeze and preflight.
