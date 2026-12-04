@@ -1,4 +1,5 @@
 import type { Database } from 'bun:sqlite';
+import { canonicalBytes, isIso, sha256Hex, strictJsonParse } from './paper-release-manifest';
 
 type Rate = { inputMicrosPerMillion: number; outputMicrosPerMillion: number; cachedMicrosPerMillion: number; reserveMicros: number };
 type Policy = { version: string; dailyMicros: number; models: Record<string, Rate> };
@@ -14,6 +15,10 @@ const within = (value: unknown, max: number): value is number => typeof value ==
 const maxRate = 1_000_000_000;
 const maxDailyMicros = 1_000_000_000;
 const rateKeys = ['inputMicrosPerMillion', 'outputMicrosPerMillion', 'cachedMicrosPerMillion', 'reserveMicros'] as const;
+const rateOf = (value: unknown): Rate | null => {
+  const rate = fields(value);
+  return rate && Object.keys(rate).length === rateKeys.length && rateKeys.every(key => within(rate[key], maxRate)) && rate.reserveMicros ? rate as Rate : null;
+};
 
 function parsePolicy(text: string): Policy {
   if (text.length > 16_384) throw new Error('Policy too large');
@@ -22,10 +27,9 @@ function parsePolicy(text: string): Policy {
       !within(policy.dailyMicros, maxDailyMicros) || !models || !Object.keys(models).length) throw new Error('Invalid policy');
   const rates: Record<string, Rate> = Object.create(null);
   for (const [model, value] of Object.entries(models)) {
-    const rate = fields(value);
-    if (!modelName.test(model) || !rate || Object.keys(rate).length !== rateKeys.length ||
-        !rateKeys.every(key => within(rate[key], maxRate)) || !rate.reserveMicros) throw new Error('Invalid model rate');
-    rates[model] = rate as Rate;
+    const rate = rateOf(value);
+    if (!modelName.test(model) || !rate) throw new Error('Invalid model rate');
+    rates[model] = rate;
   }
   return { version: policy.version, dailyMicros: policy.dailyMicros, models: rates };
 }
@@ -47,6 +51,43 @@ function estimateMicros(usage: Usage, rate: Rate): number {
     BigInt(usage.cached) * BigInt(rate.cachedMicrosPerMillion) +
     BigInt(usage.output + usage.thoughts) * BigInt(rate.outputMicrosPerMillion);
   return Number((weighted + 999_999n) / 1_000_000n);
+}
+
+/** Window over the complete dedicated experiment role in a caller-pinned database snapshot. */
+export function exportShadowModelCosts(db: Database, input: { role: string; from: string; to: string; snapshotSha256: string }) {
+  if (!modelName.test(input.role) || !isIso(input.from) || !isIso(input.to) || input.from >= input.to ||
+      Date.parse(input.to) - Date.parse(input.from) > 86_400_000 || !/^[a-f0-9]{64}$/.test(input.snapshotSha256)) {
+    throw new Error('Invalid shadow usage evidence window');
+  }
+  type LedgerRow = { id: string; day: string; created_at: string; provider: string; model: string; policy_version: string | null;
+    rate: string | null; reserved_micros: number | null; outcome: string | null; usage: string | null; estimated_micros: number | null };
+  const rows = db.query<LedgerRow, [string, string, string]>(`SELECT id, day, created_at, provider, model, policy_version,
+    rate, reserved_micros, outcome, usage, estimated_micros FROM agent_model_attempts
+    WHERE role=? AND created_at>=? AND created_at<? ORDER BY created_at, id LIMIT 10001`).all(input.role, input.from, input.to);
+  if (rows.length > 10_000) throw new Error('Shadow usage window exceeds the attempt limit');
+  let total = 0n, unpriced = 0;
+  const attempts = rows.map(row => {
+    if (!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(row.id) || !isIso(row.created_at) || row.day !== row.created_at.slice(0, 10) ||
+        row.provider !== 'gemini' || !modelName.test(row.model) ||
+        ![null, 'response', 'http-error', 'transport-error'].includes(row.outcome)) throw new Error('Invalid shadow usage ledger row');
+    const rate = row.rate === null ? null : rateOf(strictJsonParse(new TextEncoder().encode(row.rate)));
+    if (row.rate !== null && (!rate || row.reserved_micros !== rate.reserveMicros || !row.policy_version || !modelName.test(row.policy_version))) {
+      throw new Error('Invalid stored shadow rate');
+    }
+    const usage = row.usage === null ? null : fields(strictJsonParse(new TextEncoder().encode(row.usage)));
+    const count = (n: unknown): n is number => within(n, 10_000_000);
+    if (row.usage !== null && (!usage || Object.keys(usage).length !== 4 || !count(usage.prompt) || !count(usage.cached) ||
+        !count(usage.output) || !count(usage.thoughts) || usage.cached > usage.prompt || row.outcome !== 'response')) throw new Error('Invalid stored shadow token usage');
+    const estimated = rate && usage ? estimateMicros(usage as Usage, rate) : null;
+    if (row.estimated_micros !== estimated) throw new Error('Model estimate does not match stored rates and usage');
+    if (estimated === null) unpriced++;
+    else total += BigInt(estimated);
+    return { id: row.id, createdAt: row.created_at, provider: row.provider, model: row.model, outcome: row.outcome,
+      policyVersion: row.policy_version, rate, usage, estimatedMicros: estimated };
+  });
+  const receipt = { schema: 'algory-shadow-model-cost-receipt-v1', scope: input, currency: 'USD',
+    attempts, unpriced, costMicros: attempts.length && !unpriced ? total.toString() : null, billedCostVerified: false } as const;
+  return { ...receipt, sha256: sha256Hex(canonicalBytes(receipt)) };
 }
 
 // Shares the request-count transaction. Every attempted HTTP dispatch has a row,

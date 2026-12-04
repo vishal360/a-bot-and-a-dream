@@ -127,11 +127,14 @@ export type FixtureRun = {
   run: { submissions: { intentId: string; attempt: number; clientOrderId: string; status: string; error: string | null }[];
     duplicateRetry: { clientOrderId: string; status: string; newAuditRows: number };
     offline: { requestsServed: string[]; transport: 'injected-static-fixture'; networkUsed: false };
-    fixtureDb: { freshChecked: true; removed: boolean }; hourGuardWaitMs: number; paperFeeBps: number };
+    fixtureDb: { freshChecked: true; removed: boolean }; hourGuardWaitMs: number; paperFeeBps: number;
+    restartChecks?: { restarts: { after: 'open-position' | 'funding'; generationChanged: boolean; sessionPaused: boolean; tracePreserved: boolean }[];
+      fundingRetryAddedRows: number; fundingRetryAddedAuditRows: number } };
 };
 
 /** Runs the real Paper engine fully offline on a temporary SQLite file, then compares. */
-export async function runBtcPaperParityFixture(options: { profile?: BtcProfile; paperFeeBps?: number; expected?: ParityTrace; inspect?: (store: Store) => void | Promise<void> } = {}): Promise<FixtureRun> {
+export async function runBtcPaperParityFixture(options: { profile?: BtcProfile; paperFeeBps?: number; expected?: ParityTrace;
+  restart?: boolean; inspect?: (store: Store) => void | Promise<void> } = {}): Promise<FixtureRun> {
   const profile = options.profile ?? 'research', feeBps = options.paperFeeBps ?? BTC_FIXTURE_SESSION.feeBps;
   if (!Object.hasOwn(BTC_EXPECTATIONS, profile)) throw new Error(`Unknown profile ${profile}`);
   feeBpsToPpm(feeBps);
@@ -165,13 +168,35 @@ export async function runBtcPaperParityFixture(options: { profile?: BtcProfile; 
     const HOUR = 3600000, toHour = HOUR - (Date.now() % HOUR), hourGuardWaitMs = toHour < 45000 ? toHour + 1000 : 0;
     if (hourGuardWaitMs) await Bun.sleep(hourGuardWaitMs);
     new Operations(store, {} as any); new ExecutionRisk(store);
-    const paper = new Paper(store, request);
+    let paper = new Paper(store, request);
     store.set('allocationPct', BTC_FIXTURE_SESSION.allocationPct);
     store.set('paperSession', { ...store.get('paperSession'), capital: BTC_FIXTURE_SESSION.capital, feeBps, latencyMs: BTC_FIXTURE_SESSION.latencyMs });
     paper.configure({ enabled: true });
+    const restartChecks: NonNullable<FixtureRun['run']['restartChecks']> = { restarts: [], fundingRetryAddedRows: 0, fundingRetryAddedAuditRows: 0 };
+    const reopen = (before: Store, after: 'open-position' | 'funding') => {
+      const generation = before.get('paperOrderGeneration');
+      const trace = parityDigest(observedTraceFromPaperStore(before, BTC_PARITY_VENUE).trace);
+      before.db.close();
+      store = null;
+      const reopened = new Store(path);
+      store = reopened;
+      paper = new Paper(reopened, request);
+      const check = { after, generationChanged: !!generation && reopened.get('paperOrderGeneration') !== generation,
+        sessionPaused: reopened.get('paperSession')?.enabled === false,
+        tracePreserved: trace === parityDigest(observedTraceFromPaperStore(reopened, BTC_PARITY_VENUE).trace) };
+      if (!check.generationChanged || !check.sessionPaused || !check.tracePreserved || reopened.get('paperOrderRecovery')?.status !== 'reconciled') {
+        throw new Error(`Paper recovery did not preserve the fixture after ${after}`);
+      }
+      restartChecks.restarts.push(check);
+      return reopened;
+    };
     const submissions: FixtureRun['run']['submissions'] = [];
     for (const [i, step] of BTC_FIXTURE_PLAN.entries()) {
       if (i) await Bun.sleep(1050); // Paper's single-flight matcher enforces >= 1s between orders.
+      if (options.restart && step.intentId === 'add-long') {
+        store = reopen(store, 'open-position');
+        paper.configure({ enabled: true });
+      }
       const id = parityOrderId(step.intentId, step.attempt), result = await paper.order({ id, ...step.body });
       submissions.push({ intentId: step.intentId, attempt: step.attempt, clientOrderId: id, status: result.status, error: result.error ?? null });
     }
@@ -185,7 +210,18 @@ export async function runBtcPaperParityFixture(options: { profile?: BtcProfile; 
     if (new Set(fillTimes.map(t => Math.floor(t / HOUR))).size !== 1) throw new Error('Fixture run straddled an hour boundary; rerun');
     // Real PaperFunding.refresh via the public settleFunding(now) parameter: settle the first
     // final hour after the fills. The system clock is not modified.
-    await paper.settleFunding(Math.floor(fillTimes[0] / HOUR) * HOUR + 2 * HOUR + 1000);
+    const settlementNow = Math.floor(fillTimes[0] / HOUR) * HOUR + 2 * HOUR + 1000;
+    await paper.settleFunding(settlementNow);
+    if (options.restart) {
+      store = reopen(store, 'funding');
+      const countFunding = () => (store!.db.query('SELECT COUNT(*) AS n FROM paper_funding').get() as { n: number }).n;
+      const countAudit = () => (store!.db.query("SELECT COUNT(*) AS n FROM audit WHERE action='PAPER_FUNDING_SETTLED'").get() as { n: number }).n;
+      const fundingRows = countFunding(), fundingAuditRows = countAudit();
+      await paper.settleFunding(settlementNow);
+      restartChecks.fundingRetryAddedRows = countFunding() - fundingRows;
+      restartChecks.fundingRetryAddedAuditRows = countAudit() - fundingAuditRows;
+      if (restartChecks.fundingRetryAddedRows || restartChecks.fundingRetryAddedAuditRows) throw new Error('Funding retry repeated a settled event');
+    }
     const { trace: observed, provenance } = observedTraceFromPaperStore(store, { ...BTC_PARITY_VENUE });
     await options.inspect?.(store);
     const report = compareParity(expected, observed);
@@ -195,7 +231,7 @@ export async function runBtcPaperParityFixture(options: { profile?: BtcProfile; 
       report, observed, expectedDigest: parityDigest(expected), observedDigest: parityDigest(observed), provenance,
       run: { submissions, duplicateRetry: { clientOrderId: lastId, status: duplicate.status, newAuditRows },
         offline: { requestsServed: served, transport: 'injected-static-fixture', networkUsed: false },
-        fixtureDb: { freshChecked: true, removed: false }, hourGuardWaitMs, paperFeeBps: feeBps },
+        fixtureDb: { freshChecked: true, removed: false }, hourGuardWaitMs, paperFeeBps: feeBps, ...(options.restart ? { restartChecks } : {}) },
     };
   } finally {
     try { store?.db.close(); } finally { rmSync(dir, { recursive: true, force: true }); removed = !existsSync(dir); }

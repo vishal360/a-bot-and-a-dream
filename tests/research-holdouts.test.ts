@@ -44,7 +44,7 @@ const capture = (start: number, end: number, overrides: Record<string, unknown> 
   marketId: 1, symbol: 'BTC', source: HOLDOUT_VENUE.streamSource, ...overrides });
 const provenance = (overrides: Partial<HoldoutProvenance> = {}): HoldoutProvenance => ({
   captures: [capture(T0 + HOUR, T0 + 2 * HOUR), capture(T0 + 2 * HOUR, T0 + 3 * HOUR)],
-  funding: { sourceDigest: hex('f'), marketId: 1, symbol: 'BTC', from: (T0 + HOUR) / 1000, to: (T0 + 3 * HOUR) / 1000, rows: 3 }, ...overrides });
+  funding: { sourceDigest: hex('f'), marketId: 1, symbol: 'BTC', from: (T0 + HOUR) / 1000, to: (T0 + 2 * HOUR) / 1000, rows: 2, observedAt: (T0 + 3 * HOUR) / 1000 }, ...overrides });
 const admission = (p = protocol(), overrides: Record<string, unknown> = {}) => ({ entry: 'tests/fixture-runner', candidates: p.candidates, config: p.config, engine, provenance: provenance(), ...overrides });
 /** Register `p` at a time inside its pre-window, then return to real time (window long over). */
 function register(trials: ResearchTrials, p = protocol()) {
@@ -136,8 +136,12 @@ test('admission consumes the holdout and admits exactly its trial together; earl
       ['open-ended capture', { provenance: provenance({ captures: [capture(T0 + HOUR, null as any)] }) }, 'open-ended capture'],
       ['overlap', { provenance: provenance({ captures: [capture(T0 + HOUR, T0 + 2.5 * HOUR), capture(T0 + 2 * HOUR, T0 + 3 * HOUR)] }) }, 'overlap'],
       ['thin coverage', { provenance: provenance({ captures: [capture(T0 + HOUR, T0 + 2 * HOUR)] }) }, 'coverage'],
-      ['funding short', { provenance: provenance({ funding: { ...provenance().funding, to: (T0 + 2 * HOUR) / 1000 } }) }, 'funding history'],
+      ['funding short', { provenance: provenance({ funding: { ...provenance().funding, to: (T0 + 2 * HOUR) / 1000 - 1 } }) }, 'funding history'],
+      ['funding wrong row count', { provenance: provenance({ funding: { ...provenance().funding, rows: 3 } }) }, 'row count'],
       ['funding other market', { provenance: provenance({ funding: { ...provenance().funding, marketId: 0 } }) }, 'funding history'],
+      ['funding not final', { provenance: provenance({ funding: { ...provenance().funding, observedAt: (T0 + 3 * HOUR) / 1000 - 1 } }) }, 'not final'],
+      ['funding future observation', { provenance: provenance({ funding: { ...provenance().funding, observedAt: Math.floor(Date.now() / 1000) + 3600 } }) }, 'in the future'],
+      ['funding finality missing', { provenance: provenance({ funding: { ...provenance().funding, observedAt: undefined as any } }) }, 'not final'],
     ];
     for (const [name, change, message] of refused) {
       let error = '';
@@ -146,7 +150,9 @@ test('admission consumes the holdout and admits exactly its trial together; earl
     }
     nothing();
     expect(() => trials.admit({ ...trialAdmission(), lane: 'prospective-holdout' })).toThrow('only by admitHoldoutTrial');
+    setSystemTime(new Date(T0 + 3 * HOUR));
     const { trial, use } = trials.admitHoldoutTrial(reg.id, admission());
+    setSystemTime();
     expect(trial).toMatchObject({ lane: 'prospective-holdout', kind: 'execution', status: 'started', identity: { refs: { holdoutRegistration: reg.id } } });
     expect(trials.get(trial.id).inputs.map(i => i.role)).toEqual(['capture', 'capture', 'funding-history']);
     expect(use).toMatchObject({ registrationId: reg.id, trialGroupId: trial.id, provenance: { coverageFraction: 1, captures: 2, fundingSourceDigest: hex('f') } });
@@ -171,7 +177,7 @@ function withTrials<T>(path: string, options: { readonly?: boolean }, fn: (t: Re
 }
 const provenanceFor = (startMs: number, endMs: number): HoldoutProvenance => ({
   captures: [capture(startMs, (startMs + endMs) / 2), capture((startMs + endMs) / 2, endMs)],
-  funding: { sourceDigest: hex('f'), marketId: 1, symbol: 'BTC', from: startMs / 1000, to: endMs / 1000, rows: (endMs - startMs) / HOUR + 1 } });
+  funding: { sourceDigest: hex('f'), marketId: 1, symbol: 'BTC', from: startMs / 1000, to: (endMs - HOUR) / 1000, rows: (endMs - startMs) / HOUR, observedAt: endMs / 1000 } });
 const childAdmit = (dir: string, name: string, registrationId: string, provenanceValue: HoldoutProvenance = provenance(), tail = '') => {
   const file = join(dir, name);
   writeFileSync(file, `import { ResearchTrials } from ${JSON.stringify(module)};
@@ -408,6 +414,16 @@ test('holdout CLI: drafts report remaining gate work, freeze never registers dra
     const body = JSON.parse(claimed.stdout.toString());
     expect(body).toMatchObject({ valid: true, registered: false, refused: 'Protocol failed validation or material checks' });
     expect(body.materialFailures.some((f: string) => f.includes('acceptance run is not a verified sustained observation'))).toBe(true);
+    const planFile = join(dir, 'planned.json');
+    const bindingFile = join(dir, 'binding.json');
+    writeFileSync(planFile, JSON.stringify(protocol({ ...window, btcEvaluatorPlanSha256: hex('e') })));
+    writeFileSync(bindingFile, '{}');
+    const missingBinding = cli(['freeze', '--protocol', planFile, '--confirm', 'FREEZE']);
+    expect(missingBinding.exitCode).toBe(1);
+    expect(JSON.parse(missingBinding.stdout.toString()).materialFailures).toContain('BTC evaluator plan is pinned; supply --binding <file>');
+    const unpinned = cli(['freeze', '--protocol', claimedFile, '--binding', bindingFile, '--confirm', 'FREEZE']);
+    expect(unpinned.exitCode).toBe(1);
+    expect(JSON.parse(unpinned.stdout.toString()).materialFailures).toContain('--binding requires btcEvaluatorPlanSha256 in the protocol');
     expect(existsSync(registry)).toBe(false);
     expect(JSON.parse(cli(['list']).stdout.toString())).toEqual({ registry: 'absent', holdouts: [] });
     const reg = withTrials(registry, {}, t => register(t));

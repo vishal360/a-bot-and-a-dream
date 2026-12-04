@@ -12,8 +12,8 @@ const breakoutHours = (extra: number[] = []) => [...Array(24).fill(100), 102, ..
 const decisionOf = (barIndex: number) => T0 + (barIndex + 1) * H;
 function funding(fromMs: number, toMs: number, value = '0.50000000', direction: 'long' | 'short' = 'long'): FundingHistoryInput {
   const rows = []; for (let t = fromMs / 1000; t <= toMs / 1000 - 3600; t += 3600) rows.push({ timestamp: t, value, direction });
-  const body = { version: 1 as const, market: { marketId: 1, symbol: 'BTC' }, resolution: '1h' as const, from: fromMs / 1000, to: toMs / 1000 - 1,
-    observedAt: toMs / 1000 + 7200, source: 'https://mainnet.zklighter.elliot.ai/api/v1/fundings', rows };
+  const body = { version: 1 as const, market: { marketId: 1, symbol: 'BTC' }, resolution: '1h' as const, from: fromMs / 1000, to: (toMs - H) / 1000,
+    observedAt: toMs / 1000, source: 'https://mainnet.zklighter.elliot.ai/api/v1/fundings', rows };
   return { ...body, sourceDigest: replayFundingDigest(body) };
 }
 let seq = 0;

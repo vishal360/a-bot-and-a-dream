@@ -1,0 +1,33 @@
+{
+  "schema": "algory-published-feed-acceptance-observation-v1",
+  "runId": "3a681b9a-ef3b-4c9f-b1cd-3525d9f0cb54",
+  "marketId": 1,
+  "symbol": "BTC",
+  "startedAt": "2026-12-01T12:21:30.083Z",
+  "requestedSeconds": 86400,
+  "observedMilliseconds": 86400002.48478,
+  "publishedAt": "2026-12-02T17:51:51.808955+05:30",
+  "inspectorStatus": "verified-completed",
+  "retainedReportSha256": "8055934415292ba63f54f98efd18dbaf3033c3dc1ba85616680b3016f5086c31",
+  "sustainedFeedAccepted": true,
+  "report": {
+    "healthyFraction": 0.9965317968850552,
+    "longestUnhealthyMs": 4012.990295998752,
+    "maximumSampleGapMs": 1686.9065940007567,
+    "maximumClockDriftMs": 0.7864429987967014,
+    "failures": []
+  },
+  "counters": {
+    "connections": 99,
+    "disconnects": 98,
+    "gaps": 0,
+    "stale": 94,
+    "invalid": 3,
+    "frames": 2081106,
+    "accepted": 2078181,
+    "tradeFrames": 315770,
+    "recordingFailures": 0
+  },
+  "automationAuthorized": false,
+  "executionEnabled": false
+}

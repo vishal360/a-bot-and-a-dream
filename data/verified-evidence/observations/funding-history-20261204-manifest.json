@@ -1,0 +1,17 @@
+{
+  "schema": "algory-lighter-public-funding-bundle-v1",
+  "request": {
+    "marketId": 1,
+    "symbol": "BTC",
+    "from": 1796313600,
+    "to": 1796374800
+  },
+  "observedAt": 1796379149,
+  "source": "https://mainnet.zklighter.elliot.ai/api/v1/fundings?market_id=1&resolution=1h&start_timestamp=1796310000&end_timestamp=1796378400&count_back=0",
+  "responseSha256": "9de4e6b95b3ebb204b0cbb37376ef8070b550010dde8a2c9083d6af9678eda36",
+  "responseBytes": 1501,
+  "historySha256": "796e24d2e1736463a07388e87739126d0eca85dfc33306fcd646fa41700ddba2",
+  "sourceDigest": "b72d9acb00146726fad348763468e32202bcd834fe1bcef2f21ddd73d337c9d6",
+  "rows": 18,
+  "settlementVerified": false
+}

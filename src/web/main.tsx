@@ -9,6 +9,13 @@ import ResearchLab from './ResearchLab';
 import './algory.css';
 import './workspace.css';
 type State = { bots: import('../domain').Bot[]; halted: boolean; audit: { id: number; time: string; action: string; detail: string }[] };
+const STATE_REFRESH_MS = 3_000;
+const STATE_TIMEOUT_MS = 5_000;
+async function readState() {
+  const response = await fetch('/api/state', { signal: AbortSignal.timeout(STATE_TIMEOUT_MS) });
+  if (!response.ok) throw new Error('Control plane unavailable');
+  return await response.json() as State;
+}
 // Task workspaces; button labels are the exact destination names.
 const groups = [
   { id: 'desk', label: 'Desk', pages: ['Trading', 'Markets', 'Command center'] },
@@ -25,15 +32,57 @@ function App() {
   // Preserve the direct manual-paper landing page used by existing operators.
   const [page, setPage] = useState('Trading'), [state, setState] = useState<State | null>(null);
   const [error, setError] = useState(''), [busy, setBusy] = useState(false), [updated, setUpdated] = useState(0);
+  const [syncFailed, setSyncFailed] = useState(false);
+  const action = useRef({ pending: false, version: 0 });
   const first = useRef(true);
   const group = groups.find(g => g.pages.includes(page)) ?? groups[0];
   useEffect(() => { if (first.current) { first.current = false; return; } window.scrollTo({ top: 0 }); }, [page]);
   useEffect(() => {
     let alive = true;
-    const refresh = async () => { try { const response = await fetch('/api/state'); if (!response.ok) throw new Error('Control plane unavailable'); const next = await response.json(); if (alive) { setState(next); setUpdated(Date.now()); setError(''); } } catch (e) { if (alive) setError((e as Error).message); } };
-    void refresh(); const timer = setInterval(() => void refresh(), 3000); return () => { alive = false; clearInterval(timer); };
+    let timer: number;
+    const refresh = async () => {
+      const { pending, version } = action.current;
+      const current = () => alive && version === action.current.version;
+      try {
+        if (pending) return;
+        const next = await readState();
+        if (current()) {
+          setState(next);
+          setUpdated(Date.now());
+          setSyncFailed(false);
+        }
+      } catch {
+        if (current()) setSyncFailed(true);
+      } finally {
+        if (alive) timer = window.setTimeout(refresh, STATE_REFRESH_MS);
+      }
+    };
+    void refresh();
+    return () => { alive = false; window.clearTimeout(timer); };
   }, []);
-  const act = async (action: string, body: unknown) => { setBusy(true); try { const response = await fetch('/api/' + action, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); const result = await response.json(); if (!response.ok) throw new Error(result.error); const snapshot = await fetch('/api/state'); if (snapshot.ok) setState(await snapshot.json()); } catch (e) { setError((e as Error).message); } finally { setBusy(false); } };
+  const act = async (command: string, body: unknown) => {
+    if (action.current.pending) return;
+    // Any outstanding poll began before this mutation and may contain pre-command state.
+    action.current = { pending: true, version: action.current.version + 1 };
+    setBusy(true);
+    setError('');
+    try {
+      const response = await fetch('/api/' + command, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      if (!response.ok) throw new Error((await response.json()).error);
+      try {
+        setState(await readState());
+        setUpdated(Date.now());
+        setSyncFailed(false);
+      } catch {
+        setSyncFailed(true);
+      }
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      action.current.pending = false;
+      setBusy(false);
+    }
+  };
   return <div className="shell workbench">
     <a className="skip-link" href="#workspace-main">Skip to main content</a>
     <header className="topbar wb-topbar">
@@ -43,7 +92,7 @@ function App() {
         <span className="badge paper">PAPER ENVIRONMENT</span>
         <span className="badge lock">LIVE EXECUTION LOCKED</span>
         {state?.halted && <span className="badge halted">HALT LATCHED</span>}
-        <span className={`wb-sync${updated ? ' is-ok' : ''}`}>{updated ? `LAST SYNC ${new Date(updated).toLocaleTimeString()}` : 'CONNECTING'}</span>
+        <span className={`wb-sync${updated && !syncFailed ? ' is-ok' : ''}`} title={updated ? `Last successful sync ${new Date(updated).toLocaleTimeString()}` : undefined}>{syncFailed ? 'SYNC UNAVAILABLE' : updated ? `LAST SYNC ${new Date(updated).toLocaleTimeString()}` : 'CONNECTING'}</span>
       </div>
       <div className="wb-actions"><button onClick={() => setPage('Research Lab')}>+ NEW CAMPAIGN</button><button className="danger" disabled={busy || !state} onClick={() => { if (confirm('Latch emergency halt for paper exposure increases? Positions remain open; external brokers are not controlled.')) void act('halt', {}); }}>■ EMERGENCY HALT</button></div>
     </header>

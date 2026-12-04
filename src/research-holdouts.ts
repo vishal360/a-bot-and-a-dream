@@ -1,13 +1,14 @@
 /** Prospective holdout protocol (docs/RESEARCH_TRIALS.md, "Prospective holdout book").
  *
  *  A protocol is a bounded, strictly-typed preregistration for ONE future evaluation of a frozen
- *  BTC candidate set on Lighter mainnet market 1. Every field is required; null, missing or
+ *  BTC candidate set on Lighter mainnet market 1. Core fields are required; invalid or
  *  unknown fields are errors. A gate marked `open` makes the protocol a DRAFT: it is reported with
  *  the remaining gate work and can never be registered, so missing real evidence is never
  *  presented as approved. Validation here is shape and bounds only; material evidence checks
  *  (artifact hashes, engine closure, acceptance inspection) live in scripts/research-holdouts.ts.
  *  Pure module: no I/O, no registry access, no scoring. */
 import { researchHash, researchJson } from './research-lab';
+import { FUNDING_HOUR_SECONDS, MAX_FUNDING_HOURS, requiredFundingHours } from './replay-funding';
 
 export const HOLDOUT_PROTOCOL_VERSION = 'algory-holdout-protocol-v1';
 export const HOLDOUT_LANE = 'prospective-holdout';
@@ -32,6 +33,7 @@ export type HoldoutProtocol = {
   venue: typeof HOLDOUT_VENUE; window: string; data: { minimumCoverageFraction: number };
   candidates: HoldoutCandidate[]; config: { capital: number; notionalPerOrderUsd: number; leverage: number };
   engine: { hash: string; entries: string[] };
+  btcEvaluatorPlanSha256?: string;
   benchmarks: { flat: { kind: 'flat-cash' }; fundingInclusive: { kind: 'perp-hold-long' | 'perp-hold-short'; notionalUsd: number } };
   costs: { feeTier: string; makerFeeBps: number; takerFeeBps: number; executionDelayMs: number; maxDepthLevels: number; worstPriceBps: number; fillModel: 'recorded-book-walk' };
   funding: { model: 'lighter-hourly-public-history'; coverage: 'complete-window'; onMissing: 'reject' };
@@ -62,10 +64,10 @@ export function parseUtcWindow(value: unknown): { startMs: number; endMs: number
 export function validateHoldoutProtocol(raw: unknown): HoldoutValidation {
   const errors: string[] = [], openGates: HoldoutValidation['openGates'] = [];
   const fail = (path: string, why: string) => { errors.push(`${path}: ${why}`); return undefined as any; };
-  const obj = (v: unknown, path: string, keys: readonly string[]): Record<string, unknown> | undefined => {
+  const obj = (v: unknown, path: string, keys: readonly string[], optional: readonly string[] = []): Record<string, unknown> | undefined => {
     if (!v || typeof v !== 'object' || Array.isArray(v)) return fail(path, 'object required');
     const o = v as Record<string, unknown>;
-    for (const k of Object.keys(o)) if (!keys.includes(k)) fail(`${path}.${k}`, 'unknown field');
+    for (const k of Object.keys(o)) if (!keys.includes(k) && !optional.includes(k)) fail(`${path}.${k}`, 'unknown field');
     for (const k of keys) if (o[k] === undefined || o[k] === null) fail(`${path}.${k}`, 'required field missing');
     return o;
   };
@@ -76,9 +78,12 @@ export function validateHoldoutProtocol(raw: unknown): HoldoutValidation {
   const literal = <T extends string>(v: unknown, path: string, allowed: readonly T[]) => allowed.includes(v as T) ? v as T : (v == null ? undefined : fail(path, `one of ${allowed.join(' | ')} required`));
   const hex = (v: unknown, path: string) => typeof v === 'string' && HEX64.test(v) ? v : (v == null ? undefined : fail(path, 'lowercase sha256 hex required'));
 
-  const p = obj(raw, 'protocol', ['version', 'title', 'hypothesis', 'frozenAt', 'venue', 'window', 'data', 'candidates', 'config', 'engine', 'benchmarks', 'costs', 'funding', 'uncertainty', 'rejection', 'gates']);
+  const p = obj(raw, 'protocol', ['version', 'title', 'hypothesis', 'frozenAt', 'venue', 'window', 'data', 'candidates', 'config', 'engine', 'benchmarks', 'costs', 'funding', 'uncertainty', 'rejection', 'gates'], ['btcEvaluatorPlanSha256']);
   if (!p) return { errors, openGates, draft: false, protocol: null, canonical: null, protocolSha256: null };
   if (p.version !== undefined && p.version !== HOLDOUT_PROTOCOL_VERSION) fail('version', `must be ${HOLDOUT_PROTOCOL_VERSION}`);
+  if (Object.hasOwn(p, 'btcEvaluatorPlanSha256') && (typeof p.btcEvaluatorPlanSha256 !== 'string' || !HEX64.test(p.btcEvaluatorPlanSha256))) {
+    fail('btcEvaluatorPlanSha256', 'lowercase sha256 hex required');
+  }
   text(p.title, 'title', 120); text(p.hypothesis, 'hypothesis', 1000);
   if (p.frozenAt != null && parseUtcSecond(p.frozenAt) === null) fail('frozenAt', 'UTC instant YYYY-MM-DDTHH:MM:SSZ required');
   const venue = obj(p.venue, 'venue', Object.keys(HOLDOUT_VENUE));
@@ -168,7 +173,11 @@ export function validateHoldoutProtocol(raw: unknown): HoldoutValidation {
 }
 
 export type HoldoutCapture = { captureId: string; sha256: string; startedMs: number; endedMs: number; frames: number; marketId: number; symbol: string; source: string };
-export type HoldoutFunding = { sourceDigest: string; marketId: number; symbol: string; from: number; to: number; rows: number };
+/** Epoch seconds. `observedAt` is the collector's observation time of the exact history the runner
+ *  scores (FundingHistoryInput.observedAt); it must satisfy the same one-hour finality policy as
+ *  validateFundingHistory for every funding boundary in the supplied history, so a holdout is never burned on funding
+ *  the evaluator must later refuse as nonfinal. */
+export type HoldoutFunding = { sourceDigest: string; marketId: number; symbol: string; from: number; to: number; rows: number; observedAt: number };
 export type HoldoutProvenance = { captures: HoldoutCapture[]; funding: HoldoutFunding };
 /** Window/provenance admission facts. The caller must derive every value from the exact capture
  *  exports and funding history it will score (replayCapture / validateFundingHistory); this check
@@ -195,9 +204,17 @@ export function checkHoldoutProvenance(protocol: HoldoutProtocol, provenance: Ho
   }
   const coverageFraction = covered / (window.endMs - window.startMs);
   if (!(coverageFraction >= protocol.data.minimumCoverageFraction)) errors.push(`coverage ${coverageFraction.toFixed(4)} below frozen minimum ${protocol.data.minimumCoverageFraction}`);
-  const f = provenance?.funding, hours = (window.endMs - window.startMs) / 3600000 + 1;
+  const f = provenance?.funding;
+  const firstHour = window.startMs / 1000, lastHour = window.endMs / 1000 - FUNDING_HOUR_SECONDS;
   if (!f || !HEX64.test(f.sourceDigest) || f.marketId !== HOLDOUT_VENUE.marketId || f.symbol !== HOLDOUT_VENUE.symbol ||
-      !Number.isSafeInteger(f.from) || !Number.isSafeInteger(f.to) || f.from > window.startMs / 1000 || f.to < window.endMs / 1000 || !Number.isSafeInteger(f.rows) || f.rows < hours)
+      !Number.isSafeInteger(f.from) || !Number.isSafeInteger(f.to) || f.from < 0 || f.from > firstHour || f.to < lastHour ||
+      f.to - f.from > MAX_FUNDING_HOURS * FUNDING_HOUR_SECONDS || !Number.isSafeInteger(f.rows) || f.rows < 1 || f.rows > MAX_FUNDING_HOURS)
     errors.push('funding history must be BTC market 1 and cover every hourly boundary of the window');
+  else {
+    const suppliedHours = requiredFundingHours(f.from, f.to);
+    if (f.rows !== suppliedHours.length) errors.push('funding history row count differs from its hourly coverage');
+    if (!Number.isSafeInteger(f.observedAt) || f.observedAt < suppliedHours.at(-1)! + FUNDING_HOUR_SECONDS)
+      errors.push('funding history is not final: observedAt must be at least one hour after the last covered boundary');
+  }
   return { errors, coverageFraction, captures };
 }

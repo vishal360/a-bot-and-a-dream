@@ -11,7 +11,8 @@ import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, writeFileS
 import { dirname, join, resolve } from 'node:path';
 import { hostname } from 'node:os';
 import { assertSafePath } from '../../../src/path-safety';
-import { ResearchTrials, processAlive } from '../../../src/research-trials';
+import { ResearchTrials } from '../../../src/research-trials';
+import { holderLiveness, isSelf, leaseStart, leaseToken, type Liveness } from './process-identity';
 import { HEX64, UUID, canonicalJson, sha256 } from './ids';
 
 export const REPO_ROOT = resolve(import.meta.dir, '..', '..', '..');
@@ -253,20 +254,33 @@ export class Workspace {
     if (!HEX64.test(r.sha256) || sha256(r.body) !== r.sha256 || Buffer.byteLength(r.body) !== r.bytes) throw new Error(`Artifact ${kind} of run ${runId} failed its digest check (tampered store)`);
     return { runId: r.run_id, kind: r.kind, sha256: r.sha256, bytes: r.bytes, body: JSON.parse(r.body), publishedAt: r.published_at };
   }
-  /** One worker per run. A live holder (or this same process) is refused; a dead holder on this
-   *  host is taken over. A holder on another host cannot be checked and is refused. */
-  acquireLease(runId: string): { token: string; takenOverFrom: { pid: number; acquiredAt: string } | null } {
-    const host = hostname().slice(0, 120), token = crypto.randomUUID();
+  /** One worker per run. Refused while the holder is live, is this very process, runs on another
+   *  host, or cannot be judged (start identity unknown). Taken over only from a holder that is
+   *  definitely gone: no such process, or its PID now runs with a different start identity. */
+  acquireLease(runId: string): { token: string; takenOverFrom: { pid: number; acquiredAt: string; reason: Exclude<Liveness, 'alive' | 'unknown'> } | null } {
+    const host = hostname().slice(0, 120), token = leaseToken();
     return immediate(this.store, () => {
       const held = this.store.query('SELECT * FROM leases WHERE run_id=?').get(runId) as { token: string; host: string; pid: number; acquired_at: string } | null;
-      if (held && (held.host !== host || held.pid === process.pid || processAlive(held.pid)))
-        throw new Error(`Run is held by another worker (host ${held.host}, pid ${held.pid}, since ${held.acquired_at}); refusing to race its checkpoint writes`);
-      if (held) this.store.query('DELETE FROM leases WHERE run_id=?').run(runId);
+      let reason: 'dead' | 'pid-reused' = 'dead';
+      if (held) {
+        const holder = { pid: held.pid, start: leaseStart(held.token) };
+        const liveness: Liveness | 'other-host' | 'self' = held.host !== host ? 'other-host' : isSelf(holder) ? 'self' : holderLiveness(holder);
+        if (liveness !== 'dead' && liveness !== 'pid-reused')
+          throw new Error(`Run is held by another worker (host ${held.host}, pid ${held.pid}, since ${held.acquired_at}${liveness === 'unknown' ? '; its liveness cannot be determined' : ''}); refusing to race its checkpoint writes`);
+        reason = liveness;
+        this.store.query('DELETE FROM leases WHERE run_id=?').run(runId);
+      }
       this.store.query('INSERT INTO leases VALUES (?,?,?,?,?)').run(runId, token, host, process.pid, new Date().toISOString());
-      return { token, takenOverFrom: held ? { pid: held.pid, acquiredAt: held.acquired_at } : null };
+      return { token, takenOverFrom: held ? { pid: held.pid, acquiredAt: held.acquired_at, reason } : null };
     });
   }
   releaseLease(runId: string, token: string) { immediate(this.store, () => this.store.query('DELETE FROM leases WHERE run_id=? AND token=?').run(runId, token)); }
+  /** Lease holder with its recorded start identity (null for legacy tokens), for liveness checks. */
+  leaseHolder(runId: string) {
+    const row = this.store.query('SELECT token, host, pid, acquired_at AS acquiredAt FROM leases WHERE run_id=?')
+      .get(runId) as { token: string; host: string; pid: number; acquiredAt: string } | null;
+    return row ? { host: row.host, pid: row.pid, start: leaseStart(row.token), acquiredAt: row.acquiredAt } : null;
+  }
   lease(runId: string) { return this.store.query('SELECT host, pid, acquired_at AS acquiredAt FROM leases WHERE run_id=?').get(runId) as { host: string; pid: number; acquiredAt: string } | null; }
   /** Latest checkpoint id for a thread, read-only and without deserializing (inspection only). */
   latestCheckpointId(threadId: string): string | null {

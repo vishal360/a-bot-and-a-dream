@@ -1,0 +1,34 @@
+# Qualia experiments for ALGORY
+
+Follow the [Qualia Cloud runbook](QUALIA_RUNBOOK.md) for the upload files, starter notebook and staged chat prompts.
+
+Kiro reviewed these ideas with Claude Opus 5.5 High in the existing ALGORY audit. It ranked timing placebo tests, order book replay and funding first. Codex moved order book replay to the top after verifying an accessible historical sample for Lighter market 1. [Full Kiro discussion](https://app.kiro.dev/session/2b9ab901-a22d-4896-ae38-f71e3f147cfb)
+
+## First project
+
+Build a paired candle and order book replay for BTC. At a fixed set of UTC decision times, compare the candle's next-open price with a simulated IOC arriving after the venue delay. Measure spread, simulated fill fraction and execution cost across a predeclared size and latency grid. Start with 300 ms of venue delay for Standard regular taker orders and label any added network delay as a scenario. Measure from a consistent reference price, such as the mid at decision time. Report observations, rejections and coverage by sample. [Lighter fee and latency schedule](https://docs.lighter.xyz/trading/trading-fees)
+
+Tardis documents Lighter history from April 17, 2026. The documented raw request for May 1, 2026 UTC at minute offset 0 returned HTTP 200 with compression enabled and no API key. The saved sample contained 1,007 market-1 book messages with one starting snapshot, 1,006 updates, and zero mismatches between each update's starting nonce and the preceding ending nonce. The decompressed response hash is `c73de5003e4a859686d85418315aaca52e9c48ce230f87d1a1b7b05d3fd1b981`. Local sample location is `data/qualia-btc-history/tardis-lighter-market1-2026-05-01-minute0.jsonl`. A separate request for the November 1 normalized L2 CSV returned 404. Use the confirmed raw API for a small pilot. Selection of more dates, full replay, data terms and continuity qualification are still open. Provider receive timestamps reflect the provider's capture location. Use the archive for development cost estimates and an eventual independent comparison to ALGORY's own qualified recorder. [Tardis Lighter source](https://docs.tardis.dev/historical-data-details/lighter)
+
+## Shortlist
+
+| Idea | First pilot and deliverable | Allocation |
+|---|---|---|
+| Lighter execution replay | Reconstruct the verified minute from its snapshot. Add a few independently validated windows at distinct activity levels. Export prices, depth-derived fill fractions and latency/cost tables. Pause if the book fails continuity or freshness checks. | CPU, up to four hours or three credits. |
+| Timing placebo lab | Preserve exposure, trade count and typical holding times when generating random long/flat schedules on 2021–2023 development bars. Apply the same costs and scoring function to every schedule. Export the observed rule's rank among placebos once admitted, with uncertainty and seeds. | CPU, up to four hours or three credits. A 200-path pilot is a smoke test. |
+| Funding and cost break-even map | Check verified hourly Lighter funding and availability of Binance settlement history. Apply signed carry only at venue settlement timestamps when exposure is open. Export the cost at which each admitted strategy loses its excess return, plus a spread and funding sensitivity table. | CPU, up to one hour or one credit for the funding inventory. |
+| Three strategies across five years | Keep [the historical comparison](QUALIA_STRATEGY_RESEARCH.md) small. Export rule definitions, fixtures and an admitted comparison with year-by-year drawdown, turnover and exposure. | CPU. Measure with the three fixed configurations before budgeting more. |
+| Research failure cases | Produce deterministic tapes with gaps, delayed funding, partial fills and process restarts. Export fixture bytes and expected equity, fill and recovery behavior. Prefer cases where an apparently profitable result disappears after correction. | Agent allowance and CPU, under one compute credit for a fixture batch. |
+| Audit the Reviewer agent | Create 20 synthetic reports with planted errors and deterministic labels. Include future data, wrong funding sign, missing attempts, fabricated fills and mismatched evidence hashes. Export cases, labels and false-approval rates. Do the model comparison locally when the Workbench adapter is ready. | Mainly agent allowance. |
+| Cross-engine parity | Replay one fixed IOC schedule across ALGORY and an independent engine or reference. Export the first divergence in fills, fees or funding, with a small reproducer. Start with a synthetic tape where the correct result is known. | CPU local with the private checkout. |
+| Volatility forecast challenger | Compare a pinned TimesFM 2.5 checkpoint to simple trailing-volatility and EWMA baselines on strictly post-release development data. Choose the forecast target and primary metric before running. Export holdout-independent accuracy and interval calibration with CPU/L4 timings. | Optional single L4, one hour or about one credit at the screenshot rate. |
+| Faster statistical simulations | Feed identical bootstrap index arrays into CPU and batched torch reductions. Compare outputs and include setup and transfers in throughput. Use a 30-minute L4 test only if the CPU runtime threatens the budget or this will become a repeated job. | Optional L4, about half a credit at the screenshot rate. |
+| Clean Linux recovery | Restore an isolated synthetic Workbench store on Linux. Verify checkpoint recovery, trial identity and report digests across hosts using the real code. | Controlled host with the private checkout. |
+
+## Budget and decisions
+
+Start with Lighter replay and the placebo pilot on CPU. Add the funding inventory using existing inputs. A first session can target about six hours of elapsed time and cap combined allocations at eight credits, using the actual UI rates and earlier stop if expiry requires it. Leave two hours before expiry for download and verify that the output can be opened locally. If less than an hour remains, export a verified source manifest, one minute of replay diagnostics and the frozen placebo design. Compute and agent usage have separate limits.
+
+Kiro proposed testing an L4 bootstrap first. Codex would time CPU first and spend GPU credits only if throughput or an otherwise unavailable measurement justifies them. A matched-exposure placebo tests timing under the chosen null. Calibrating a statistical false-pass rate also needs a known null generator and adequate independent repetitions. Use the provider data to improve stress assumptions. ALGORY still controls actual candidate scoring, prospective holdout access and release decisions.
+
+The TimesFM 2.5 PyTorch checkpoint is published under Apache 2.0. A model's volatility forecast can be judged on a forecast metric before considering whether it helps any strategy. [Google checkpoint](https://huggingface.co/google/timesfm-2.5-200m-pytorch)

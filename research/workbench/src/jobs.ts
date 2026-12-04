@@ -9,7 +9,7 @@
  *  next safe boundary and records `cancelled` with that boundary. Boundaries sit only where the
  *  durable state is coherent; a cancel requested after the last boundary is reported as too late.
  *  Nothing here claims instant cancellation, and nothing grants trading, risk or release authority. */
-import { processAlive } from '../../../src/research-trials';
+import { holderLiveness, isSelf, selfStart } from './process-identity';
 import { HYPOTHESIS_LIMITS, buildHypothesis, type SyntheticReference } from './hypothesis';
 import { HEX64, UUID, canonicalHash } from './ids';
 import { NAME, Workspace, immediate } from './workspace';
@@ -136,9 +136,10 @@ function runSummary(ws: Workspace, request: JobRequest) {
 }
 /** Is a live holder (another worker or a direct CLI run) holding the run lease right now? */
 function liveRunHolder(ws: Workspace, request: JobRequest) {
-  const lease = ws.lease(runIdFor(ws.id, request.run));
-  if (!lease) return null;
-  return lease.host !== jobHost() || lease.pid === process.pid || processAlive(lease.pid) ? lease : null;
+  const holder = ws.leaseHolder(runIdFor(ws.id, request.run));
+  if (!holder) return null;
+  // Fail closed: another host, this very process, a live holder or an undeterminable one all hold the run.
+  return holder.host !== jobHost() || isSelf(holder) || ['alive', 'unknown'].includes(holderLiveness(holder)) ? holder : null;
 }
 const lastIntent = (view: JobView) => view.state === 'cancel-requested' ? (view.events.at(-1)!.detail as { mode?: CancelMode; fromState?: JobState; reason?: string }) : null;
 
@@ -179,12 +180,13 @@ export async function finalizeCancellation(ws: Workspace, jobs: JobStore, jobId:
  *  - otherwise running -> `interrupted`; cooperative cancel-requested -> `cancelled` (worker-exited);
  *  - finalize-mode intent -> finish the cancellation (also when the canceller is this process). */
 export async function reconcileJobs(ws: Workspace, jobs: JobStore, options: JobExecutionOptions = {}) {
-  const out = { succeeded: [] as string[], interrupted: [] as string[], cancelled: [] as string[], pending: [] as string[], skippedLive: [] as string[], skippedOtherHost: [] as string[], errors: [] as { jobId: string; error: string }[] };
+  const out = { succeeded: [] as string[], interrupted: [] as string[], cancelled: [] as string[], pending: [] as string[], skippedLive: [] as string[], skippedOtherHost: [] as string[], skippedUnknown: [] as string[], errors: [] as { jobId: string; error: string }[] };
   for (const jobId of jobs.active()) {
     try {
       const view = jobs.view(jobId)!, intent = lastIntent(view);
       if (view.effectiveState === 'worker-on-other-host') { out.skippedOtherHost.push(jobId); continue; }
-      const finalizerHere = intent?.mode === 'finalize' && view.worker?.pid === process.pid;
+      if (view.effectiveState === 'worker-liveness-unknown') { out.skippedUnknown.push(jobId); continue; }
+      const finalizerHere = intent?.mode === 'finalize' && !!view.worker && isSelf(view.worker);
       if (view.effectiveState !== 'interrupted-unreconciled' && !finalizerHere) { out.skippedLive.push(jobId); continue; }
       const request = jobs.request(jobId);
       if (intent?.mode === 'finalize') {
@@ -220,14 +222,14 @@ const boundaryFor = (from: JobState | undefined): CancelBoundary => from === 'fa
  *  finished by reconcile or a repeated cancel. Nothing is sealed before the intent is durable. */
 export async function cancelJob(ws: Workspace, jobs: JobStore, jobId: string, reason = 'operator request', options: JobExecutionOptions = {}, depth = 0): Promise<{ job: JobView; changed: boolean; note?: string }> {
   if (depth > 3) throw new Error('Job state kept changing during cancel; retry the cancel');
-  const canceller: JobWorker = { token: crypto.randomUUID(), host: jobHost(), pid: process.pid };
+  const canceller: JobWorker = { token: crypto.randomUUID(), host: jobHost(), pid: process.pid, ...(selfStart() ? { start: selfStart()! } : {}) };
   const before = jobs.view(jobId);
   if (!before) throw new Error('Unknown job');
   if (before.state === 'succeeded') throw new Error('Job already succeeded; a finished job cannot be cancelled');
   if (before.state === 'cancelled') return { job: before, changed: false, note: 'Already cancelled.' };
   if (before.state === 'cancel-requested') {
     const intent = lastIntent(before)!;
-    if (intent.mode === 'finalize' && before.effectiveState !== 'worker-on-other-host' && (!jobIsLive(before) || before.worker?.pid === process.pid)) {
+    if (intent.mode === 'finalize' && !['worker-on-other-host', 'worker-liveness-unknown'].includes(before.effectiveState) && (!jobIsLive(before) || (!!before.worker && isSelf(before.worker)))) {
       const r = await finalizeCancellation(ws, jobs, jobId, boundaryFor(intent.fromState), options, { finalizedBy: 'repeated-cancel' });
       return { job: r.job, changed: r.state === 'cancelled', note: r.pending ? r.note : 'Recorded cancellation intent finalized.' };
     }
@@ -311,7 +313,7 @@ export async function workJobs(ws: Workspace, jobs: JobStore, command: { jobId?:
   // Refuse before claiming anything if the production checkpointer cannot load (a claimed job
   // must never be failed merely because this worker is misinstalled).
   if (!options.checkpointer) requirePinned(['@langchain/core', '@langchain/langgraph', '@langchain/langgraph-checkpoint-sqlite']);
-  const worker: JobWorker = { token: crypto.randomUUID(), host: jobHost(), pid: process.pid };
+  const worker: JobWorker = { token: crypto.randomUUID(), host: jobHost(), pid: process.pid, ...(selfStart() ? { start: selfStart()! } : {}) };
   const reconciled = await reconcileJobs(ws, jobs, options), results: Record<string, unknown>[] = [];
   const max = command.jobId ? 1 : command.maxJobs ?? 1;
   const candidates = command.jobId ? [command.jobId] : jobs.queued();

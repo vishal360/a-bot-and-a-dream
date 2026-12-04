@@ -11,6 +11,8 @@ import { researchStrategies } from '../src/strategies/research';
 import type { StreamMarket } from '../src/lighter-book';
 import { fixture as evaluatorFixture } from '../scripts/btc-evaluator-smoke';
 import { evaluateBtcExecution } from '../src/btc-execution-evaluator';
+import { verifyBtcDepthProjection } from '../src/btc-depth-provenance';
+import { btcArchiveContinuityWindows, verifyBtcArchiveContinuity } from '../src/btc-archive-continuity';
 
 // Windows creates directory junctions without symlink privilege (same pattern as tests/backup-verification.test.ts).
 const dirLink = process.platform === 'win32' ? 'junction' : 'dir';
@@ -20,14 +22,15 @@ const sha = (s: string | Buffer) => createHash('sha256').update(s).digest('hex')
 type Frame = { sequence: number; clock: { wall: number; mono: number }; raw: string };
 type Capture = { manifest: any; frames: Frame[]; sha256: string };
 
-/** Synthetic public-feed frames: book snapshot then one book update + one stats frame per second. */
-function stream(seconds: number, market = BTC, start = T0, options: { stats?: boolean; trades?: boolean; jumpAt?: number } = {}) {
+/** Synthetic public-feed frames: book snapshot then one book update and one stats frame per step. */
+function stream(steps: number, market = BTC, start = T0, options: { stats?: boolean; trades?: boolean; jumpAt?: number; cadenceMs?: number } = {}) {
   const raws: { wall: number; mono: number; raw: string }[] = [];
   let nonce = 10, tradeNonce = 1, skew = 0;
   const level = (p: number) => ({ price: p.toFixed(2), size: '1.00000' });
-  for (let k = 0; k <= seconds; k++) {
+  const cadence = options.cadenceMs ?? 1000;
+  for (let k = 0; k <= steps; k++) {
     if (options.jumpAt === k) skew += 4000; // wall advances 5 s while monotonic advances 1 s
-    const wall = start + k * 1000 + skew, mono = 1000 + k * 1000;
+    const wall = start + k * cadence + skew, mono = 1000 + k * cadence;
     const book = k === 0
       ? { type: 'subscribed/order_book', channel: `order_book:${market.market_id}`, timestamp: wall, order_book: { code: 0, nonce, bids: [level(100)], asks: [level(101)] } }
       : { type: 'update/order_book', channel: `order_book:${market.market_id}`, timestamp: wall, order_book: { code: 0, begin_nonce: nonce, nonce: ++nonce, bids: [level(100 + (k % 3) / 100)], asks: [level(101)] } };
@@ -85,6 +88,49 @@ const entry = (report: any, id: string) => report.captures.entries.find((e: any)
 const registry = () => { const r = new StrategyRegistry(); for (const s of [...builtinStrategies, ...researchStrategies]) r.register(s); return r; };
 const depthRequest = { fromMs: T0 + 1_000, toMs: T0 + 8_000, levels: 1, maxObservations: 20, priceDecimals: 2, sizeDecimals: 5 };
 
+test('a 25-hour UTC window reproduces from disk through overlapping exact slices of one rolled segment', () => withDir(dir => {
+  const HOUR = 3_600_000;
+  const root = archive(join(dir, 'archive'), rolled('long-roll', stream(25 * 900, BTC, T0, { cadenceMs: 4000 })));
+  const indexSha256 = sha(readFileSync(join(root, 'index.jsonl')));
+  const window = { fromMs: T0, toMs: T0 + 25 * HOUR };
+  const outcome = verifyBtcArchiveContinuity(root, window, indexSha256);
+  expect(outcome).toMatchObject({ continuous: true, indexSha256, scope: { executionQualified: false, settlementVerified: false } });
+  expect(outcome.slices.map(slice => ({ fromMs: slice.fromMs, toMs: slice.toMs }))).toEqual([
+    { fromMs: T0, toMs: T0 + 24 * HOUR }, { fromMs: T0 + 23 * HOUR, toMs: T0 + 25 * HOUR },
+  ]);
+  expect(new Set(outcome.slices.map(slice => slice.segmentId)).size).toBe(1);
+  expect(outcome.segmentId).not.toBeNull();
+}), 30_000);
+
+test('two overlapping valid slices cannot concatenate different BTC segments and index changes fail closed', () => {
+  const HOUR = 3_600_000, pin = 'a'.repeat(64), window = { fromMs: T0, toMs: T0 + 25 * HOUR };
+  const segments = [
+    { id: 'a', integrity: 'qualified', observedStartMs: T0, observedEndMs: T0 + 24 * HOUR },
+    { id: 'b', integrity: 'qualified', observedStartMs: T0 + 23 * HOUR, observedEndMs: T0 + 25 * HOUR },
+  ];
+  function fixture(indexSha256: string) {
+    return (options: Parameters<typeof auditArchive>[0]) => ({ version: 'archive-audit/v1', reportSha256: 'b'.repeat(64),
+      scope: { market: 'BTC' }, inputs: { indexSha256 }, integrity: { refused: 0, legacyInternalHashOnly: 0, unrootedSuccessors: 0 },
+      auditEngine: { sources: [] }, coverage: [{ identity: 'BTC:1:fixture', frames: { clockBreaks: 0 },
+        coverageWindow: { ...options.coverageWindow, coveredByOneQualifiedRun: true }, segments: { count: segments.length, truncated: false, list: segments } }] });
+  }
+  const outcome = verifyBtcArchiveContinuity('fixture', window, pin, fixture(pin));
+  expect(outcome.continuous).toBe(false);
+  expect(outcome.slices[1].issue).toBe('different-segment');
+  expect(() => verifyBtcArchiveContinuity('fixture', window, pin, fixture('c'.repeat(64)))).toThrow('pinned index');
+  expect(() => btcArchiveContinuityWindows({ ...window, fromMs: T0 + 1 })).toThrow('aligned UTC');
+});
+
+test('BTC depth provenance reprojects anchored archive bytes and refuses a different request', () => withDir(dir => {
+  const root = archive(join(dir, 'archive'), rolled('depth-pinned', stream(8), 6));
+  const expected = extractBtcArchiveDepth(root, depthRequest);
+  const checked = verifyBtcDepthProjection(root, depthRequest, expected.sha256);
+  expect(JSON.parse(checked.observationBytes.toString())).toEqual(expected.observations);
+  expect(checked.report.coverageQualified).toBe(false);
+  expect(() => verifyBtcDepthProjection(root, { ...depthRequest, toMs: T0 + 7_000 }, expected.sha256)).toThrow('did not reproduce');
+  expect(() => verifyBtcDepthProjection(root, { ...depthRequest, priceDecimals: 3 }, expected.sha256)).toThrow('precision differs');
+}));
+
 test('BTC depth preserves exact applied levels, raw provenance, fragment sequence and half-open windows', () => withDir(dir => {
   const captures = rolled('epoch-depth', stream(8), 6);
   const root = archive(join(dir, 'archive'), captures);
@@ -131,6 +177,29 @@ test('BTC depth refuses overlapping independent roots and retains real gaps or a
   const result = extractBtcArchiveDepth(gapRoot, { ...depthRequest, toMs: T0 + 33_000 });
   expect(result.observations.map(point => point.receivedMs - T0)).toEqual([1000, 2000, 30_000, 31_000, 32_000]);
 }));
+
+test('capture continuity gate refuses to combine complete hours across a gap at the funding boundary', () => withDir(dir => {
+  const hour = 3_600_000, boundary = T0 + 2 * hour;
+  const left = rolled('before-funding', stream(7190));
+  const right = rolled('after-funding', stream(7190, BTC, boundary + 10_000));
+  const root = archive(join(dir, 'cross-hour-gap'), [...left, ...right]);
+  const cli = resolve(import.meta.dir, '..', 'scripts', 'audit-archive.ts');
+  const run = (hours: string) => Bun.spawnSync([process.execPath, cli, '--archive', root, '--require-contiguous-hours', hours]);
+  const failed = run('2');
+  expect(failed.exitCode).toBe(1);
+  expect(failed.stderr.toString()).toContain('FAIL · 1/2 complete UTC hours');
+  const evidence = btc(JSON.parse(failed.stdout.toString()));
+  expect(evidence.bars['1h'].bookAndStats.qualified).toBe(2);
+  expect(evidence.gaps.bookAndStats).toMatchObject({ count: 1, maxMs: 20_000 });
+  const at = (fromMs: number, toMs: number) => btc(auditArchive({ root, coverageWindow: { fromMs, toMs } })).coverageWindow;
+  expect(at(T0, T0 + hour)).toMatchObject({ coveredByOneQualifiedRun: true });
+  expect(at(T0 + hour, T0 + 2 * hour)).toMatchObject({ coveredByOneQualifiedRun: false });
+  expect(at(T0, T0 + 4 * hour)).toMatchObject({ coveredByOneQualifiedRun: false });
+  const passed = run('1');
+  expect(passed.exitCode).toBe(0);
+  expect(passed.stderr.toString()).toContain('PASS · 1/1 complete UTC hours');
+  expect(run('0').exitCode).toBe(2);
+}), 20_000);
 
 test('BTC hourly depth selection captures every receipt in the IOC and mark windows only', () => withDir(dir => {
   const clips = [

@@ -144,8 +144,7 @@ identity only. Its own evidence is not re-verified.
 7. Human capital and risk authorization, then activation only through the existing
    central paper risk/reservation/executor path.
 
-This slice deliberately has no issuer, signatures or attestation. Adding those is a
-separate reviewed design.
+`verify` remains an offline structural review. The [separate signature check](#operator-decision-signature) authenticates a decision against an independently pinned operator key and reports the required external prerequisites.
 
 ## CLI
 
@@ -176,3 +175,39 @@ with `fixture-never-eligible` plus one `synthetic` block per evidence entry. Rel
 the fixture as a candidate, declaring `synthetic: false`, redirecting the synthetic
 locator or rewriting the document bytes all still block. Tests use a test-only
 generic-schema control to show each other block is caused by the defect under test.
+
+## Rollback planning and recovery rehearsal
+
+```sh
+bun run scripts/paper-release-manifest.ts rollback-plan current.json <current-sha256> previous.json <previous-sha256> <canonical-utc-time>
+bun run scripts/paper-release-manifest.ts rehearse-rollback
+```
+
+Provide both SHA-256 pins from the release record. The planner checks canonical bytes,
+direct predecessor linkage, validity at the specified time, market scope and whether
+restoring the predecessor would loosen any existing risk cap. Exit `1` means park,
+exit `3` means further review is required, and exit `64` means the inputs could not
+be verified. Both decisions leave approval and activation authority false.
+
+The previous release expires no later than 21 days after its forward window ends
+(up to seven days before issue, then up to 14 days of validity). A successor's
+nonoverlapping forward window takes at least 30 days and must end before issue.
+By the time a conforming successor is issued, the previous approval has been
+expired for at least nine days. Plan for that gap when supervising the candidate
+slot. Park the slot and require a freshly qualified, explicitly authorized
+release before reopening it.
+
+The rehearsal uses only a temporary fixture database. It verifies both release
+snapshots are synthetic and blocked, injects an interruption between parking the
+fixture slot and appending the receipt, and reopens the database. The slot still
+points to the same fixture release with zero partial audit rows. A retry parks it
+and writes one receipt, pinned to both reviews. Replaying the action returns the
+same receipt. The live and paper slots are outside the rehearsal's scope.
+
+## Operator decision signature
+
+The `approval-payload` and `approval-check` subcommands accept the same exact manifest, evidence, chain head and optional predecessor as `verify`. Both require an explicit canonical UTC `--now`, `--operator-id` and an independently established `--operator-key-sha256` for a canonical Ed25519 SPKI DER public key. Run either subcommand with `--help` for the full argument list.
+
+Use `approval-payload --approval-expires <utc> --out <new-file>` to write the exact bytes for an approved operator to inspect and sign. It refuses structurally blocked manifests, synthetic fixtures, existing destinations and expiry beyond the manifest. The payload binds release identity, exact manifest and review hashes, chain head, limits hash, operator identity, decision time and expiry.
+
+Use the operator's approved Ed25519 signing tooling to sign those exact bytes and export a detached 64-byte signature. Keep the private key in the operator's custody. Verify with `approval-check --approval <file> --operator-key <spki.der> --signature <file>`. The check independently reconstructs the signed payload and revalidates the candidate at the supplied decision and check times. Exit `3` confirms the signature and leaves external prerequisites pending. The report carries the verifier's all-false authority flags. Public-key enrollment, revocation and production activation remain separate tasks.

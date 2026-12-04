@@ -52,6 +52,16 @@ The runner:
 6. Reads the trace back with `observedTraceFromPaperStore`, compares, closes the
    database and deletes the directory (`run.fixtureDb.removed`).
 
+### Restart and funding rehearsal
+
+```powershell
+bun scripts/paper-parity.ts fixture --profile persistent-liquidity --restart
+```
+
+The restart variant closes and reopens the temporary SQLite database twice. It first restarts with an open position and consumed ask depth, before the next add attempt. Recovery rotates the worker generation, pauses the session and preserves the exact parity trace. The fixture explicitly reactivates Paper for the remaining attempts. It restarts again after funding is persisted and requests the same finalized funding boundary. The retry must add zero funding rows and zero funding audit rows. `run.restartChecks` records both trace comparisons and the replay counts. The December 3 Windows run matched the independent persistent-liquidity expectation exactly. This rehearsal uses fixture data to verify recovery before any prospective candidate runs.
+
+The retained Windows report `data/btc-paper-restart-parity-20261203-002202.json` matched 89 of 89 facts. SHA-256 `55da2a509feee0cb7192e369172b4c3d87091644fc0be626c4962211eb41516c`.
+
 ### Persisted record provenance
 
 Every observed fact comes from a persisted record, and `provenance` in the run

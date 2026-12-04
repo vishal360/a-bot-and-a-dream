@@ -1,0 +1,1830 @@
+{
+  "auditEngine": {
+    "sources": [
+      {
+        "file": "src/archive-audit.ts",
+        "sha256": "6ce2df4bb04f5e56f92b7a8e5135ffc91941223990fa1b64736e18c73ca8e4cc"
+      },
+      {
+        "file": "src/lighter-evidence.ts",
+        "sha256": "96417d3672c398aae2dee954b43b7df9d24946b0f1c185521daac0342cb22ab2"
+      },
+      {
+        "file": "src/lighter-book.ts",
+        "sha256": "6ba2a99c032450faf64c5cc0d6e8f55d7b4b6836845528e0453eb2942db60cd3"
+      },
+      {
+        "file": "src/lighter-stats.ts",
+        "sha256": "2d75683f6ad8a2de463a976c4cd7d38c37330625a3cd184f7ef3875027c36bc0"
+      },
+      {
+        "file": "src/lighter-trades.ts",
+        "sha256": "46e4a57887b177d70d8253f36f6672d720f09534a788081391c28bc95a719fe6"
+      },
+      {
+        "file": "src/paper-math.ts",
+        "sha256": "4827bd2f9f5e7ff8822b31c20f6deafd63fa1ae5f43189ad812e4e40e5407241"
+      },
+      {
+        "file": "src/path-safety.ts",
+        "sha256": "e0434a0b060a9d774eb7ecb8b51e0e6bd136d313a31e1f40a10e883997eef15a"
+      },
+      {
+        "file": "src/backup-verification.ts",
+        "sha256": "a9c4d2a051a16521f08380254fc874e7c6325c0d7f5baf47be251573564d528f"
+      }
+    ]
+  },
+  "captures": {
+    "count": 77,
+    "entries": [
+      {
+        "captureId": "976ce73e-c068-4eb5-95f8-b83dc05fbc56",
+        "detail": null,
+        "endedMs": 1796253734211,
+        "file": "2026-12-02/1796253702188-976ce73e-c068-4eb5-95f8-b83dc05fbc56.json",
+        "frames": 966,
+        "integrity": "qualified",
+        "markets": [
+          "BTC"
+        ],
+        "note": null,
+        "reason": null,
+        "recordedPathName": "matches-canonical",
+        "segment": "976ce73e-c068-4eb5-95f8-b83dc05fbc56",
+        "semantic": "rooted",
+        "startedMs": 1796253702188,
+        "state": "closed"
+      },
+      {
+        "captureId": "2d25b620-5bac-4ec8-88ca-e9e4840127fd",
+        "detail": null,
+        "endedMs": 1796253741215,
+        "file": "2026-12-02/1796253735211-2d25b620-5bac-4ec8-88ca-e9e4840127fd.json",
+        "frames": 166,
+        "integrity": "qualified",
+        "markets": [
+          "BTC"
+        ],
+        "note": null,
+        "reason": null,
+        "recordedPathName": "matches-canonical",
+        "segment": "2d25b620-5bac-4ec8-88ca-e9e4840127fd",
+        "semantic": "rooted",
+        "startedMs": 1796253735211,
+        "state": "closed"
+      },
+      {
+        "captureId": "f56d764a-a788-4491-aed5-e87128814da0",
+        "detail": null,
+        "endedMs": 1796253812811,
+        "file": "2026-12-02/1796253742215-f56d764a-a788-4491-aed5-e87128814da0.json",
+        "frames": 2000,
+        "integrity": "qualified",
+        "markets": [
+          "BTC"
+        ],
+        "note": null,
+        "reason": null,
+        "recordedPathName": "matches-canonical",
+        "segment": "f56d764a-a788-4491-aed5-e87128814da0",
+        "semantic": "rooted",
+        "startedMs": 1796253742215,
+        "state": "limited"
+      },
+      {
+        "captureId": "f56d764a-a788-4491-aed5-e87128814da0-r1",
+        "detail": null,
+        "endedMs": 1796253889080,
+        "file": "2026-12-02/1796253812811-f56d764a-a788-4491-aed5-e87128814da0-r1.json",
+        "frames": 2000,
+        "integrity": "qualified",
+        "markets": [
+          "BTC"
+        ],
+        "note": null,
+        "reason": null,
+        "recordedPathName": "matches-canonical",
+        "segment": "f56d764a-a788-4491-aed5-e87128814da0",
+        "semantic": "stitched",
+        "startedMs": 1796253812811,
+        "state": "limited"
+      },
+      {
+        "captureId": "f56d764a-a788-4491-aed5-e87128814da0-r2",
+        "detail": null,
+        "endedMs": 1796253967137,
+        "file": "2026-12-02/1796253889080-f56d764a-a788-4491-aed5-e87128814da0-r2.json",
+        "frames": 2000,
+        "integrity": "qualified",
+        "markets": [
+          "BTC"
+        ],
+        "note": null,
+        "reason": null,
+        "recordedPathName": "matches-canonical",
+        "segment": "f56d764a-a788-4491-aed5-e87128814da0",
+        "semantic": "stitched",
+        "startedMs": 1796253889080,
+        "state": "limited"
+      },
+      {
+        "captureId": "f56d764a-a788-4491-aed5-e87128814da0-r3",
+        "detail": null,
+        "endedMs": 1796254049345,
+        "file": "2026-12-02/1796253967137-f56d764a-a788-4491-aed5-e87128814da0-r3.json",
+        "frames": 2000,
+        "integrity": "qualified",
+        "markets": [
+          "BTC"
+        ],
+        "note": null,
+        "reason": null,
+        "recordedPathName": "matches-canonical",
+        "segment": "f56d764a-a788-4491-aed5-e87128814da0",
+        "semantic": "stitched",
+        "startedMs": 1796253967137,
+        "state": "limited"
+      },
+      {
+        "captureId": "f56d764a-a788-4491-aed5-e87128814da0-r4",
+        "detail": null,
+        "endedMs": 1796254132106,
+        "file": "2026-12-02/1796254049345-f56d764a-a788-4491-aed5-e87128814da0-r4.json",
+        "frames": 2000,
+        "integrity": "qualified",
+        "markets": [
+          "BTC"
+        ],
+        "note": null,
+        "reason": null,
+        "recordedPathName": "matches-canonical",
+        "segment": "f56d764a-a788-4491-aed5-e87128814da0",
+        "semantic": "stitched",
+        "startedMs": 1796254049345,
+        "state": "limited"
+      },
+      {
+        "captureId": "f56d764a-a788-4491-aed5-e87128814da0-r5",
+        "detail": null,
+        "endedMs": 1796254213931,
+        "file": "2026-12-02/1796254132106-f56d764a-a788-4491-aed5-e87128814da0-r5.json",
+        "frames": 2000,
+        "integrity": "qualified",
+        "markets": [
+          "BTC"
+        ],
+        "note": null,
+        "reason": null,
+        "recordedPathName": "matches-canonical",
+        "segment": "f56d764a-a788-4491-aed5-e87128814da0",
+        "semantic": "stitched",
+        "startedMs": 1796254132106,
+        "state": "limited"
+      },
+      {
+        "captureId": "f56d764a-a788-4491-aed5-e87128814da0-r6",
+        "detail": null,
+        "endedMs": 1796254295385,
+        "file": "2026-12-02/1796254213931-f56d764a-a788-4491-aed5-e87128814da0-r6.json",
+        "frames": 2000,
+        "integrity": "qualified",
+        "markets": [
+          "BTC"
+        ],
+        "note": null,
+        "reason": null,
+        "recordedPathName": "matches-canonical",
+        "segment": "f56d764a-a788-4491-aed5-e87128814da0",
+        "semantic": "stitched",
+        "startedMs": 1796254213931,
+        "state": "limited"
+      },
+      {
+        "captureId": "f56d764a-a788-4491-aed5-e87128814da0-r7",
+        "detail": null,
+        "endedMs": 1796254375708,
+        "file": "2026-12-02/1796254295385-f56d764a-a788-4491-aed5-e87128814da0-r7.json",
+        "frames": 2000,
+        "integrity": "qualified",
+        "markets": [
+          "BTC"
+        ],
+        "note": null,
+        "reason": null,
+        "recordedPathName": "matches-canonical",
+        "segment": "f56d764a-a788-4491-aed5-e87128814da0",
+        "semantic": "stitched",
+        "startedMs": 1796254295385,
+        "state": "limited"
+      },
+      {
+        "captureId": "f56d764a-a788-4491-aed5-e87128814da0-r8",
+        "detail": null,
+        "endedMs": 1796254457228,
+        "file": "2026-12-02/1796254375708-f56d764a-a788-4491-aed5-e87128814da0-r8.json",
+        "frames": 2000,
+        "integrity": "qualified",
+        "markets": [
+          "BTC"
+        ],
+        "note": null,
+        "reason": null,
+        "recordedPathName": "matches-canonical",
+        "segment": "f56d764a-a788-4491-aed5-e87128814da0",
+        "semantic": "stitched",
+        "startedMs": 1796254375708,
+        "state": "limited"
+      },
+      {
+        "captureId": "f56d764a-a788-4491-aed5-e87128814da0-r9",
+        "detail": null,
+        "endedMs": 1796254538549,
+        "file": "2026-12-02/1796254457228-f56d764a-a788-4491-aed5-e87128814da0-r9.json",
+        "frames": 2000,
+        "integrity": "qualified",
+        "markets": [
+          "BTC"
+        ],
+        "note": null,
+        "reason": null,
+        "recordedPathName": "matches-canonical",
+        "segment": "f56d764a-a788-4491-aed5-e87128814da0",
+        "semantic": "stitched",
+        "startedMs": 1796254457228,
+        "state": "limited"
+      },
+      {
+        "captureId": "f56d764a-a788-4491-aed5-e87128814da0-r10",
+        "detail": null,
+        "endedMs": 1796254601014,
+        "file": "2026-12-02/1796254538549-f56d764a-a788-4491-aed5-e87128814da0-r10.json",
+        "frames": 2000,
+        "integrity": "qualified",
+        "markets": [
+          "BTC"
+        ],
+        "note": null,
+        "reason": null,
+        "recordedPathName": "matches-canonical",
+        "segment": "f56d764a-a788-4491-aed5-e87128814da0",
+        "semantic": "stitched",
+        "startedMs": 1796254538549,
+        "state": "limited"
+      },
+      {
+        "captureId": "f56d764a-a788-4491-aed5-e87128814da0-r11",
+        "detail": null,
+        "endedMs": 1796254672136,
+        "file": "2026-12-02/1796254601014-f56d764a-a788-4491-aed5-e87128814da0-r11.json",
+        "frames": 2000,
+        "integrity": "qualified",
+        "markets": [
+          "BTC"
+        ],
+        "note": null,
+        "reason": null,
+        "recordedPathName": "matches-canonical",
+        "segment": "f56d764a-a788-4491-aed5-e87128814da0",
+        "semantic": "stitched",
+        "startedMs": 1796254601014,
+        "state": "limited"
+      },
+      {
+        "captureId": "f56d764a-a788-4491-aed5-e87128814da0-r12",
+        "detail": null,
+        "endedMs": 1796254750037,
+        "file": "2026-12-02/1796254672136-f56d764a-a788-4491-aed5-e87128814da0-r12.json",
+        "frames": 2000,
+        "integrity": "qualified",
+        "markets": [
+          "BTC"
+        ],
+        "note": null,
+        "reason": null,
+        "recordedPathName": "matches-canonical",
+        "segment": "f56d764a-a788-4491-aed5-e87128814da0",
+        "semantic": "stitched",
+        "startedMs": 1796254672136,
+        "state": "limited"
+      },
+      {
+        "captureId": "f56d764a-a788-4491-aed5-e87128814da0-r13",
+        "detail": null,
+        "endedMs": 1796254829721,
+        "file": "2026-12-02/1796254750037-f56d764a-a788-4491-aed5-e87128814da0-r13.json",
+        "frames": 2000,
+        "integrity": "qualified",
+        "markets": [
+          "BTC"
+        ],
+        "note": null,
+        "reason": null,
+        "recordedPathName": "matches-canonical",
+        "segment": "f56d764a-a788-4491-aed5-e87128814da0",
+        "semantic": "stitched",
+        "startedMs": 1796254750037,
+        "state": "limited"
+      },
+      {
+        "captureId": "f56d764a-a788-4491-aed5-e87128814da0-r14",
+        "detail": null,
+        "endedMs": 1796254907453,
+        "file": "2026-12-02/1796254829721-f56d764a-a788-4491-aed5-e87128814da0-r14.json",
+        "frames": 2000,
+        "integrity": "qualified",
+        "markets": [
+          "BTC"
+        ],
+        "note": null,
+        "reason": null,
+        "recordedPathName": "matches-canonical",
+        "segment": "f56d764a-a788-4491-aed5-e87128814da0",
+        "semantic": "stitched",
+        "startedMs": 1796254829721,
+        "state": "limited"
+      },
+      {
+        "captureId": "f56d764a-a788-4491-aed5-e87128814da0-r15",
+        "detail": null,
+        "endedMs": 1796254993001,
+        "file": "2026-12-02/1796254907453-f56d764a-a788-4491-aed5-e87128814da0-r15.json",
+        "frames": 2000,
+        "integrity": "qualified",
+        "markets": [
+          "BTC"
+        ],
+        "note": null,
+        "reason": null,
+        "recordedPathName": "matches-canonical",
+        "segment": "f56d764a-a788-4491-aed5-e87128814da0",
+        "semantic": "stitched",
+        "startedMs": 1796254907453,
+        "state": "limited"
+      },
+      {
+        "captureId": "f56d764a-a788-4491-aed5-e87128814da0-r16",
+        "detail": null,
+        "endedMs": 1796255078294,
+        "file": "2026-12-02/1796254993001-f56d764a-a788-4491-aed5-e87128814da0-r16.json",
+        "frames": 2000,
+        "integrity": "qualified",
+        "markets": [
+          "BTC"
+        ],
+        "note": null,
+        "reason": null,
+        "recordedPathName": "matches-canonical",
+        "segment": "f56d764a-a788-4491-aed5-e87128814da0",
+        "semantic": "stitched",
+        "startedMs": 1796254993001,
+        "state": "limited"
+      },
+      {
+        "captureId": "f56d764a-a788-4491-aed5-e87128814da0-r17",
+        "detail": null,
+        "endedMs": 1796255159989,
+        "file": "2026-12-02/1796255078294-f56d764a-a788-4491-aed5-e87128814da0-r17.json",
+        "frames": 2000,
+        "integrity": "qualified",
+        "markets": [
+          "BTC"
+        ],
+        "note": null,
+        "reason": null,
+        "recordedPathName": "matches-canonical",
+        "segment": "f56d764a-a788-4491-aed5-e87128814da0",
+        "semantic": "stitched",
+        "startedMs": 1796255078294,
+        "state": "limited"
+      },
+      {
+        "captureId": "f56d764a-a788-4491-aed5-e87128814da0-r18",
+        "detail": null,
+        "endedMs": 1796255238725,
+        "file": "2026-12-02/1796255159989-f56d764a-a788-4491-aed5-e87128814da0-r18.json",
+        "frames": 2000,
+        "integrity": "qualified",
+        "markets": [
+          "BTC"
+        ],
+        "note": null,
+        "reason": null,
+        "recordedPathName": "matches-canonical",
+        "segment": "f56d764a-a788-4491-aed5-e87128814da0",
+        "semantic": "stitched",
+        "startedMs": 1796255159989,
+        "state": "limited"
+      },
+      {
+        "captureId": "f56d764a-a788-4491-aed5-e87128814da0-r19",
+        "detail": null,
+        "endedMs": 1796255318142,
+        "file": "2026-12-02/1796255238725-f56d764a-a788-4491-aed5-e87128814da0-r19.json",
+        "frames": 2000,
+        "integrity": "qualified",
+        "markets": [
+          "BTC"
+        ],
+        "note": null,
+        "reason": null,
+        "recordedPathName": "matches-canonical",
+        "segment": "f56d764a-a788-4491-aed5-e87128814da0",
+        "semantic": "stitched",
+        "startedMs": 1796255238725,
+        "state": "limited"
+      },
+      {
+        "captureId": "f56d764a-a788-4491-aed5-e87128814da0-r20",
+        "detail": null,
+        "endedMs": 1796255403640,
+        "file": "2026-12-02/1796255318142-f56d764a-a788-4491-aed5-e87128814da0-r20.json",
+        "frames": 2000,
+        "integrity": "qualified",
+        "markets": [
+          "BTC"
+        ],
+        "note": null,
+        "reason": null,
+        "recordedPathName": "matches-canonical",
+        "segment": "f56d764a-a788-4491-aed5-e87128814da0",
+        "semantic": "stitched",
+        "startedMs": 1796255318142,
+        "state": "limited"
+      },
+      {
+        "captureId": "f56d764a-a788-4491-aed5-e87128814da0-r21",
+        "detail": null,
+        "endedMs": 1796255485718,
+        "file": "2026-12-02/1796255403640-f56d764a-a788-4491-aed5-e87128814da0-r21.json",
+        "frames": 2000,
+        "integrity": "qualified",
+        "markets": [
+          "BTC"
+        ],
+        "note": null,
+        "reason": null,
+        "recordedPathName": "matches-canonical",
+        "segment": "f56d764a-a788-4491-aed5-e87128814da0",
+        "semantic": "stitched",
+        "startedMs": 1796255403640,
+        "state": "limited"
+      },
+      {
+        "captureId": "f56d764a-a788-4491-aed5-e87128814da0-r22",
+        "detail": null,
+        "endedMs": 1796255568971,
+        "file": "2026-12-02/1796255485718-f56d764a-a788-4491-aed5-e87128814da0-r22.json",
+        "frames": 2000,
+        "integrity": "qualified",
+        "markets": [
+          "BTC"
+        ],
+        "note": null,
+        "reason": null,
+        "recordedPathName": "matches-canonical",
+        "segment": "f56d764a-a788-4491-aed5-e87128814da0",
+        "semantic": "stitched",
+        "startedMs": 1796255485718,
+        "state": "limited"
+      },
+      {
+        "captureId": "f56d764a-a788-4491-aed5-e87128814da0-r23",
+        "detail": null,
+        "endedMs": 1796255654478,
+        "file": "2026-12-02/1796255568971-f56d764a-a788-4491-aed5-e87128814da0-r23.json",
+        "frames": 2000,
+        "integrity": "qualified",
+        "markets": [
+          "BTC"
+        ],
+        "note": null,
+        "reason": null,
+        "recordedPathName": "matches-canonical",
+        "segment": "f56d764a-a788-4491-aed5-e87128814da0",
+        "semantic": "stitched",
+        "startedMs": 1796255568971,
+        "state": "limited"
+      },
+      {
+        "captureId": "f56d764a-a788-4491-aed5-e87128814da0-r24",
+        "detail": null,
+        "endedMs": 1796255734011,
+        "file": "2026-12-02/1796255654478-f56d764a-a788-4491-aed5-e87128814da0-r24.json",
+        "frames": 2000,
+        "integrity": "qualified",
+        "markets": [
+          "BTC"
+        ],
+        "note": null,
+        "reason": null,
+        "recordedPathName": "matches-canonical",
+        "segment": "f56d764a-a788-4491-aed5-e87128814da0",
+        "semantic": "stitched",
+        "startedMs": 1796255654478,
+        "state": "limited"
+      },
+      {
+        "captureId": "f56d764a-a788-4491-aed5-e87128814da0-r25",
+        "detail": null,
+        "endedMs": 1796255809055,
+        "file": "2026-12-02/1796255734011-f56d764a-a788-4491-aed5-e87128814da0-r25.json",
+        "frames": 2000,
+        "integrity": "qualified",
+        "markets": [
+          "BTC"
+        ],
+        "note": null,
+        "reason": null,
+        "recordedPathName": "matches-canonical",
+        "segment": "f56d764a-a788-4491-aed5-e87128814da0",
+        "semantic": "stitched",
+        "startedMs": 1796255734011,
+        "state": "limited"
+      },
+      {
+        "captureId": "f56d764a-a788-4491-aed5-e87128814da0-r26",
+        "detail": null,
+        "endedMs": 1796255891734,
+        "file": "2026-12-02/1796255809055-f56d764a-a788-4491-aed5-e87128814da0-r26.json",
+        "frames": 2000,
+        "integrity": "qualified",
+        "markets": [
+          "BTC"
+        ],
+        "note": null,
+        "reason": null,
+        "recordedPathName": "matches-canonical",
+        "segment": "f56d764a-a788-4491-aed5-e87128814da0",
+        "semantic": "stitched",
+        "startedMs": 1796255809055,
+        "state": "limited"
+      },
+      {
+        "captureId": "f56d764a-a788-4491-aed5-e87128814da0-r27",
+        "detail": null,
+        "endedMs": 1796255970966,
+        "file": "2026-12-02/1796255891734-f56d764a-a788-4491-aed5-e87128814da0-r27.json",
+        "frames": 2000,
+        "integrity": "qualified",
+        "markets": [
+          "BTC"
+        ],
+        "note": null,
+        "reason": null,
+        "recordedPathName": "matches-canonical",
+        "segment": "f56d764a-a788-4491-aed5-e87128814da0",
+        "semantic": "stitched",
+        "startedMs": 1796255891734,
+        "state": "limited"
+      },
+      {
+        "captureId": "f56d764a-a788-4491-aed5-e87128814da0-r28",
+        "detail": null,
+        "endedMs": 1796256050991,
+        "file": "2026-12-02/1796255970966-f56d764a-a788-4491-aed5-e87128814da0-r28.json",
+        "frames": 2000,
+        "integrity": "qualified",
+        "markets": [
+          "BTC"
+        ],
+        "note": null,
+        "reason": null,
+        "recordedPathName": "matches-canonical",
+        "segment": "f56d764a-a788-4491-aed5-e87128814da0",
+        "semantic": "stitched",
+        "startedMs": 1796255970966,
+        "state": "limited"
+      },
+      {
+        "captureId": "f56d764a-a788-4491-aed5-e87128814da0-r29",
+        "detail": null,
+        "endedMs": 1796256129616,
+        "file": "2026-12-03/1796256050991-f56d764a-a788-4491-aed5-e87128814da0-r29.json",
+        "frames": 2000,
+        "integrity": "qualified",
+        "markets": [
+          "BTC"
+        ],
+        "note": null,
+        "reason": null,
+        "recordedPathName": "matches-canonical",
+        "segment": "f56d764a-a788-4491-aed5-e87128814da0",
+        "semantic": "stitched",
+        "startedMs": 1796256050991,
+        "state": "limited"
+      },
+      {
+        "captureId": "f56d764a-a788-4491-aed5-e87128814da0-r30",
+        "detail": null,
+        "endedMs": 1796256209188,
+        "file": "2026-12-03/1796256129616-f56d764a-a788-4491-aed5-e87128814da0-r30.json",
+        "frames": 2000,
+        "integrity": "qualified",
+        "markets": [
+          "BTC"
+        ],
+        "note": null,
+        "reason": null,
+        "recordedPathName": "matches-canonical",
+        "segment": "f56d764a-a788-4491-aed5-e87128814da0",
+        "semantic": "stitched",
+        "startedMs": 1796256129616,
+        "state": "limited"
+      },
+      {
+        "captureId": "f56d764a-a788-4491-aed5-e87128814da0-r31",
+        "detail": null,
+        "endedMs": 1796256284244,
+        "file": "2026-12-03/1796256209188-f56d764a-a788-4491-aed5-e87128814da0-r31.json",
+        "frames": 2000,
+        "integrity": "qualified",
+        "markets": [
+          "BTC"
+        ],
+        "note": null,
+        "reason": null,
+        "recordedPathName": "matches-canonical",
+        "segment": "f56d764a-a788-4491-aed5-e87128814da0",
+        "semantic": "stitched",
+        "startedMs": 1796256209188,
+        "state": "limited"
+      },
+      {
+        "captureId": "f56d764a-a788-4491-aed5-e87128814da0-r32",
+        "detail": null,
+        "endedMs": 1796256364613,
+        "file": "2026-12-03/1796256284244-f56d764a-a788-4491-aed5-e87128814da0-r32.json",
+        "frames": 2000,
+        "integrity": "qualified",
+        "markets": [
+          "BTC"
+        ],
+        "note": null,
+        "reason": null,
+        "recordedPathName": "matches-canonical",
+        "segment": "f56d764a-a788-4491-aed5-e87128814da0",
+        "semantic": "stitched",
+        "startedMs": 1796256284244,
+        "state": "limited"
+      },
+      {
+        "captureId": "f56d764a-a788-4491-aed5-e87128814da0-r33",
+        "detail": null,
+        "endedMs": 1796256444871,
+        "file": "2026-12-03/1796256364613-f56d764a-a788-4491-aed5-e87128814da0-r33.json",
+        "frames": 2000,
+        "integrity": "qualified",
+        "markets": [
+          "BTC"
+        ],
+        "note": null,
+        "reason": null,
+        "recordedPathName": "matches-canonical",
+        "segment": "f56d764a-a788-4491-aed5-e87128814da0",
+        "semantic": "stitched",
+        "startedMs": 1796256364613,
+        "state": "limited"
+      },
+      {
+        "captureId": "f56d764a-a788-4491-aed5-e87128814da0-r34",
+        "detail": null,
+        "endedMs": 1796256529581,
+        "file": "2026-12-03/1796256444871-f56d764a-a788-4491-aed5-e87128814da0-r34.json",
+        "frames": 2000,
+        "integrity": "qualified",
+        "markets": [
+          "BTC"
+        ],
+        "note": null,
+        "reason": null,
+        "recordedPathName": "matches-canonical",
+        "segment": "f56d764a-a788-4491-aed5-e87128814da0",
+        "semantic": "stitched",
+        "startedMs": 1796256444871,
+        "state": "limited"
+      },
+      {
+        "captureId": "f56d764a-a788-4491-aed5-e87128814da0-r35",
+        "detail": null,
+        "endedMs": 1796256612143,
+        "file": "2026-12-03/1796256529581-f56d764a-a788-4491-aed5-e87128814da0-r35.json",
+        "frames": 2000,
+        "integrity": "qualified",
+        "markets": [
+          "BTC"
+        ],
+        "note": null,
+        "reason": null,
+        "recordedPathName": "matches-canonical",
+        "segment": "f56d764a-a788-4491-aed5-e87128814da0",
+        "semantic": "stitched",
+        "startedMs": 1796256529581,
+        "state": "limited"
+      },
+      {
+        "captureId": "f56d764a-a788-4491-aed5-e87128814da0-r36",
+        "detail": null,
+        "endedMs": 1796256700510,
+        "file": "2026-12-03/1796256612143-f56d764a-a788-4491-aed5-e87128814da0-r36.json",
+        "frames": 2000,
+        "integrity": "qualified",
+        "markets": [
+          "BTC"
+        ],
+        "note": null,
+        "reason": null,
+        "recordedPathName": "matches-canonical",
+        "segment": "f56d764a-a788-4491-aed5-e87128814da0",
+        "semantic": "stitched",
+        "startedMs": 1796256612143,
+        "state": "limited"
+      },
+      {
+        "captureId": "f56d764a-a788-4491-aed5-e87128814da0-r37",
+        "detail": null,
+        "endedMs": 1796256787297,
+        "file": "2026-12-03/1796256700510-f56d764a-a788-4491-aed5-e87128814da0-r37.json",
+        "frames": 2000,
+        "integrity": "qualified",
+        "markets": [
+          "BTC"
+        ],
+        "note": null,
+        "reason": null,
+        "recordedPathName": "matches-canonical",
+        "segment": "f56d764a-a788-4491-aed5-e87128814da0",
+        "semantic": "stitched",
+        "startedMs": 1796256700510,
+        "state": "limited"
+      },
+      {
+        "captureId": "f56d764a-a788-4491-aed5-e87128814da0-r38",
+        "detail": null,
+        "endedMs": 1796256875324,
+        "file": "2026-12-03/1796256787297-f56d764a-a788-4491-aed5-e87128814da0-r38.json",
+        "frames": 2000,
+        "integrity": "qualified",
+        "markets": [
+          "BTC"
+        ],
+        "note": null,
+        "reason": null,
+        "recordedPathName": "matches-canonical",
+        "segment": "f56d764a-a788-4491-aed5-e87128814da0",
+        "semantic": "stitched",
+        "startedMs": 1796256787297,
+        "state": "limited"
+      },
+      {
+        "captureId": "f56d764a-a788-4491-aed5-e87128814da0-r39",
+        "detail": null,
+        "endedMs": 1796256964812,
+        "file": "2026-12-03/1796256875324-f56d764a-a788-4491-aed5-e87128814da0-r39.json",
+        "frames": 2000,
+        "integrity": "qualified",
+        "markets": [
+          "BTC"
+        ],
+        "note": null,
+        "reason": null,
+        "recordedPathName": "matches-canonical",
+        "segment": "f56d764a-a788-4491-aed5-e87128814da0",
+        "semantic": "stitched",
+        "startedMs": 1796256875324,
+        "state": "limited"
+      },
+      {
+        "captureId": "f56d764a-a788-4491-aed5-e87128814da0-r40",
+        "detail": null,
+        "endedMs": 1796257048158,
+        "file": "2026-12-03/1796256964812-f56d764a-a788-4491-aed5-e87128814da0-r40.json",
+        "frames": 2000,
+        "integrity": "qualified",
+        "markets": [
+          "BTC"
+        ],
+        "note": null,
+        "reason": null,
+        "recordedPathName": "matches-canonical",
+        "segment": "f56d764a-a788-4491-aed5-e87128814da0",
+        "semantic": "stitched",
+        "startedMs": 1796256964812,
+        "state": "limited"
+      },
+      {
+        "captureId": "f56d764a-a788-4491-aed5-e87128814da0-r41",
+        "detail": null,
+        "endedMs": 1796257123100,
+        "file": "2026-12-03/1796257048158-f56d764a-a788-4491-aed5-e87128814da0-r41.json",
+        "frames": 1716,
+        "integrity": "qualified",
+        "markets": [
+          "BTC"
+        ],
+        "note": null,
+        "reason": null,
+        "recordedPathName": "matches-canonical",
+        "segment": "f56d764a-a788-4491-aed5-e87128814da0",
+        "semantic": "stitched",
+        "startedMs": 1796257048158,
+        "state": "closed"
+      },
+      {
+        "captureId": "d6df7597-5964-4d89-a837-2ff945b3b623",
+        "detail": null,
+        "endedMs": 1796257211996,
+        "file": "2026-12-03/1796257124101-d6df7597-5964-4d89-a837-2ff945b3b623.json",
+        "frames": 2000,
+        "integrity": "qualified",
+        "markets": [
+          "BTC"
+        ],
+        "note": null,
+        "reason": null,
+        "recordedPathName": "matches-canonical",
+        "segment": "d6df7597-5964-4d89-a837-2ff945b3b623",
+        "semantic": "rooted",
+        "startedMs": 1796257124101,
+        "state": "limited"
+      },
+      {
+        "captureId": "d6df7597-5964-4d89-a837-2ff945b3b623-r1",
+        "detail": null,
+        "endedMs": 1796257292254,
+        "file": "2026-12-03/1796257211996-d6df7597-5964-4d89-a837-2ff945b3b623-r1.json",
+        "frames": 2000,
+        "integrity": "qualified",
+        "markets": [
+          "BTC"
+        ],
+        "note": null,
+        "reason": null,
+        "recordedPathName": "matches-canonical",
+        "segment": "d6df7597-5964-4d89-a837-2ff945b3b623",
+        "semantic": "stitched",
+        "startedMs": 1796257211996,
+        "state": "limited"
+      },
+      {
+        "captureId": "d6df7597-5964-4d89-a837-2ff945b3b623-r2",
+        "detail": null,
+        "endedMs": 1796257376811,
+        "file": "2026-12-03/1796257292254-d6df7597-5964-4d89-a837-2ff945b3b623-r2.json",
+        "frames": 2000,
+        "integrity": "qualified",
+        "markets": [
+          "BTC"
+        ],
+        "note": null,
+        "reason": null,
+        "recordedPathName": "matches-canonical",
+        "segment": "d6df7597-5964-4d89-a837-2ff945b3b623",
+        "semantic": "stitched",
+        "startedMs": 1796257292254,
+        "state": "limited"
+      },
+      {
+        "captureId": "d6df7597-5964-4d89-a837-2ff945b3b623-r3",
+        "detail": null,
+        "endedMs": 1796257428385,
+        "file": "2026-12-03/1796257376811-d6df7597-5964-4d89-a837-2ff945b3b623-r3.json",
+        "frames": 1175,
+        "integrity": "qualified",
+        "markets": [
+          "BTC"
+        ],
+        "note": null,
+        "reason": null,
+        "recordedPathName": "matches-canonical",
+        "segment": "d6df7597-5964-4d89-a837-2ff945b3b623",
+        "semantic": "stitched",
+        "startedMs": 1796257376811,
+        "state": "closed"
+      },
+      {
+        "captureId": "f2a8f2fd-baf7-404f-89d2-642a2044a70a",
+        "detail": null,
+        "endedMs": 1796257511448,
+        "file": "2026-12-03/1796257429387-f2a8f2fd-baf7-404f-89d2-642a2044a70a.json",
+        "frames": 2000,
+        "integrity": "qualified",
+        "markets": [
+          "BTC"
+        ],
+        "note": null,
+        "reason": null,
+        "recordedPathName": "matches-canonical",
+        "segment": "f2a8f2fd-baf7-404f-89d2-642a2044a70a",
+        "semantic": "rooted",
+        "startedMs": 1796257429387,
+        "state": "limited"
+      },
+      {
+        "captureId": "f2a8f2fd-baf7-404f-89d2-642a2044a70a-r1",
+        "detail": null,
+        "endedMs": 1796257597023,
+        "file": "2026-12-03/1796257511448-f2a8f2fd-baf7-404f-89d2-642a2044a70a-r1.json",
+        "frames": 2000,
+        "integrity": "qualified",
+        "markets": [
+          "BTC"
+        ],
+        "note": null,
+        "reason": null,
+        "recordedPathName": "matches-canonical",
+        "segment": "f2a8f2fd-baf7-404f-89d2-642a2044a70a",
+        "semantic": "stitched",
+        "startedMs": 1796257511448,
+        "state": "limited"
+      },
+      {
+        "captureId": "f2a8f2fd-baf7-404f-89d2-642a2044a70a-r2",
+        "detail": null,
+        "endedMs": 1796257678395,
+        "file": "2026-12-03/1796257597023-f2a8f2fd-baf7-404f-89d2-642a2044a70a-r2.json",
+        "frames": 2000,
+        "integrity": "qualified",
+        "markets": [
+          "BTC"
+        ],
+        "note": null,
+        "reason": null,
+        "recordedPathName": "matches-canonical",
+        "segment": "f2a8f2fd-baf7-404f-89d2-642a2044a70a",
+        "semantic": "stitched",
+        "startedMs": 1796257597023,
+        "state": "limited"
+      },
+      {
+        "captureId": "f2a8f2fd-baf7-404f-89d2-642a2044a70a-r3",
+        "detail": null,
+        "endedMs": 1796257762964,
+        "file": "2026-12-03/1796257678395-f2a8f2fd-baf7-404f-89d2-642a2044a70a-r3.json",
+        "frames": 2000,
+        "integrity": "qualified",
+        "markets": [
+          "BTC"
+        ],
+        "note": null,
+        "reason": null,
+        "recordedPathName": "matches-canonical",
+        "segment": "f2a8f2fd-baf7-404f-89d2-642a2044a70a",
+        "semantic": "stitched",
+        "startedMs": 1796257678395,
+        "state": "limited"
+      },
+      {
+        "captureId": "f2a8f2fd-baf7-404f-89d2-642a2044a70a-r4",
+        "detail": null,
+        "endedMs": 1796257844870,
+        "file": "2026-12-03/1796257762964-f2a8f2fd-baf7-404f-89d2-642a2044a70a-r4.json",
+        "frames": 2000,
+        "integrity": "qualified",
+        "markets": [
+          "BTC"
+        ],
+        "note": null,
+        "reason": null,
+        "recordedPathName": "matches-canonical",
+        "segment": "f2a8f2fd-baf7-404f-89d2-642a2044a70a",
+        "semantic": "stitched",
+        "startedMs": 1796257762964,
+        "state": "limited"
+      },
+      {
+        "captureId": "f2a8f2fd-baf7-404f-89d2-642a2044a70a-r5",
+        "detail": null,
+        "endedMs": 1796257930663,
+        "file": "2026-12-03/1796257844870-f2a8f2fd-baf7-404f-89d2-642a2044a70a-r5.json",
+        "frames": 2000,
+        "integrity": "qualified",
+        "markets": [
+          "BTC"
+        ],
+        "note": null,
+        "reason": null,
+        "recordedPathName": "matches-canonical",
+        "segment": "f2a8f2fd-baf7-404f-89d2-642a2044a70a",
+        "semantic": "stitched",
+        "startedMs": 1796257844870,
+        "state": "limited"
+      },
+      {
+        "captureId": "f2a8f2fd-baf7-404f-89d2-642a2044a70a-r6",
+        "detail": null,
+        "endedMs": 1796258017352,
+        "file": "2026-12-03/1796257930663-f2a8f2fd-baf7-404f-89d2-642a2044a70a-r6.json",
+        "frames": 2000,
+        "integrity": "qualified",
+        "markets": [
+          "BTC"
+        ],
+        "note": null,
+        "reason": null,
+        "recordedPathName": "matches-canonical",
+        "segment": "f2a8f2fd-baf7-404f-89d2-642a2044a70a",
+        "semantic": "stitched",
+        "startedMs": 1796257930663,
+        "state": "limited"
+      },
+      {
+        "captureId": "f2a8f2fd-baf7-404f-89d2-642a2044a70a-r7",
+        "detail": null,
+        "endedMs": 1796258101338,
+        "file": "2026-12-03/1796258017352-f2a8f2fd-baf7-404f-89d2-642a2044a70a-r7.json",
+        "frames": 2000,
+        "integrity": "qualified",
+        "markets": [
+          "BTC"
+        ],
+        "note": null,
+        "reason": null,
+        "recordedPathName": "matches-canonical",
+        "segment": "f2a8f2fd-baf7-404f-89d2-642a2044a70a",
+        "semantic": "stitched",
+        "startedMs": 1796258017352,
+        "state": "limited"
+      },
+      {
+        "captureId": "f2a8f2fd-baf7-404f-89d2-642a2044a70a-r8",
+        "detail": null,
+        "endedMs": 1796258186325,
+        "file": "2026-12-03/1796258101338-f2a8f2fd-baf7-404f-89d2-642a2044a70a-r8.json",
+        "frames": 1982,
+        "integrity": "qualified",
+        "markets": [
+          "BTC"
+        ],
+        "note": null,
+        "reason": null,
+        "recordedPathName": "matches-canonical",
+        "segment": "f2a8f2fd-baf7-404f-89d2-642a2044a70a",
+        "semantic": "stitched",
+        "startedMs": 1796258101338,
+        "state": "closed"
+      },
+      {
+        "captureId": "87c929f1-a88f-4398-b9eb-002c5b750933",
+        "detail": null,
+        "endedMs": 1796258274300,
+        "file": "2026-12-03/1796258187326-87c929f1-a88f-4398-b9eb-002c5b750933.json",
+        "frames": 2000,
+        "integrity": "qualified",
+        "markets": [
+          "BTC"
+        ],
+        "note": null,
+        "reason": null,
+        "recordedPathName": "matches-canonical",
+        "segment": "87c929f1-a88f-4398-b9eb-002c5b750933",
+        "semantic": "rooted",
+        "startedMs": 1796258187326,
+        "state": "limited"
+      },
+      {
+        "captureId": "87c929f1-a88f-4398-b9eb-002c5b750933-r1",
+        "detail": null,
+        "endedMs": 1796258359978,
+        "file": "2026-12-03/1796258274300-87c929f1-a88f-4398-b9eb-002c5b750933-r1.json",
+        "frames": 2000,
+        "integrity": "qualified",
+        "markets": [
+          "BTC"
+        ],
+        "note": null,
+        "reason": null,
+        "recordedPathName": "matches-canonical",
+        "segment": "87c929f1-a88f-4398-b9eb-002c5b750933",
+        "semantic": "stitched",
+        "startedMs": 1796258274300,
+        "state": "limited"
+      },
+      {
+        "captureId": "87c929f1-a88f-4398-b9eb-002c5b750933-r2",
+        "detail": null,
+        "endedMs": 1796258444097,
+        "file": "2026-12-03/1796258359978-87c929f1-a88f-4398-b9eb-002c5b750933-r2.json",
+        "frames": 2000,
+        "integrity": "qualified",
+        "markets": [
+          "BTC"
+        ],
+        "note": null,
+        "reason": null,
+        "recordedPathName": "matches-canonical",
+        "segment": "87c929f1-a88f-4398-b9eb-002c5b750933",
+        "semantic": "stitched",
+        "startedMs": 1796258359978,
+        "state": "limited"
+      },
+      {
+        "captureId": "87c929f1-a88f-4398-b9eb-002c5b750933-r3",
+        "detail": null,
+        "endedMs": 1796258535174,
+        "file": "2026-12-03/1796258444097-87c929f1-a88f-4398-b9eb-002c5b750933-r3.json",
+        "frames": 2000,
+        "integrity": "qualified",
+        "markets": [
+          "BTC"
+        ],
+        "note": null,
+        "reason": null,
+        "recordedPathName": "matches-canonical",
+        "segment": "87c929f1-a88f-4398-b9eb-002c5b750933",
+        "semantic": "stitched",
+        "startedMs": 1796258444097,
+        "state": "limited"
+      },
+      {
+        "captureId": "87c929f1-a88f-4398-b9eb-002c5b750933-r4",
+        "detail": null,
+        "endedMs": 1796258623382,
+        "file": "2026-12-03/1796258535174-87c929f1-a88f-4398-b9eb-002c5b750933-r4.json",
+        "frames": 2000,
+        "integrity": "qualified",
+        "markets": [
+          "BTC"
+        ],
+        "note": null,
+        "reason": null,
+        "recordedPathName": "matches-canonical",
+        "segment": "87c929f1-a88f-4398-b9eb-002c5b750933",
+        "semantic": "stitched",
+        "startedMs": 1796258535174,
+        "state": "limited"
+      },
+      {
+        "captureId": "87c929f1-a88f-4398-b9eb-002c5b750933-r5",
+        "detail": null,
+        "endedMs": 1796258709746,
+        "file": "2026-12-03/1796258623382-87c929f1-a88f-4398-b9eb-002c5b750933-r5.json",
+        "frames": 2000,
+        "integrity": "qualified",
+        "markets": [
+          "BTC"
+        ],
+        "note": null,
+        "reason": null,
+        "recordedPathName": "matches-canonical",
+        "segment": "87c929f1-a88f-4398-b9eb-002c5b750933",
+        "semantic": "stitched",
+        "startedMs": 1796258623382,
+        "state": "limited"
+      },
+      {
+        "captureId": "87c929f1-a88f-4398-b9eb-002c5b750933-r6",
+        "detail": null,
+        "endedMs": 1796258796687,
+        "file": "2026-12-03/1796258709746-87c929f1-a88f-4398-b9eb-002c5b750933-r6.json",
+        "frames": 2000,
+        "integrity": "qualified",
+        "markets": [
+          "BTC"
+        ],
+        "note": null,
+        "reason": null,
+        "recordedPathName": "matches-canonical",
+        "segment": "87c929f1-a88f-4398-b9eb-002c5b750933",
+        "semantic": "stitched",
+        "startedMs": 1796258709746,
+        "state": "limited"
+      },
+      {
+        "captureId": "87c929f1-a88f-4398-b9eb-002c5b750933-r7",
+        "detail": null,
+        "endedMs": 1796258880184,
+        "file": "2026-12-03/1796258796687-87c929f1-a88f-4398-b9eb-002c5b750933-r7.json",
+        "frames": 2000,
+        "integrity": "qualified",
+        "markets": [
+          "BTC"
+        ],
+        "note": null,
+        "reason": null,
+        "recordedPathName": "matches-canonical",
+        "segment": "87c929f1-a88f-4398-b9eb-002c5b750933",
+        "semantic": "stitched",
+        "startedMs": 1796258796687,
+        "state": "limited"
+      },
+      {
+        "captureId": "87c929f1-a88f-4398-b9eb-002c5b750933-r8",
+        "detail": null,
+        "endedMs": 1796258967376,
+        "file": "2026-12-03/1796258880184-87c929f1-a88f-4398-b9eb-002c5b750933-r8.json",
+        "frames": 2000,
+        "integrity": "qualified",
+        "markets": [
+          "BTC"
+        ],
+        "note": null,
+        "reason": null,
+        "recordedPathName": "matches-canonical",
+        "segment": "87c929f1-a88f-4398-b9eb-002c5b750933",
+        "semantic": "stitched",
+        "startedMs": 1796258880184,
+        "state": "limited"
+      },
+      {
+        "captureId": "87c929f1-a88f-4398-b9eb-002c5b750933-r9",
+        "detail": null,
+        "endedMs": 1796259053300,
+        "file": "2026-12-03/1796258967376-87c929f1-a88f-4398-b9eb-002c5b750933-r9.json",
+        "frames": 2000,
+        "integrity": "qualified",
+        "markets": [
+          "BTC"
+        ],
+        "note": null,
+        "reason": null,
+        "recordedPathName": "matches-canonical",
+        "segment": "87c929f1-a88f-4398-b9eb-002c5b750933",
+        "semantic": "stitched",
+        "startedMs": 1796258967376,
+        "state": "limited"
+      },
+      {
+        "captureId": "87c929f1-a88f-4398-b9eb-002c5b750933-r10",
+        "detail": null,
+        "endedMs": 1796259139267,
+        "file": "2026-12-03/1796259053300-87c929f1-a88f-4398-b9eb-002c5b750933-r10.json",
+        "frames": 2000,
+        "integrity": "qualified",
+        "markets": [
+          "BTC"
+        ],
+        "note": null,
+        "reason": null,
+        "recordedPathName": "matches-canonical",
+        "segment": "87c929f1-a88f-4398-b9eb-002c5b750933",
+        "semantic": "stitched",
+        "startedMs": 1796259053300,
+        "state": "limited"
+      },
+      {
+        "captureId": "87c929f1-a88f-4398-b9eb-002c5b750933-r11",
+        "detail": null,
+        "endedMs": 1796259172211,
+        "file": "2026-12-03/1796259139267-87c929f1-a88f-4398-b9eb-002c5b750933-r11.json",
+        "frames": 753,
+        "integrity": "qualified",
+        "markets": [
+          "BTC"
+        ],
+        "note": null,
+        "reason": null,
+        "recordedPathName": "matches-canonical",
+        "segment": "87c929f1-a88f-4398-b9eb-002c5b750933",
+        "semantic": "stitched",
+        "startedMs": 1796259139267,
+        "state": "closed"
+      },
+      {
+        "captureId": "fe4c6167-db06-4d09-989a-aa00bba46292",
+        "detail": null,
+        "endedMs": 1796259182218,
+        "file": "2026-12-03/1796259173211-fe4c6167-db06-4d09-989a-aa00bba46292.json",
+        "frames": 166,
+        "integrity": "qualified",
+        "markets": [
+          "BTC"
+        ],
+        "note": null,
+        "reason": null,
+        "recordedPathName": "matches-canonical",
+        "segment": "fe4c6167-db06-4d09-989a-aa00bba46292",
+        "semantic": "rooted",
+        "startedMs": 1796259173211,
+        "state": "closed"
+      },
+      {
+        "captureId": "8fc741a0-b8c6-488e-b229-a0c67bac5748",
+        "detail": null,
+        "endedMs": 1796259252245,
+        "file": "2026-12-03/1796259183219-8fc741a0-b8c6-488e-b229-a0c67bac5748.json",
+        "frames": 1565,
+        "integrity": "qualified",
+        "markets": [
+          "BTC"
+        ],
+        "note": null,
+        "reason": null,
+        "recordedPathName": "matches-canonical",
+        "segment": "8fc741a0-b8c6-488e-b229-a0c67bac5748",
+        "semantic": "rooted",
+        "startedMs": 1796259183219,
+        "state": "closed"
+      },
+      {
+        "captureId": "41006ff6-d556-424a-8528-dd840f122ee6",
+        "detail": null,
+        "endedMs": 1796259313271,
+        "file": "2026-12-03/1796259253245-41006ff6-d556-424a-8528-dd840f122ee6.json",
+        "frames": 1368,
+        "integrity": "qualified",
+        "markets": [
+          "BTC"
+        ],
+        "note": null,
+        "reason": null,
+        "recordedPathName": "matches-canonical",
+        "segment": "41006ff6-d556-424a-8528-dd840f122ee6",
+        "semantic": "rooted",
+        "startedMs": 1796259253245,
+        "state": "closed"
+      },
+      {
+        "captureId": "18e45547-28d5-43d7-9895-baeddb9939fe",
+        "detail": null,
+        "endedMs": 1796259356287,
+        "file": "2026-12-03/1796259314271-18e45547-28d5-43d7-9895-baeddb9939fe.json",
+        "frames": 938,
+        "integrity": "qualified",
+        "markets": [
+          "BTC"
+        ],
+        "note": null,
+        "reason": null,
+        "recordedPathName": "matches-canonical",
+        "segment": "18e45547-28d5-43d7-9895-baeddb9939fe",
+        "semantic": "rooted",
+        "startedMs": 1796259314271,
+        "state": "closed"
+      },
+      {
+        "captureId": "b5fd200e-cbca-4476-8592-cde812a3fef3",
+        "detail": null,
+        "endedMs": 1796259408309,
+        "file": "2026-12-03/1796259357286-b5fd200e-cbca-4476-8592-cde812a3fef3.json",
+        "frames": 1234,
+        "integrity": "qualified",
+        "markets": [
+          "BTC"
+        ],
+        "note": null,
+        "reason": null,
+        "recordedPathName": "matches-canonical",
+        "segment": "b5fd200e-cbca-4476-8592-cde812a3fef3",
+        "semantic": "rooted",
+        "startedMs": 1796259357286,
+        "state": "closed"
+      },
+      {
+        "captureId": "e9b4371d-f46f-4d2e-841a-44b61585a389",
+        "detail": null,
+        "endedMs": 1796259492693,
+        "file": "2026-12-03/1796259409308-e9b4371d-f46f-4d2e-841a-44b61585a389.json",
+        "frames": 2000,
+        "integrity": "qualified",
+        "markets": [
+          "BTC"
+        ],
+        "note": null,
+        "reason": null,
+        "recordedPathName": "matches-canonical",
+        "segment": "e9b4371d-f46f-4d2e-841a-44b61585a389",
+        "semantic": "rooted",
+        "startedMs": 1796259409308,
+        "state": "limited"
+      },
+      {
+        "captureId": "e9b4371d-f46f-4d2e-841a-44b61585a389-r1",
+        "detail": null,
+        "endedMs": 1796259573565,
+        "file": "2026-12-03/1796259492693-e9b4371d-f46f-4d2e-841a-44b61585a389-r1.json",
+        "frames": 2000,
+        "integrity": "qualified",
+        "markets": [
+          "BTC"
+        ],
+        "note": null,
+        "reason": null,
+        "recordedPathName": "matches-canonical",
+        "segment": "e9b4371d-f46f-4d2e-841a-44b61585a389",
+        "semantic": "stitched",
+        "startedMs": 1796259492693,
+        "state": "limited"
+      },
+      {
+        "captureId": "e9b4371d-f46f-4d2e-841a-44b61585a389-r2",
+        "detail": null,
+        "endedMs": 1796259604441,
+        "file": "2026-12-03/1796259573565-e9b4371d-f46f-4d2e-841a-44b61585a389-r2.json",
+        "frames": 756,
+        "integrity": "qualified",
+        "markets": [
+          "BTC"
+        ],
+        "note": null,
+        "reason": null,
+        "recordedPathName": "matches-canonical",
+        "segment": "e9b4371d-f46f-4d2e-841a-44b61585a389",
+        "semantic": "stitched",
+        "startedMs": 1796259573565,
+        "state": "closed"
+      }
+    ],
+    "truncated": false
+  },
+  "coverage": [
+    {
+      "authentication": "none: public read-only stream; no account, order, fill or settlement evidence",
+      "bars": {
+        "1h": {
+          "bookAndStats": {
+            "includingLegacy": 0,
+            "qualified": 0
+          },
+          "bookOnly": {
+            "includingLegacy": 0,
+            "qualified": 0
+          },
+          "longestWithinOneRunBookAndStats": {
+            "includingLegacy": 0,
+            "qualified": 0
+          }
+        },
+        "1m": {
+          "bookAndStats": {
+            "includingLegacy": 88,
+            "qualified": 88
+          },
+          "bookOnly": {
+            "includingLegacy": 89,
+            "qualified": 89
+          },
+          "longestWithinOneRunBookAndStats": {
+            "includingLegacy": 55,
+            "qualified": 55
+          }
+        },
+        "5m": {
+          "bookAndStats": {
+            "includingLegacy": 14,
+            "qualified": 14
+          },
+          "bookOnly": {
+            "includingLegacy": 14,
+            "qualified": 14
+          },
+          "longestWithinOneRunBookAndStats": {
+            "includingLegacy": 10,
+            "qualified": 10
+          }
+        }
+      },
+      "bookAndStatsMs": {
+        "includingLegacy": 5814479,
+        "qualified": 5814479
+      },
+      "bookHealthyMs": {
+        "includingLegacy": 5880635,
+        "qualified": 5880635
+      },
+      "captureObservedFrameSpanMs": {
+        "count": 77,
+        "max": 91026,
+        "median": 81669
+      },
+      "coverageWindow": {
+        "coveredByOneQualifiedRun": false,
+        "fromMs": 1796256000000,
+        "toMs": 1796259600000
+      },
+      "days": [
+        {
+          "bars1mBookAndStats": 37,
+          "bars1mBookAndStatsQualified": 37,
+          "bookAndStatsMs": 2283050,
+          "bookAndStatsQualifiedMs": 2283050,
+          "day": "2026-12-02"
+        },
+        {
+          "bars1mBookAndStats": 51,
+          "bars1mBookAndStatsQualified": 51,
+          "bookAndStatsMs": 3531429,
+          "bookAndStatsQualifiedMs": 3531429,
+          "day": "2026-12-03"
+        }
+      ],
+      "frames": {
+        "bookUpdates": 115237,
+        "clockBreaks": 0,
+        "snapshots": 12,
+        "statsFrames": 5389,
+        "tradeFrames": 22147,
+        "tradeRecords": 40152
+      },
+      "funding": {
+        "accountSettlement": "not-observable-from-public-captures",
+        "overlapChecked": false,
+        "publicStatsObservations": {
+          "distinctFundingTimestamps": 2,
+          "distinctRates": 2,
+          "firstFundingTimestampMs": 1796252400000,
+          "lastFundingTimestampMs": 1796256000000
+        },
+        "status": "not-supplied",
+        "venueCorroborated": false
+      },
+      "gaps": {
+        "basis": "union of observed runs across segments; touching runs from independent segments show no gap here but are never joined for bar counts",
+        "bookAndStats": {
+          "bins": {
+            "gt24h": 0,
+            "le1h": 0,
+            "le24h": 0,
+            "le5m": 0,
+            "le5s": 0,
+            "le60s": 11
+          },
+          "count": 11,
+          "maxMs": 13911,
+          "totalMs": 81763
+        },
+        "bookHealthy": {
+          "bins": {
+            "gt24h": 0,
+            "le1h": 0,
+            "le24h": 0,
+            "le5m": 0,
+            "le5s": 11,
+            "le60s": 0
+          },
+          "count": 11,
+          "maxMs": 2031,
+          "totalMs": 20768
+        }
+      },
+      "identity": "BTC:1:p1:s5",
+      "overlap": {
+        "basis": "observed frame receipt times",
+        "duplicateBookCoverageMs": 0,
+        "overlappingObservedSegmentPairs": 0
+      },
+      "receiptSpanMs": 5882318,
+      "segments": {
+        "count": 12,
+        "list": [
+          {
+            "bookAndStatsMs": 26092,
+            "bookHealthyMs": 31168,
+            "id": "976ce73e-c068-4eb5-95f8-b83dc05fbc56",
+            "integrity": "qualified",
+            "lastState": "closed",
+            "manifestEndedMs": 1796253734211,
+            "manifestStartedMs": 1796253702188,
+            "members": 1,
+            "observedEndMs": 1796253734195,
+            "observedStartMs": 1796253703027,
+            "rolls": 0
+          },
+          {
+            "bookAndStatsMs": 0,
+            "bookHealthyMs": 5128,
+            "id": "2d25b620-5bac-4ec8-88ca-e9e4840127fd",
+            "integrity": "qualified",
+            "lastState": "closed",
+            "manifestEndedMs": 1796253741215,
+            "manifestStartedMs": 1796253735211,
+            "members": 1,
+            "observedEndMs": 1796253741182,
+            "observedStartMs": 1796253736043,
+            "rolls": 0
+          },
+          {
+            "bookAndStatsMs": 3374736,
+            "bookHealthyMs": 3380013,
+            "id": "f56d764a-a788-4491-aed5-e87128814da0",
+            "integrity": "qualified",
+            "lastState": "closed",
+            "manifestEndedMs": 1796257123100,
+            "manifestStartedMs": 1796253742215,
+            "members": 42,
+            "observedEndMs": 1796257123050,
+            "observedStartMs": 1796253743037,
+            "rolls": 41
+          },
+          {
+            "bookAndStatsMs": 298071,
+            "bookHealthyMs": 303417,
+            "id": "d6df7597-5964-4d89-a837-2ff945b3b623",
+            "integrity": "qualified",
+            "lastState": "closed",
+            "manifestEndedMs": 1796257428385,
+            "manifestStartedMs": 1796257124101,
+            "members": 4,
+            "observedEndMs": 1796257428336,
+            "observedStartMs": 1796257124763,
+            "rolls": 3
+          },
+          {
+            "bookAndStatsMs": 750381,
+            "bookHealthyMs": 755912,
+            "id": "f2a8f2fd-baf7-404f-89d2-642a2044a70a",
+            "integrity": "qualified",
+            "lastState": "closed",
+            "manifestEndedMs": 1796258186325,
+            "manifestStartedMs": 1796257429387,
+            "members": 9,
+            "observedEndMs": 1796258186279,
+            "observedStartMs": 1796257430056,
+            "rolls": 8
+          },
+          {
+            "bookAndStatsMs": 979121,
+            "bookHealthyMs": 984006,
+            "id": "87c929f1-a88f-4398-b9eb-002c5b750933",
+            "integrity": "qualified",
+            "lastState": "closed",
+            "manifestEndedMs": 1796259172211,
+            "manifestStartedMs": 1796258187326,
+            "members": 12,
+            "observedEndMs": 1796259172163,
+            "observedStartMs": 1796258188000,
+            "rolls": 11
+          },
+          {
+            "bookAndStatsMs": 3217,
+            "bookHealthyMs": 8143,
+            "id": "fe4c6167-db06-4d09-989a-aa00bba46292",
+            "integrity": "qualified",
+            "lastState": "closed",
+            "manifestEndedMs": 1796259182218,
+            "manifestStartedMs": 1796259173211,
+            "members": 1,
+            "observedEndMs": 1796259182203,
+            "observedStartMs": 1796259173897,
+            "rolls": 0
+          },
+          {
+            "bookAndStatsMs": 63243,
+            "bookHealthyMs": 68176,
+            "id": "8fc741a0-b8c6-488e-b229-a0c67bac5748",
+            "integrity": "qualified",
+            "lastState": "closed",
+            "manifestEndedMs": 1796259252245,
+            "manifestStartedMs": 1796259183219,
+            "members": 1,
+            "observedEndMs": 1796259252217,
+            "observedStartMs": 1796259183879,
+            "rolls": 0
+          },
+          {
+            "bookAndStatsMs": 54208,
+            "bookHealthyMs": 59166,
+            "id": "41006ff6-d556-424a-8528-dd840f122ee6",
+            "integrity": "qualified",
+            "lastState": "closed",
+            "manifestEndedMs": 1796259313271,
+            "manifestStartedMs": 1796259253245,
+            "members": 1,
+            "observedEndMs": 1796259313255,
+            "observedStartMs": 1796259253930,
+            "rolls": 0
+          },
+          {
+            "bookAndStatsMs": 36134,
+            "bookHealthyMs": 41083,
+            "id": "18e45547-28d5-43d7-9895-baeddb9939fe",
+            "integrity": "qualified",
+            "lastState": "closed",
+            "manifestEndedMs": 1796259356287,
+            "manifestStartedMs": 1796259314271,
+            "members": 1,
+            "observedEndMs": 1796259356249,
+            "observedStartMs": 1796259314965,
+            "rolls": 0
+          },
+          {
+            "bookAndStatsMs": 40175,
+            "bookHealthyMs": 50173,
+            "id": "b5fd200e-cbca-4476-8592-cde812a3fef3",
+            "integrity": "qualified",
+            "lastState": "closed",
+            "manifestEndedMs": 1796259408309,
+            "manifestStartedMs": 1796259357286,
+            "members": 1,
+            "observedEndMs": 1796259408286,
+            "observedStartMs": 1796259357944,
+            "rolls": 0
+          },
+          {
+            "bookAndStatsMs": 189101,
+            "bookHealthyMs": 194250,
+            "id": "e9b4371d-f46f-4d2e-841a-44b61585a389",
+            "integrity": "qualified",
+            "lastState": "closed",
+            "manifestEndedMs": 1796259604441,
+            "manifestStartedMs": 1796259409308,
+            "members": 3,
+            "observedEndMs": 1796259604430,
+            "observedStartMs": 1796259409986,
+            "rolls": 2
+          }
+        ],
+        "truncated": false
+      },
+      "statsFreshMs": {
+        "includingLegacy": 5816151,
+        "qualified": 5816151
+      },
+      "trades": {
+        "blockTimeFirstMs": 1796247291627,
+        "blockTimeLastMs": 1796259604265,
+        "continuity": "unproven",
+        "uniqueCountCapped": false,
+        "uniqueTradeIds": 39246,
+        "venueNativeTradeCandles": "not-derivable: public trade continuity is unproven"
+      }
+    }
+  ],
+  "files": {
+    "dayFolders": [
+      "2026-12-02",
+      "2026-12-03"
+    ],
+    "missing": 0,
+    "recordedPathNameDiffers": 0,
+    "skippedEntries": 0,
+    "tmpFiles": 0,
+    "unindexed": {
+      "count": 0,
+      "sample": []
+    }
+  },
+  "index": {
+    "conflictingCaptureIds": {
+      "count": 0,
+      "sample": []
+    },
+    "duplicateRows": 0,
+    "invalidRecords": {
+      "count": 0,
+      "sample": []
+    },
+    "rows": 77,
+    "uniqueCaptureIds": 77,
+    "unparseableLines": {
+      "count": 0,
+      "sample": []
+    }
+  },
+  "inputs": {
+    "clockToleranceMs": 1000,
+    "indexBytes": 50561,
+    "indexSha256": "896889425094fd7e2a350ad5583ae854f9ae2e51e70e1982d7e3f042e28e2c5b",
+    "maxCaptureFileBytes": 16777216,
+    "maxSidecarBytes": 65536,
+    "researchMaxGapMs": 5000,
+    "resolutionsMs": {
+      "1h": 3600000,
+      "1m": 60000,
+      "5m": 300000
+    }
+  },
+  "integrity": {
+    "independentCopyVerified": false,
+    "legacyInternalHashOnly": 0,
+    "qualified": 77,
+    "refused": 0,
+    "refusedByReason": {},
+    "rootedCaptures": 12,
+    "stitchedSuccessors": 65,
+    "unrootedSuccessors": 0
+  },
+  "limits": [
+    "Local integrity only: hashes and manifests do not prove independent or off-machine copies.",
+    "Coverage is observed public-feed coverage with intervals ending at the last observed frame; it is not a 24-hour feed acceptance result.",
+    "Trade continuity is unproven; quote-derived bars are not venue trade candles and carry no traded volume.",
+    "Funding is not supplied or settled here; public stats observations are not account settlement or venue corroboration.",
+    "Strategy rows are a metadata classification; no strategy was evaluated and no trading result was computed."
+  ],
+  "markets": {
+    "identityConflict": false,
+    "observedIdentities": [
+      "BTC:1:p1:s5"
+    ],
+    "selected": [
+      "BTC:1:p1:s5"
+    ],
+    "selectedObserved": true
+  },
+  "reportSha256": "6828f4a68af6c5794f483ed422e4bef5c994978e7e71a97b4a271683095e31ff",
+  "scope": {
+    "market": "BTC",
+    "purpose": "data-integrity-coverage-and-strategy-metadata-only",
+    "strategyEvaluation": false,
+    "tradingResults": false
+  },
+  "span": {
+    "basis": "observed = accepted frame receipt times; manifest = capture lifecycle bounds, which can extend long after the last frame",
+    "manifestFirstStartedMs": 1796253702188,
+    "manifestLastEndedMs": 1796259604441,
+    "observedFirstFrameMs": 1796253703027,
+    "observedLastFrameMs": 1796259604430
+  },
+  "strategies": null,
+  "version": "archive-audit/v1"
+}

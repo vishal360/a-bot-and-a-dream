@@ -526,7 +526,7 @@ export class ResearchTrials {
    *  or the registration was already used (including by a concurrent caller). A consumed holdout
    *  stays consumed whatever the trial's later terminal status is; the use references the trial. */
   admitHoldoutTrial(registrationId: string, input: { id?: string; entry: string; candidates: TrialCandidateInput[]; config: Record<string, unknown>;
-    engine: TrialAdmission['engine']; provenance: HoldoutProvenance }): { trial: TrialGroup; use: HoldoutUse } {
+    engine: TrialAdmission['engine']; provenance: HoldoutProvenance; inputManifestSha256?: string; inputLineageSha256?: string }): { trial: TrialGroup; use: HoldoutUse } {
     this.requireV2();
     const registration = this.holdout(registrationId).registration;
     const window = parseUtcWindow(registration.protocol.window)!;
@@ -534,8 +534,16 @@ export class ResearchTrials {
     const facts = checkHoldoutProvenance(registration.protocol, input.provenance);
     if (facts.errors.length) throw new Error(`Holdout provenance refused: ${facts.errors.slice(0, 5).join('; ')}`);
     const funding = input.provenance.funding;
+    if (funding.observedAt > Math.floor(Date.now() / 1000)) throw new Error('Funding observation is in the future; admission refused');
     const inputs: TrialInputRef[] = [...facts.captures.map(c => ({ role: 'capture', ref: `capture:${c.captureId}`, sha256: c.sha256, count: c.frames })),
       { role: 'funding-history', ref: `funding:${funding.from}-${funding.to}`, sha256: funding.sourceDigest, count: funding.rows }];
+    // Identity binding only. The trusted caller must verify and independently pin the manifest.
+    if (input.inputManifestSha256 !== undefined) inputs.push({ role: 'input-manifest', ref: `holdout:${registration.id}/input-manifest`,
+      sha256: hex(input.inputManifestSha256, 'holdout input manifest') });
+    if (input.inputLineageSha256 !== undefined) {
+      if (input.inputManifestSha256 === undefined) throw new Error('Holdout input lineage requires an input manifest');
+      inputs.push({ role: 'input-lineage', ref: `holdout:${registration.id}/input-lineage`, sha256: hex(input.inputLineageSha256, 'holdout input lineage') });
+    }
     const prepared = this.prepare({ id: input.id, lane: HOLDOUT_LANE, kind: 'execution', entry: input.entry, candidates: input.candidates, inputs,
       membership: { mode: 'enumerated' }, config: input.config, engine: input.engine, refs: { holdoutRegistration: registration.id },
       inputDigest: researchHash({ registration: registration.id, protocolSha256: registration.protocolSha256, config: input.config, candidates: input.candidates, inputs }) });
@@ -544,6 +552,7 @@ export class ResearchTrials {
     const provenance = { coverageFraction: facts.coverageFraction, captures: facts.captures.length, fundingSourceDigest: funding.sourceDigest, provenanceSha256: researchHash(input.provenance) };
     return this.write(() => {
       if (Date.now() < window.endMs) throw new Error('Holdout window has not ended; admission refused');
+      if (funding.observedAt > Math.floor(Date.now() / 1000)) throw new Error('Funding observation is in the future; admission refused');
       const row = this.db.query('SELECT protocol_sha256 FROM holdout_registrations WHERE id=?').get(registration.id) as { protocol_sha256: string } | null;
       if (row?.protocol_sha256 !== registration.protocolSha256) throw new Error('Holdout registration changed or vanished; admission refused');
       const used = this.db.query('SELECT trial_group_id FROM holdout_uses WHERE registration_id=?').get(registration.id) as { trial_group_id: string } | null;

@@ -1,0 +1,24 @@
+{
+  "schema": "algory-btc-archive-watch-v1",
+  "state": "verified",
+  "recorderState": "verified",
+  "checkedAt": "2026-12-04T10:00:23.775Z",
+  "heartbeatAt": "2026-12-04T10:00:21.277Z",
+  "heartbeatAgeMs": 2498,
+  "targetStartMs": 1796374800000,
+  "targetEndMs": 1796378400000,
+  "counts": {
+    "accepted": 96260,
+    "disconnects": 0,
+    "stale": 0,
+    "gaps": 0,
+    "recordingFailures": 0
+  },
+  "reason": "final recorder status and accepted frames reproduced from disk",
+  "sourceSha256": "2a4495e9e293ad3713542054a9afb61af1e6cd3a7b96f142ca8f2f6067b926ec",
+  "diskReplayVerified": true,
+  "ordersAuthorized": false,
+  "executionQualified": false,
+  "watching": false,
+  "stopReason": "recorder-finalized"
+}

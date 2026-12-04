@@ -15,9 +15,9 @@
  *  in replayCapture — the archive never vouches for edge content, only for
  *  "these are the bytes the recorder saw". Failures are audited and surfaced in
  *  status(); the engine never blocks or touches the feed's recording path. */
-import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import { assertSafePath, createManifest, digestFile, verifyBackup, verifiedIndependentCopy, writeManifest, type IndependentCopyVerifier } from './backup-verification';
+import { assertSafePath, atomicWrite, createManifest, digestFile, verifyBackup, verifiedIndependentCopy, writeFlushedFile, writeManifest, type IndependentCopyVerifier } from './backup-verification';
 import { LighterEvidence } from './lighter-evidence';
 import type { Store } from './store';
 
@@ -36,6 +36,8 @@ export class DataEngine {
   private pollMs: number;
   private timer: ReturnType<typeof setInterval> | null = null;
   private index = new Map<string, ArchiveRecord>();
+  private refusedIndexLines: string[] = [];
+  private refusedCaptureIds = new Set<string>();
   private failures: string[] = [];
   private lastArchivedAt: string | null = null;
   private busy = false;
@@ -59,17 +61,23 @@ export class DataEngine {
 
   private loadIndex() {
     this.index.clear();
+    this.refusedIndexLines = [];
+    this.refusedCaptureIds.clear();
     assertSafePath(this.indexFile(), this.root);
     if (!existsSync(this.indexFile())) return;
     for (const line of readFileSync(this.indexFile(), 'utf8').split(/\r?\n/).filter(Boolean)) {
+      let captureId: string | undefined;
       try {
         const record = JSON.parse(line) as ArchiveRecord;
         if (!record || typeof record.captureId !== 'string' || typeof record.file !== 'string' || typeof record.sha256 !== 'string') throw new Error('bad record');
+        captureId = record.captureId;
         assertSafePath(record.file, this.root);
         const verified = verifyBackup(record.file);
         if (verified.kind !== 'archive' || record.archiveBytes !== verified.bytes || record.fileSha256 !== verified.sha256) throw new Error('archive index integrity mismatch');
         this.index.set(record.captureId, record);
       } catch {
+        this.refusedIndexLines.push(line);
+        if (captureId !== undefined) this.refusedCaptureIds.add(captureId);
         this.failures.push('index line unreadable and skipped');
       }
     }
@@ -77,10 +85,8 @@ export class DataEngine {
 
   private persistIndex() {
     assertSafePath(this.indexFile(), this.root);
-    const tmp = `${this.indexFile()}.tmp`;
-    assertSafePath(tmp, this.root);
-    writeFileSync(tmp, [...this.index.values()].map(record => JSON.stringify(record)).join('\n') + '\n', { encoding: 'utf8' });
-    renameSync(tmp, this.indexFile());
+    const lines = [...this.index.values()].map(record => JSON.stringify(record));
+    atomicWrite(this.indexFile(), [...lines, ...this.refusedIndexLines].join('\n') + '\n');
   }
 
   start() {
@@ -107,7 +113,7 @@ export class DataEngine {
   private archiveNew(): string[] {
     const archived: string[] = [];
     for (const manifest of this.evidence.list()) {
-      if (manifest.state === 'capturing' || this.index.has(manifest.id)) continue;
+      if (manifest.state === 'capturing' || this.index.has(manifest.id) || this.refusedCaptureIds.has(manifest.id)) continue;
       try {
         const capture = this.evidence.export(manifest.id);
         const recompute = new Bun.CryptoHasher('sha256').update(JSON.stringify({ manifest: capture.manifest, frames: capture.frames })).digest('hex');
@@ -115,24 +121,36 @@ export class DataEngine {
         const day = new Date(capture.manifest.startedMs).toISOString().slice(0, 10);
         const file = join(this.root, day, `${capture.manifest.startedMs}-${capture.manifest.id.replace(/[^A-Za-z0-9-]/g, '-')}.json`);
         assertSafePath(file, this.root);
-        if (existsSync(file)) throw new Error('existing archive retained; refusing overwrite (reconcile index offline)');
         mkdirSync(dirname(file), { recursive: true });
         const bytes = Buffer.from(JSON.stringify(capture), 'utf8');
-        const tmp = `${file}.tmp`;
-        assertSafePath(tmp, this.root);
-        writeFileSync(tmp, bytes, { flag: 'wx' });
-        if (digestFile(tmp).sha256 !== new Bun.CryptoHasher('sha256').update(bytes).digest('hex')) throw new Error('archive readback mismatch');
-        renameSync(tmp, file);
-        const integrityManifest = createManifest(file, 'archive');
-        writeManifest(file, integrityManifest);
+        const expectedFileSha256 = new Bun.CryptoHasher('sha256').update(bytes).digest('hex');
+        const sidecar = `${file}.manifest.json`;
+        if (!existsSync(file)) {
+          if (existsSync(sidecar)) throw new Error('unpaired archive manifest retained; refusing overwrite');
+          const tmp = `${file}.${crypto.randomUUID()}.tmp`;
+          assertSafePath(tmp, this.root);
+          try {
+            writeFlushedFile(tmp, bytes);
+            if (digestFile(tmp).sha256 !== expectedFileSha256) throw new Error('archive readback mismatch');
+            if (existsSync(file)) throw new Error('archive destination appeared during publication');
+            renameSync(tmp, file);
+          } finally { if (existsSync(tmp)) rmSync(tmp); }
+        }
+        const sealed = existsSync(sidecar);
+        const integrityManifest = sealed ? verifyBackup(file) : createManifest(file, 'archive');
+        if (integrityManifest.kind !== 'archive' || integrityManifest.sha256 !== expectedFileSha256) {
+          throw new Error('archive differs from recorded capture; refusing overwrite');
+        }
+        if (!sealed) writeManifest(file, integrityManifest);
         const record: ArchiveRecord = {
-          captureId: capture.manifest.id, file, sha256: capture.sha256, fileSha256: integrityManifest.sha256, integrity: 'ok',
+          captureId: capture.manifest.id, file, sha256: capture.sha256, fileSha256: expectedFileSha256, integrity: 'ok',
           markets: capture.manifest.markets.map(m => m.symbol), startedMs: capture.manifest.startedMs,
           endedMs: capture.manifest.endedMs, state: capture.manifest.state, frames: capture.manifest.frames,
-          sourceBytes: capture.manifest.bytes, archiveBytes: bytes.byteLength, archivedAt: new Date().toISOString(),
+          sourceBytes: capture.manifest.bytes, archiveBytes: bytes.byteLength, archivedAt: integrityManifest.createdAt,
         };
         this.index.set(record.captureId, record);
-        this.persistIndex();
+        try { this.persistIndex(); }
+        catch (error) { this.index.delete(record.captureId); throw error; }
         this.store.audit('DATA_ARCHIVE_CAPTURE', `${record.captureId}: ${record.frames} frames, ${record.markets.join('/')} -> ${record.file}`);
         archived.push(record.captureId);
       } catch (error) {

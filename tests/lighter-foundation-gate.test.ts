@@ -2,7 +2,7 @@ import { test, expect } from 'bun:test';
 import { copyFileSync, mkdirSync, mkdtempSync, rmSync, symlinkSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
-import { currentReviewSources, reviewSourceHelpers, reviewStageArguments, reviewStages, verifyReviewBundle } from '../scripts/lighter-review-bundle';
+import { currentReviewSources, isReviewSourcePath, reviewSourceHelpers, reviewStageArguments, reviewStages, verifyReviewBundle } from '../scripts/lighter-review-bundle';
 import { evaluateObservationPair, inspectFoundationGate } from '../scripts/lighter-foundation-gate';
 import { evaluateLinuxClock, evaluateWindowsClock } from '../scripts/lighter-acceptance-clock';
 import { acceptanceSourceFiles, sha256, type EvidenceHash } from '../scripts/lighter-acceptance-evidence';
@@ -10,6 +10,13 @@ import { acceptanceSourceFiles, sha256, type EvidenceHash } from '../scripts/lig
 const safety = { automationAuthorized: false, agentsEnabled: false, executionEnabled: false, liveSigningEnabled: false };
 const root = resolve(import.meta.dir, '..');
 const shortId = '11111111-1111-1111-1111-111111111111', sustainedId = '22222222-2222-2222-2222-222222222222';
+
+test('review source inventory admits the committed-shape dashboard and Qualia sources by exact path', () => {
+  for (const file of ['START-CLOUD-ACCEPTANCE.cmd', 'scripts/azure/acceptance_dashboard.html', 'research/qualia_signal_inventory.ts',
+    'research/qualia_lighter_starter.ipynb', 'research/qualia_power_reference.ipynb']) expect(isReviewSourcePath(file)).toBe(true);
+  for (const file of ['extra.cmd', 'scripts/azure/private.html', 'research/results.ipynb', 'data/cloud-acceptance/dashboard.json',
+    'scripts/../START-CLOUD-ACCEPTANCE.cmd']) expect(isReviewSourcePath(file)).toBe(false);
+});
 
 async function bundleFixture() {
   const base = mkdtempSync(join(tmpdir(), 'dream-foundation-')), working = join(base, 'working'), bundle = join(base, 'bundle');
@@ -201,18 +208,20 @@ test('pair policy refuses mixed-platform clock evidence within or across runs an
 });
 
 test('foundation gate re-verifies a passing Linux chrony preflight but the review package stays Windows-specific', async () => {
-  let calls = 0;
-  const observedAt = new Date().toISOString();
-  const result = await inspectFoundationGate(root, {}, async () => { calls++; return { ...chrony(observedAt), phase: 'starting', observedAt, observedMono: 1 }; });
-  expect(calls).toBe(1);
-  expect(result.clock).toMatchObject({ platform: 'linux', passed: true });
-  expect(result.failures).not.toContain('Current host-clock preflight failed; administrator-approved repair remains required');
-  expect(result).toMatchObject({ ...safety, foundationEvidencePassed: false }); // review bundle and observations still missing
-  // An edited Linux preflight (age changed without new chronyc evidence) is refused.
-  const edited = await inspectFoundationGate(root, {}, async () => ({ ...chrony(observedAt), syncAgeSeconds: 1, phase: 'starting', observedAt, observedMono: 1 }));
-  expect(edited.failures).toContain('Current host-clock preflight failed; administrator-approved repair remains required');
   const f = await bundleFixture();
   try {
+    // Use the minimal checkout so extra local files and edits cannot affect the test.
+    let calls = 0;
+    const observedAt = new Date().toISOString();
+    const clock = { ...chrony(observedAt), phase: 'starting' as const, observedAt, observedMono: 1 };
+    const preflight = await inspectFoundationGate(f.working, {}, async () => { calls++; return clock; });
+    expect(calls).toBe(1);
+    expect(preflight.clock).toMatchObject({ platform: 'linux', passed: true });
+    expect(preflight.failures).not.toContain('Current host-clock preflight failed; administrator-approved repair remains required');
+    expect(preflight).toMatchObject({ ...safety, foundationEvidencePassed: false }); // review bundle and observations still missing
+    const edited = await inspectFoundationGate(f.working, {}, async () => ({ ...clock, syncAgeSeconds: 1 }));
+    expect(edited.failures).toContain('Current host-clock preflight failed; administrator-approved repair remains required');
+
     const at = new Date().toISOString();
     // A correctly bound Linux preflight log (exit 0, hashes rebound) so only the format check can refuse it.
     const log = JSON.stringify({ ...chrony(at), observedAt: at, observedMono: 1, phase: 'starting' });

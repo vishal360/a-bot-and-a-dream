@@ -1,4 +1,4 @@
-import { closeSync, fsyncSync, openSync, renameSync } from 'node:fs';
+import { open, rename } from 'node:fs/promises';
 
 type Outcome = { samplePassed: boolean; sustainedFeedAccepted: boolean; failures: string[] };
 
@@ -9,9 +9,9 @@ export class AcceptanceProgress {
   private async write(name: 'run' | 'report', record: unknown) {
     const temporary = new URL(`${name}.json.tmp`, this.directory);
     await Bun.write(temporary, JSON.stringify(record, null, 2));
-    const fd = openSync(temporary, 'r+');
-    try { fsyncSync(fd); } finally { closeSync(fd); }
-    renameSync(temporary, new URL(`${name}.json`, this.directory));
+    const file = await open(temporary, 'r+');
+    try { await file.sync(); } finally { await file.close(); }
+    await rename(temporary, new URL(`${name}.json`, this.directory));
     return new Bun.CryptoHasher('sha256').update(await Bun.file(new URL(`${name}.json`, this.directory)).arrayBuffer()).digest('hex');
   }
   private record(details: Record<string, unknown>) {

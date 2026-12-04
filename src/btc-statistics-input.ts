@@ -10,6 +10,7 @@ export type BtcBootstrapPlan = {
   minimumPeriods: number;
   minimumTrades: number;
 };
+export const BTC_PAIRED_STATISTIC = 'mean-paired-equity-change-over-initial-capital-per-period';
 
 function safeMicros(value: string): number {
   if (!/^-?(0|[1-9]\d{0,15})$/.test(value)) throw new Error('Invalid exact equity micros');
@@ -46,3 +47,5 @@ export function btcStatisticsInput(report: Report, bootstrap: BtcBootstrapPlan) 
   return { status: 'ready' as const, payload: { schema: 'algory-btc-trial-statistics-v1', capitalMicros: safeMicros(baselines.flat.cashMicros),
     periodMs: hourMs, closedRoundTrips: strategy.roundTrips.length, bootstrap, points } };
 }
+
+export type BtcStatisticsPayload = Extract<ReturnType<typeof btcStatisticsInput>, { status: 'ready' }>['payload'];

@@ -189,7 +189,7 @@ export function strategyEligibility(registry: StrategyRegistry) {
     note: 'Metadata/code classification only. No strategy was evaluated. Readiness requires a pre-registered bar-native candidate, qualified data and the attempts registry.', strategies: rows };
 }
 
-export type AuditOptions = { root: string; market?: string; registry?: StrategyRegistry };
+export type AuditOptions = { root: string; market?: string; registry?: StrategyRegistry; coverageWindow?: { fromMs: number; toMs: number } };
 
 export function auditArchive(options: AuditOptions) {
   return inspectArchive(options).report;
@@ -260,6 +260,11 @@ export function extractBtcArchiveDepth(root: string, request: BtcDepthRequest) {
 
 function inspectArchive(options: AuditOptions, depth?: BtcDepthRequest) {
   const market = options.market ?? 'BTC';
+  const window = options.coverageWindow;
+  if (window && (!Number.isSafeInteger(window.fromMs) || !Number.isSafeInteger(window.toMs) || window.fromMs < 0 ||
+      window.toMs <= window.fromMs || window.fromMs % hourMs || window.toMs % hourMs || window.toMs - window.fromMs > 24 * hourMs)) {
+    throw new AuditInputError('Archive coverage window requires aligned UTC bounds spanning one to 24 hours');
+  }
   if (!SYMBOL.test(market)) throw new AuditInputError(`Unsupported market symbol: ${market.slice(0, 40)}`);
   const root = resolve(options.root);
   try { assertSafePath(root); } catch { throw new AuditInputError('Archive root is missing, aliased or a symlink'); }
@@ -592,6 +597,7 @@ function inspectArchive(options: AuditOptions, depth?: BtcDepthRequest) {
       bookHealthyMs: scoped(a.book), statsFreshMs: scoped(a.stats), bookAndStatsMs: scoped(a.bar),
       overlap: { duplicateBookCoverageMs: individual - total(bookAll), overlappingObservedSegmentPairs, basis: 'observed frame receipt times' },
       gaps: { basis: 'union of observed runs across segments; touching runs from independent segments show no gap here but are never joined for bar counts', bookAndStats: gapStats(barAll), bookHealthy: gapStats(bookAll) },
+      ...(window ? { coverageWindow: { fromMs: window.fromMs, toMs: window.toMs, coveredByOneQualifiedRun: a.bar.some(({ iv, q }) => q && iv[0] <= window.fromMs && iv[1] >= window.toMs) } } : {}),
       frames: a.counts,
       trades: { uniqueTradeIds: a.tradeIds.size, uniqueCountCapped: a.tradeIdsCapped, blockTimeFirstMs: a.blockMin, blockTimeLastMs: a.blockMax,
         continuity: 'unproven', venueNativeTradeCandles: 'not-derivable: public trade continuity is unproven' },

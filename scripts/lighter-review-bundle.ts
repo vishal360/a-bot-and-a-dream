@@ -26,11 +26,13 @@ export const reviewStageArguments: Readonly<Record<string, readonly string[]>> =
   legacy: ['run', 'scripts/inspect-lighter-acceptance.ts', 'a8923e7b-c22a-42a8-9cfd-98789e28f7db'],
   failedShort: ['run', 'scripts/inspect-lighter-acceptance.ts', '4b7bb361-1c97-41f2-bfcc-46893bf47c44'],
 });
-const rootFiles = ['.dockerignore', '.gitattributes', '.gitignore', 'Dockerfile', 'README.md', 'bun.lock', 'index.html',
-  'package.json', 'tsconfig.json', 'playwright.config.ts', 'vite.config.ts', 'uptill.txt', 'AGENTS.md', 'Dashboard.cmd'];
+const explicitReviewFiles = ['.dockerignore', '.gitattributes', '.gitignore', 'Dockerfile', 'README.md', 'bun.lock', 'index.html',
+  'package.json', 'tsconfig.json', 'playwright.config.ts', 'vite.config.ts', 'uptill.txt', 'AGENTS.md', 'Dashboard.cmd',
+  'START-CLOUD-ACCEPTANCE.cmd', 'scripts/azure/acceptance_dashboard.html', 'research/qualia_signal_inventory.ts',
+  'research/qualia_lighter_starter.ipynb', 'research/qualia_power_reference.ipynb'];
 const safePath = (file: string) => typeof file === 'string' && /^[A-Za-z0-9._/-]+$/.test(file) &&
   file.split('/').every(part => part && part !== '.' && part !== '..');
-export const isReviewSourcePath = (file: string) => safePath(file) && (rootFiles.includes(file) || reviewSourceHelpers.includes(file) ||
+export const isReviewSourcePath = (file: string) => safePath(file) && (explicitReviewFiles.includes(file) || reviewSourceHelpers.includes(file) ||
   /^(?:src|scripts|tests|e2e|docs|\.github\/workflows)\/[A-Za-z0-9_./-]+\.(?:ts|tsx|css|md|ps1|sh|yml|yaml|py|txt|toml)$|^research\/[A-Za-z0-9_./-]+\.(?:py|txt|toml|json)$|^research\/workbench\/(?:src|test)\/[A-Za-z0-9_./-]+\.ts$|^research\/workbench\/bun\.lock$/.test(file));
 const validHash = (record: any): record is EvidenceHash => record && safePath(record.file) &&
   Number.isSafeInteger(record.bytes) && record.bytes >= 0 && /^[a-f0-9]{64}$/.test(record.sha256);

@@ -1,0 +1,56 @@
+{
+  "automationAuthorized": false,
+  "clockEvidence": {
+    "anchorAt": "2026-12-04T08:55:32.706Z",
+    "cutoff": null,
+    "latest": {
+      "divergenceMs": 0.5311989998444915,
+      "monotonicElapsedMs": 3872295.468801,
+      "observedAt": "2026-12-04T10:00:05.002Z",
+      "wallElapsedMs": 3872296
+    },
+    "maximumAllowedDivergenceMs": 1000,
+    "peak": {
+      "divergenceMs": 0.58342200005427,
+      "monotonicElapsedMs": 1890918.416578,
+      "observedAt": "2026-12-04T09:27:03.625Z",
+      "wallElapsedMs": 1890919
+    }
+  },
+  "counts": {
+    "accepted": 96260,
+    "connections": 1,
+    "disconnects": 0,
+    "frames": 96390,
+    "gaps": 0,
+    "invalid": 0,
+    "recordingFailures": 0,
+    "stale": 0,
+    "tradeFrames": 16011
+  },
+  "errors": [],
+  "executionEnabled": false,
+  "finishedAt": "2026-12-04T10:00:21.277Z",
+  "maxMiB": 512,
+  "metadata": {
+    "bytes": 433660,
+    "sha256": "6d3677e878fa3dbbd5284754ac84b7ab657d25cb5e4a224a0cead3da3b579230"
+  },
+  "replay": {
+    "archivedFrames": 96260,
+    "bookAndStatsMs": 3871752,
+    "digest": "83d94ec354119800e46ad900dac2c11168e6a5272d3f909c8606291f4e586ee3",
+    "longestContiguousHours": 1,
+    "qualifiedCaptures": 49
+  },
+  "schedule": {
+    "utcHours": 1
+  },
+  "schema": "algory-btc-archive-probe-v1",
+  "scope": "Lighter public BTC perpetual market 1",
+  "startedAt": "2026-12-04T08:55:31.458Z",
+  "state": "verified",
+  "targetEndMs": 1796378400000,
+  "targetStartMs": 1796374800000,
+  "venueFundingVerified": false
+}

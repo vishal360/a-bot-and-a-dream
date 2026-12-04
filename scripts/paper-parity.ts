@@ -1,7 +1,7 @@
 // Offline P2 BTC paper-versus-research execution parity tool. No network, secrets, venue
 // actions or operator database. Output is evidence only, never a release/acceptance pass.
 //
-//   bun run scripts/paper-parity.ts [fixture] [--profile research|persistent-liquidity] [--paper-fee-bps N] [--format json|text]
+//   bun run scripts/paper-parity.ts [fixture] [--profile research|persistent-liquidity] [--paper-fee-bps N] [--restart] [--format json|text]
 //   bun run scripts/paper-parity.ts compare <expected.json> <observed.json> [--format json|text]
 //   bun run scripts/paper-parity.ts expected [--profile research|persistent-liquidity]
 //
@@ -13,7 +13,7 @@ import { compareParity, ParityInputError, type ParityReport, type ParityStatus }
 import { BTC_EXPECTATIONS, runBtcPaperParityFixture, type BtcProfile } from '../src/paper-parity-fixture';
 
 export const EXIT: Record<ParityStatus, number> = { 'exact-match': 0, 'explained-divergence': 3, inconclusive: 2, fail: 1 };
-const USAGE = 'Usage: bun run scripts/paper-parity.ts [fixture|compare <expected.json> <observed.json>|expected] [--profile research|persistent-liquidity] [--paper-fee-bps N] [--format json|text]';
+const USAGE = 'Usage: bun run scripts/paper-parity.ts [fixture|compare <expected.json> <observed.json>|expected] [--profile research|persistent-liquidity] [--paper-fee-bps N] [--restart (fixture only)] [--format json|text]';
 const MAX_TRACE_BYTES = 8 * 1024 * 1024;
 
 export function summarize(report: ParityReport) {
@@ -39,7 +39,8 @@ export async function main(argv: string[]): Promise<{ code: number; stdout: stri
   const positional: string[] = [], flags = new Map<string, string>();
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
-    if (a.startsWith('--')) {
+    if (a === '--restart' && !flags.has(a)) flags.set(a, 'true');
+    else if (a.startsWith('--')) {
       if (!['--profile', '--paper-fee-bps', '--format'].includes(a) || argv[i + 1] === undefined || argv[i + 1].startsWith('--') || flags.has(a)) return { code: 64, stdout: '', stderr: USAGE };
       flags.set(a, argv[++i]);
     } else positional.push(a);
@@ -47,6 +48,7 @@ export async function main(argv: string[]): Promise<{ code: number; stdout: stri
   const command = positional.shift() ?? 'fixture', format = flags.get('--format') ?? 'json';
   const profile = (flags.get('--profile') ?? 'research') as BtcProfile;
   if (!['json', 'text'].includes(format) || !Object.hasOwn(BTC_EXPECTATIONS, profile)) return { code: 64, stdout: '', stderr: USAGE };
+  if (flags.has('--restart') && command !== 'fixture') return { code: 64, stdout: '', stderr: USAGE };
   try {
     if (command === 'expected' && !positional.length && !flags.has('--paper-fee-bps')) return { code: 0, stdout: JSON.stringify(BTC_EXPECTATIONS[profile](), null, 2), stderr: '' };
     if (command === 'compare' && positional.length === 2 && !flags.has('--profile') && !flags.has('--paper-fee-bps')) {
@@ -56,7 +58,7 @@ export async function main(argv: string[]): Promise<{ code: number; stdout: stri
     if (command === 'fixture' && !positional.length) {
       const fee = flags.get('--paper-fee-bps');
       if (fee !== undefined && !/^\d{1,3}(?:\.\d{1,2})?$/.test(fee)) return { code: 64, stdout: '', stderr: USAGE };
-      const run = await runBtcPaperParityFixture({ profile, paperFeeBps: fee === undefined ? undefined : Number(fee) });
+      const run = await runBtcPaperParityFixture({ profile, paperFeeBps: fee === undefined ? undefined : Number(fee), restart: flags.has('--restart') });
       return { code: EXIT[run.report.status], stdout: format === 'json' ? JSON.stringify(run, null, 2) : `${summarize(run.report)}\nobserved: ${run.engine.observed}\nobserved trace sha256 ${run.observedDigest}; expected trace sha256 ${run.expectedDigest}`, stderr: '' };
     }
     return { code: 64, stdout: '', stderr: USAGE };

@@ -6,6 +6,9 @@
  *    bun run src/cli.ts run     (--workspace <name> | --lab-dir <path>) --run <name> --hypothesis <catalog-name> [--seed N] [--bars N] [--ref id=sha256]...
  *    bun run src/cli.ts resume  (--workspace <name> | --lab-dir <path>) --run <name>
  *    bun run src/cli.ts inspect (--workspace <name> | --lab-dir <path>) [--run <name>]
+ *    bun run src/cli.ts evidence (--workspace <name> | --lab-dir <path>) --run <name> --as-of <UTC> --expect <kind=sha256>...
+ *    bun run src/cli.ts rehearse-role (--workspace <name> | --lab-dir <path>) --run <name> --role <researcher|reviewer> --as-of <UTC> --expect <kind=sha256>...
+ *      [--transcript-out <new-file> | --transcript-in <file> --transcript-sha256 <sha256>]
  *
  *  Every command prints one JSON document. Exit 0 = success, 1 = refused/failed/incomplete, 2 = usage.
  *  Workspaces live under data/lab/<name> or a new --lab-dir; the operator registry
@@ -14,21 +17,26 @@ import { HYPOTHESIS_CATALOG, HYPOTHESIS_LIMITS, buildHypothesis, parseReference 
 import { NAME, Workspace, initWorkspace, workspaceDir } from './workspace';
 import { betterSqliteNative, disableTracing, versionReport } from './checkpointer';
 import { reportFor, runWorkbench } from './workflow';
+import { EvidenceRequestError, projectEvidence, validateRequest } from './evidence-reader';
+import { rehearseFixtureRole } from './role-rehearsal';
+import { readFixtureRoleTranscript, writeFixtureRoleTranscript } from './role-transcript';
 
 disableTracing();
-const USAGE = 'Usage: bun run src/cli.ts catalog | doctor | init | run | resume | inspect (see docs/AGENT_WORKBENCH.md)';
+const USAGE = 'Usage: bun run src/cli.ts catalog | doctor | init | run | resume | inspect | evidence | rehearse-role (see docs/AGENT_WORKBENCH.md)';
 class Usage extends Error {}
 const print = (value: unknown) => console.log(JSON.stringify(value, null, 1));
 
 export function parseArgs(argv: string[]) {
   const [command, ...rest] = argv;
-  const flags = new Map<string, string>(), refs: string[] = [];
-  const allowed = new Set(['workspace', 'lab-dir', 'run', 'hypothesis', 'seed', 'bars', 'ref']);
+  const flags = new Map<string, string>(), refs: string[] = [], expected: string[] = [];
+  const allowed = new Set(['workspace', 'lab-dir', 'run', 'hypothesis', 'seed', 'bars', 'ref', 'as-of', 'expect', 'role',
+    'transcript-out', 'transcript-in', 'transcript-sha256']);
   if (rest.length > 40) throw new Usage('Too many arguments');
   for (let i = 0; i < rest.length; i += 2) {
     const key = rest[i]?.startsWith('--') ? rest[i].slice(2) : '', value = rest[i + 1];
     if (!allowed.has(key) || value === undefined || value.startsWith('--')) throw new Usage(`Unknown or incomplete argument ${JSON.stringify(rest[i]).slice(0, 40)}`);
     if (key === 'ref') { refs.push(value); continue; }
+    if (key === 'expect') { expected.push(value); continue; }
     if (flags.has(key)) throw new Usage(`Duplicate --${key}`);
     flags.set(key, value);
   }
@@ -38,12 +46,16 @@ export function parseArgs(argv: string[]) {
     if (!/^\d{1,10}$/.test(v)) throw new Usage(`--${key} must be a non-negative integer`);
     return Number(v);
   };
-  return { command, flags, refs, integer };
+  return { command, flags, refs, expected, integer };
 }
 
 async function main(argv: string[]): Promise<number> {
-  const { command, flags, refs, integer } = parseArgs(argv);
-  const only = (...keys: string[]) => { for (const k of flags.keys()) if (!keys.includes(k)) throw new Usage(`--${k} is not valid for ${command}`); if (refs.length && !keys.includes('ref')) throw new Usage(`--ref is not valid for ${command}`); };
+  const { command, flags, refs, expected, integer } = parseArgs(argv);
+  const only = (...keys: string[]) => {
+    for (const k of flags.keys()) if (!keys.includes(k)) throw new Usage(`--${k} is not valid for ${command}`);
+    if (refs.length && !keys.includes('ref')) throw new Usage(`--ref is not valid for ${command}`);
+    if (expected.length && !keys.includes('expect')) throw new Usage(`--expect is not valid for ${command}`);
+  };
   const location = () => { try { return workspaceDir({ workspace: flags.get('workspace'), labDir: flags.get('lab-dir') }); } catch (e) { throw new Usage((e as Error).message); } };
   const runName = () => { const r = flags.get('run'); if (!r || !NAME.test(r)) throw new Usage('--run <name> matching ^[a-z0-9][a-z0-9-]{0,47}$ is required'); return r; };
   if (!command || command === '--help' || command === 'help') { console.log(USAGE); return command ? 0 : 2; }
@@ -64,6 +76,43 @@ async function main(argv: string[]): Promise<number> {
     const dir = location();
     print({ initialized: true, dir, sentinel: initWorkspace(dir) });
     return 0;
+  }
+  if (command === 'evidence' || command === 'rehearse-role') {
+    only('workspace', 'lab-dir', 'run', 'as-of', 'expect', ...(command === 'rehearse-role' ? ['role', 'transcript-out', 'transcript-in', 'transcript-sha256'] : []));
+    const name = runName(), ws = Workspace.open(location(), { readonly: true });
+    try {
+      const run = ws.run(name);
+      if (!run) throw new Error('No such Workbench run');
+      const request = validateRequest({ runId: run.runId, asOf: flags.get('as-of'), expected: expected.map(value => {
+        const parts = value.split('=');
+        if (parts.length !== 2) throw new Usage('--expect must be <kind=sha256>');
+        return { kind: parts[0], sha256: parts[1] };
+      }) });
+      if (Date.parse(run.createdAt) > Date.parse(request.asOf)) throw new Error('No Workbench run at the requested cutoff');
+      if (command === 'rehearse-role') {
+        const role = flags.get('role');
+        if (role !== 'researcher' && role !== 'reviewer') throw new Usage('--role must be researcher or reviewer');
+        if (role === 'reviewer') {
+          const expectedResult = request.expected.find(entry => entry.kind === 'backtest-result');
+          const trial = ws.registry.get(run.trialId);
+          const sealedAt = Date.parse(trial.terminal?.recordedAt ?? '');
+          if (!expectedResult || trial.status !== 'completed' || trial.terminal?.outcome !== 'synthetic-fixture' ||
+              trial.terminal?.resultSha256 !== expectedResult.sha256 || trial.terminal.resultRef !== `workbench:${run.runId}/backtest-result` || !ws.registry.verify(run.trialId) ||
+              !Number.isFinite(sealedAt) || sealedAt > Date.parse(request.asOf)) throw new Error('No matching sealed synthetic result at the requested cutoff');
+        }
+        const transcriptIn = flags.get('transcript-in'), transcriptSha = flags.get('transcript-sha256'), transcriptOut = flags.get('transcript-out');
+        if (!!transcriptIn !== !!transcriptSha || (transcriptIn && transcriptOut) || [transcriptIn, transcriptSha, transcriptOut].includes('')) {
+          throw new Usage('Supply --transcript-out or both --transcript-in and --transcript-sha256');
+        }
+        const provider = transcriptIn && transcriptSha ? readFixtureRoleTranscript(transcriptIn, transcriptSha) : undefined;
+        const rehearsal = rehearseFixtureRole(ws, request, run, role, provider);
+        const transcript = rehearsal.status === 'validated-fixture' && transcriptOut ? writeFixtureRoleTranscript(transcriptOut, rehearsal) : null;
+        print(transcript ? { ...rehearsal, transcript } : rehearsal);
+        return rehearsal.status === 'validated-fixture' ? 0 : 1;
+      }
+      print(projectEvidence(ws, request));
+      return 0;
+    } finally { ws.close(); }
   }
   if (command === 'run' || command === 'resume' || command === 'inspect') {
     if (command === 'run') only('workspace', 'lab-dir', 'run', 'hypothesis', 'seed', 'bars', 'ref');
@@ -94,7 +143,7 @@ async function main(argv: string[]): Promise<number> {
 if (import.meta.main) {
   try { process.exitCode = await main(process.argv.slice(2)); }
   catch (error) {
-    const usage = error instanceof Usage;
+    const usage = error instanceof Usage || error instanceof EvidenceRequestError;
     print({ ok: false, refused: true, error: (error as Error).message.slice(0, 500), synthetic: true, approval: false });
     if (usage) console.error(USAGE);
     process.exitCode = usage ? 2 : 1;

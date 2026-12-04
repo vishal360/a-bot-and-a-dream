@@ -5,7 +5,7 @@ import { existsSync, lstatSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { hostname } from 'node:os';
 import { assertSafePath } from '../../../src/path-safety';
-import { processAlive } from '../../../src/research-trials';
+import { holderLiveness } from './process-identity';
 import { validateHypothesis, type SyntheticHypothesis } from './hypothesis';
 import { UUID, canonicalHash, canonicalJson, deterministicUuid } from './ids';
 import { checkSqliteCompanions, immediate, type Workspace } from './workspace';
@@ -54,16 +54,17 @@ const expectedLayout = () => {
 };
 
 export type JobRequest = { version: typeof JOB_REQUEST_VERSION; workspaceId: string; run: string; hypothesis: SyntheticHypothesis };
-export type JobWorker = { token: string; host: string; pid: number };
+/** `start` is the process start identity (absent in records written before it existed). */
+export type JobWorker = { token: string; host: string; pid: number; start?: string };
 export type JobEvent = { seq: number; at: string; state: JobState; attempt: number; detail: Record<string, unknown> };
 export type JobView = {
   jobId: string; runName: string; requestSha256: string; submittedAt: string; state: JobState; attempt: number; updatedAt: string;
-  effectiveState: JobState | 'interrupted-unreconciled' | 'worker-on-other-host'; worker: JobWorker | null; cancelRequestedAt: string | null;
+  effectiveState: JobState | 'interrupted-unreconciled' | 'worker-on-other-host' | 'worker-liveness-unknown'; worker: JobWorker | null; cancelRequestedAt: string | null;
   outcome: Record<string, unknown> | null; hypothesis: { name: string; seed: number; bars: number }; events: JobEvent[]; synthetic: true; approval: false;
 };
 
 export const jobHost = () => hostname().slice(0, 120);
-const isLive = (w: JobWorker | null) => !!w && w.host === jobHost() && processAlive(w.pid);
+const isLive = (w: JobWorker | null) => !!w && w.host === jobHost() && holderLiveness(w) === 'alive';
 
 export const jobIdFor = (workspaceId: string, requestSha256: string) => deterministicUuid('algory-workbench-job-v1', { workspaceId, requestSha256 });
 
@@ -180,7 +181,11 @@ export class JobStore {
     const events = this.events(jobId), current = events.at(-1);
     if (!current) throw new Error(`Job ${jobId} has no durable state`);
     const worker = ['running', 'cancel-requested'].includes(current.state) ? (current.detail.worker as JobWorker) ?? null : null;
-    const effectiveState = !worker ? current.state : worker.host !== jobHost() ? 'worker-on-other-host' : processAlive(worker.pid) ? current.state : 'interrupted-unreconciled';
+    // Dead = no process, or the PID now runs with a different start identity (reused). Unknown is
+    // reported as such and never treated as dead.
+    const liveness = worker && worker.host === jobHost() ? holderLiveness(worker) : null;
+    const effectiveState = !worker ? current.state : worker.host !== jobHost() ? 'worker-on-other-host'
+      : liveness === 'alive' ? current.state : liveness === 'unknown' ? 'worker-liveness-unknown' : 'interrupted-unreconciled';
     const cancel = [...events].reverse().find(e => e.state === 'cancel-requested' && e.attempt === current.attempt) ?? (current.state === 'cancelled' ? current : null);
     const h = r.request.hypothesis;
     return { jobId, runName: r.run_name, requestSha256: r.request_sha256, submittedAt: r.submitted_at, state: current.state, attempt: current.attempt, updatedAt: current.at,

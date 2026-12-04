@@ -32,6 +32,89 @@ chronyc tracking                                   # verify sync before the run
 3. Clone the repository (private): `git clone git@github.com:vishal360/a-bot-and-a-dream.git && cd a-bot-and-a-dream`
 4. `bun install --frozen-lockfile && bun run check` — the gate must be green on the VM too.
 
+## Azure student subscription
+
+On December 1, 2026 Azure validated and deployed `algory-btc-observer` in
+India South Central on the Azure for Students subscription. The Ubuntu 24.04
+LTS VM uses an on-demand B2ats v2 instance and a 64 GiB P6 OS disk. Azure
+rejected Central India under the subscription's allowed-region policy. Public
+inbound ports are closed. The VM uses its public IP for outbound connectivity,
+and Azure Run Command provides an administrative path independent of SSH.
+
+Use an ephemeral Azure Cloud Shell session to send the observer package to the
+VM. The package contains the 18 paths in `acceptanceSourceFiles`, the independent
+inspector, and the VM setup script. Preserve each source byte as it exists in the
+current Windows checkout, including line endings. Validate the archive SHA-256
+and the per-file manifest before running the VM script. The December 1 package,
+its generator, and its guest script are retained in the ignored local directory
+`scratch-acceptance-observer-nov30/azure`. Record the final package hash against
+the exact files used when posting a verdict.
+
+The guest script can install and verify the pinned Bun runtime, configure chrony
+to use an NTP network reference, run the 60-second BTC probe, and independently
+verify that the probe captured market 1 before permitting the sustained run.
+Azure's usual PTP reference may be healthy for the VM, but its reference-clock
+format is outside this project's current policy. The sustained observer runs
+as an unprivileged systemd service independent of either browser or the PC.
+Use the existing clock and feed thresholds. A service restart starts a new
+observation with a new UUID.
+
+Deployment alone supplies no acceptance evidence. The first Azure short probe
+`2b7be386-1828-4dfb-ba72-9527d25c1cd3` completed on December 1 at 17:47 IST
+and failed the healthy-time criterion. It measured 96.6385% healthy time over
+60.001 seconds, a 2.0169-second unhealthy interval, one stale-stats disconnect,
+zero sequence gaps, and zero recording failures. The journal recorded
+`Stale market stats: snapshot required`. The maximum sampling gap was 1,015.78 ms
+and clock drift was 0.6363 ms. Both chrony checks passed, with uncertainties
+of 130.06 ms and 122.89 ms. This establishes that moving to Azure alone does
+not remove the intermittent market-stats failure observed on Windows.
+
+The failed run is retained on the VM under
+`/opt/algory-acceptance/source/data/acceptance/<uuid>`. A fresh short probe
+was requested after reading its report and reconnect journal. That probe,
+`d2e3f94e-db64-4764-9b88-be0d239f5d2d`, passed independent inspection with
+100% healthy time, a 1,006.56 ms maximum sample gap, and BTC market 1.
+The inspector returned `status: verified-completed`, no failures, and report
+SHA-256 `39d9e1338e737e018502cb8b6d27a460b5da5fd22ef227533d4868ac423f899f`.
+The systemd sustained observer
+`3a681b9a-ef3b-4c9f-b1cd-3525d9f0cb54` started on December 1 at
+17:51:30 IST (12:21:30 UTC). It completed on December 2 at 17:51:31 IST
+and **passed sustained BTC feed acceptance**. A separate run-directory
+inspection reproduced `verified-completed` with `sustainedFeedAccepted: true`,
+BTC market 1, and zero failures.
+
+| Measurement | Observed | Limit |
+| --- | ---: | ---: |
+| Recorded duration | 24h 0m 0.002s | At least 24h |
+| Healthy time | 99.6531797% | At least 99% |
+| Longest unhealthy stretch | 4,012.99 ms | At most 30,000 ms |
+| Maximum sample gap | 1,686.91 ms | At most 2,500 ms |
+| Maximum clock drift | 0.786 ms | At most 2,000 ms |
+| Sequence gaps and recording failures | 0 and 0 | 0 and 0 |
+
+The final counters include 98 disconnects and 94 stale events. The duration and
+integrity rules passed. The final report SHA-256 is
+`8055934415292ba63f54f98efd18dbaf3033c3dc1ba85616680b3016f5086c31`.
+All 18 observer source hashes also match the files in the Windows checkout.
+The dashboard snapshot and inspector summary are saved in ignored
+`data/cloud-acceptance/verified-3a681b9a.json`. The VM run directory still holds
+the complete 51 MiB record, including the SQLite evidence, exact report, metadata,
+and snapshot-rooted witness. The VM has yet to be deallocated. This pass
+qualifies the feed observation. A separate audit must establish execution
+capture coverage for an admissible prospective trial.
+
+After a cloud observation, retain its entire run directory, independently
+inspect it with the same source hashes, and deallocate the VM once the evidence
+has been safely retrieved.
+
+The Windows Desktop shortcut **ALGORY BTC Acceptance** opens a live cloud
+status dashboard at `http://127.0.0.1:38745/`. It reads a private status snapshot
+published from the VM every minute and refreshes every 15 seconds. It shows
+stale or stopped observers, feed counters, and the independently inspected final
+verdict, with optional sound alerts while open. The local PC can shut down and
+reopen the dashboard later. See the [dashboard runbook](CLOUD_ACCEPTANCE_DASHBOARD.md)
+for operation, capability expiry, tests, and publisher recovery.
+
 ## Host-clock check on Linux (chrony)
 
 The observer and the inspector support two read-only clock backends: Windows Time on

@@ -45,15 +45,30 @@ if (args.length === 1 && args[0] === '--help') {
   let observationStart: number | null = null;
   let observationEnd: number | null = null;
   let observationElapsedMs = 0;
+  let previousSampleWall: number | null = null;
+  type ProgressStage = 'clock-query' | 'heartbeat-write' | null;
+  let progressStage: ProgressStage = null;
+  let largestSamplingGap: { durationMs: number; fromUtc: string; toUtc: string; progressStage: ProgressStage } | null = null;
   const progress = async (phase: 'starting' | 'observing' | 'finalizing') => {
-    if (phase === 'observing' && performance.now() - lastClockCheck >= clockPolicy.recheckMs) await checkClock('observing');
-    const status = stream.status();
-    await lifecycle.update({ phase, observationElapsedMs,
-      warmupMs, state: status.state, healthy: status.healthy, counts: status.counts });
+    try {
+      if (phase === 'observing' && performance.now() - lastClockCheck >= clockPolicy.recheckMs) {
+        progressStage = 'clock-query';
+        await checkClock('observing');
+      }
+      progressStage = 'heartbeat-write';
+      const status = stream.status();
+      await lifecycle.update({ phase, observationElapsedMs,
+        warmupMs, state: status.state, healthy: status.healthy, counts: status.counts });
+    } finally { progressStage = null; }
   };
   const sample = () => {
-    const status = stream.status(), mono = performance.now();
-    acceptance.sample({ wall: Date.now(), mono, healthy: status.healthy,
+    const status = stream.status(), mono = performance.now(), wall = Date.now();
+    if (observationEnd !== null && previousSampleWall !== null && mono - observationEnd > (largestSamplingGap?.durationMs ?? 0)) {
+      largestSamplingGap = { durationMs: mono - observationEnd, fromUtc: new Date(previousSampleWall).toISOString(),
+        toUtc: new Date(wall).toISOString(), progressStage };
+    }
+    previousSampleWall = wall;
+    acceptance.sample({ wall, mono, healthy: status.healthy,
       recordingFailures: status.counts.recordingFailures, accepted: status.counts.accepted,
       tradeFrames: status.counts.tradeFrames, disconnects: status.counts.disconnects });
     final = status;
@@ -108,7 +123,7 @@ if (args.length === 1 && args[0] === '--help') {
     try {
       final = stream.status(); stream.stop();
       if (stream.status().counts.recordingFailures) throw new Error('Durable feed recording failed during shutdown');
-    } catch (e) { error = [error, (e as Error).message].filter(Boolean).join('; '); }
+    } catch (e) { error = [...new Set([error, (e as Error).message].filter(Boolean))].join('; '); }
   }
   try {
     await progress('finalizing');
@@ -116,7 +131,7 @@ if (args.length === 1 && args[0] === '--help') {
       sourcesStable = sources.length > 0 && JSON.stringify(sources) === JSON.stringify(await hashAcceptanceSources(root));
       if (!sourcesStable) throw new Error('Observer source/dependency files changed during the run');
       if (clocks[0]?.passed) await checkClock('finalizing');
-    } catch (e) { error = [error, (e as Error).message].filter(Boolean).join('; '); }
+    } catch (e) { error = [...new Set([error, (e as Error).message].filter(Boolean))].join('; '); }
     const checks: CaptureCheck[] = [];
     const selection = selectCaptureChecks(witness, stream.evidence!, markets);
     for (const { check, capture } of selection.items) {
@@ -136,7 +151,7 @@ if (args.length === 1 && args[0] === '--help') {
     const diagnostics = store.db.query("SELECT received_ms,kind,payload FROM lighter_feed_journal WHERE kind!='frame' ORDER BY id DESC LIMIT 20").all();
     await lifecycle.finish({ ...report, startedAt, endedAt: new Date().toISOString(), symbols,
       sources, sourcesStable, artifacts, captureWitness, clocks, runtime: { bun: Bun.version, platform: process.platform, arch: process.arch },
-      observation: { startedMono: observationStart, endedMono: observationEnd },
+      observation: { startedMono: observationStart, endedMono: observationEnd, largestSamplingGap },
       metadataSource: `${lighterHosts.mainnet}/api/v1/orderBookDetails`,
       metadata: markets, metadataResolved: markets.length > 0, warmupMs, warmupLimitMs: 30000, finalState: final?.state ?? null, finalError: final?.error ?? null,
       finalCounts: final?.counts ?? null, latencyMs: final?.latencyMs ?? null, diagnostics });

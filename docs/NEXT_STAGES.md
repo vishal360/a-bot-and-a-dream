@@ -41,6 +41,19 @@ bun run scripts/verify-remote-backup.ts <snapshot.sqlite> <configured-cloud-remo
 
 The opt-in remote drill requires an operator-configured direct cloud rclone backend; it uploads content-addressed bytes, downloads them to a fresh temp location and compares SHA256/length. It does not prune or auto-configure backup services. Production defaults still have no independent remote verifier. Snapshot hashing currently reads files into memory; large snapshot capacity must be measured before enabling low-memory VM backup. No actual remote upload or clean-machine operator restore has been performed in this session.
 
+### Sealed terminal ledger restore
+
+Inventory an existing `DbBackup` SQLite snapshot with its sidecar manifest and a SHA-256 pinned at the source. Record the returned ledger digest separately. On the recovery host, verify the snapshot and both digests in an unused destination directory. The verifier refuses live SQLite journal sidecars, checks SQLite integrity, and compares an ordered inventory of state, audit, fills, paper orders, funding, and daily risk baselines. The report contains digests, row counts, and the emergency halt state. It leaves the original backup in place and never starts the terminal.
+
+```powershell
+bun scripts/verify-terminal-restore.ts inventory <snapshot.sqlite> <snapshot-sha256>
+bun scripts/verify-terminal-restore.ts restore <snapshot.sqlite> <snapshot-sha256> <ledger-sha256> <new-directory>
+```
+
+The December 2 local drill independently opened the restored copy of the 22,323,200-byte December 1 terminal snapshot. It matched snapshot digest `d6cae4322459bf7d39dd15b01e4e64be593c149e2ad9ba54da217124bbd75096` and ledger digest `5bf14f71a5b42e5ee9b88f32067944e244fcf1d1c6f4e7ab8cd70a511893ad56`, including 4,523 audit rows and five daily risk baselines. The backup contained zero paper orders, fills, or funding rows. A separate Windows fixture verified restoration with a persisted halt and a fill row. Keep the actual receipt under `data/terminal-restore-drill-20261202-235520/receipt.json`.
+
+The tool verifies snapshot and ledger preservation. The off-machine milestone also requires authorized protected transport, independent custody and verification of separately stored evidence. Record where the restore ran and check the captured evidence independently before closing the milestone. Snapshot hashing still reads the whole file into memory.
+
 Critical health-alert/bot-halt/guard-pause notifications use a SQLite outbox populated transactionally from durable decision history, including while Telegram is unconfigured. Retries/backoff and delivery acknowledgements survive restart and ring eviction. Critical attempts take priority over informational floods. Telegram ok:false and transport timeouts fail delivery; failures are secret-sanitized. Delivery is at least once (possible duplicate after send-before-ack crash), not an operator incident acknowledgement. Status appears in /api/alerts under outbox. Configure an independent process/host monitor and second alert channel separately; a stopped host cannot deliver its own queued alerts.
 
 ## 4. Locked execution foundations

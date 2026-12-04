@@ -78,3 +78,10 @@
 .agent-workbench-view details{border-top:1px solid #2f4056;padding:10px 0;overflow-wrap:anywhere}
 .agent-workbench-view summary{cursor:pointer}
 .agent-workbench-view code{display:block;margin:4px 0 8px;color:#9aaac0}
+.agent-workbench-form{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:flex-end;margin:10px 0}
+.agent-workbench-form label{display:flex;flex-direction:column;gap:4px;min-width:10rem;flex:1 1 10rem}
+.agent-workbench-form .hint{flex-basis:100%}
+.agent-workbench-actions{flex-wrap:wrap;gap:8px}
+.agent-workbench-job-actions{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px}
+.agent-workbench-job-actions button,.agent-workbench-form button{min-height:44px}
+.agent-workbench-new{border-top:none}

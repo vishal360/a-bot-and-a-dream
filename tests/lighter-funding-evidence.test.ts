@@ -1,9 +1,10 @@
 import { test, expect } from 'bun:test';
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { compareFundingEvidence, positionFundingRows, publicFundingRows, type PositionFundingRow } from '../scripts/lighter-funding-evidence';
+import { inspectLighterFundingEvidence } from '../scripts/inspect-lighter-funding-evidence';
 
 const hour = 1791860400;
 const publicRow = { timestamp: hour, value: '0.5', rate: '0.0010', direction: 'long' as const };
@@ -146,7 +147,8 @@ test('the public BTC collector records direct official sources and venue data wi
     `);
     const run = Bun.spawnSync([process.execPath, '--preload', stub, join(root, 'scripts/corroborate-lighter-funding.ts'), '--symbol', 'BTC']);
     expect(run.exitCode, run.stderr.toString()).toBe(0);
-    const report = JSON.parse(readFileSync(run.stdout.toString().split(/\r?\n/)[0], 'utf8'));
+    const reportPath = run.stdout.toString().split(/\r?\n/)[0], directory = dirname(reportPath), original = readFileSync(reportPath);
+    const report = JSON.parse(original.toString('utf8'));
     expect(report.markets).toEqual([{ symbol: 'BTC', marketId: 1 }]);
     expect(report.comparisons[0].status).toBe('candidate-consistent');
     for (const flag of ['eligibilityVerified', 'roundingVerified', 'finalityVerified', 'executionEnabled']) {
@@ -160,6 +162,17 @@ test('the public BTC collector records direct official sources and venue data wi
       'https://docs.lighter.xyz/api/orders/trades.md',
       'https://docs.lighter.xyz/developers/reference/timestamps.md',
     ]);
+    const digest = new Bun.CryptoHasher('sha256').update(original).digest('hex');
+    expect(inspectLighterFundingEvidence(directory, digest)).toMatchObject({ sourceArtifacts: 12, rows: 1, candidateConsistent: 1,
+      anchoredReport: true, settlementVerified: false });
+    report.comparisons[0].candidatePayment = '0';
+    writeFileSync(reportPath, JSON.stringify(report));
+    expect(() => inspectLighterFundingEvidence(directory, digest)).toThrow('independent anchor');
+    expect(() => inspectLighterFundingEvidence(directory)).toThrow('does not reproduce');
+    writeFileSync(reportPath, original);
+    const source = join(directory, 'history-BTC.json');
+    writeFileSync(source, `${readFileSync(source, 'utf8')}\n`);
+    expect(() => inspectLighterFundingEvidence(directory, digest)).toThrow('Funding evidence digest mismatch: history-BTC.json');
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

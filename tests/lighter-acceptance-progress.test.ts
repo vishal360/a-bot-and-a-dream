@@ -1,5 +1,5 @@
 import { test, expect } from 'bun:test';
-import { existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { pathToFileURL } from 'node:url';
@@ -100,3 +100,33 @@ test('explicit finalization failure is unaccepted, with PID and duration retaine
     expect(existsSync(join(f.dir, 'report.json'))).toBe(false);
   } finally { f.close(); }
 });
+
+const windowsPowerShell = process.platform === 'win32' ? Bun.which('pwsh.exe') ?? Bun.which('powershell.exe') : null;
+test.skipIf(!windowsPowerShell)('Windows status shows fresh UTC heartbeats and distinguishes elapsed time from the final verdict', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'dream-acceptance-status-'));
+  const id = '11111111-1111-4111-8111-111111111111';
+  const run = join(root, 'data', 'acceptance', id);
+  const script = join(root, 'scripts', 'check-status.ps1');
+  try {
+    mkdirSync(run, { recursive: true });
+    mkdirSync(join(root, 'scripts'));
+    copyFileSync(new URL('../scripts/check-status.ps1', import.meta.url), script);
+    const show = async (elapsedMs: number, heartbeatAgeMs: number) => {
+      await Bun.write(join(run, 'run.json'), JSON.stringify({
+        ...context, ...details, pid: process.pid, observationElapsedMs: elapsedMs, phase: 'observing',
+        state: 'streaming', healthy: true, complete: false, updatedAt: new Date(Date.now() - heartbeatAgeMs).toISOString(),
+      }));
+      const result = Bun.spawnSync([windowsPowerShell!, '-NoProfile', '-NonInteractive', '-File', script, '-RunId', id]);
+      expect(result.exitCode, result.stderr.toString()).toBe(0);
+      return result.stdout.toString();
+    };
+    const fresh = await show(46008000, 0);
+    expect(fresh).toMatch(/Observation progress.*53[.,]25\s*%/);
+    expect(fresh).not.toContain('Heartbeat is stale');
+    expect(fresh).toContain('Final acceptance verdict pending.');
+    const over = await show(86401000, 180000);
+    expect(over).toMatch(/Observation progress.*100[.,]00\s*%/);
+    expect(over).toContain('Heartbeat is stale');
+    expect(over).toContain('Final acceptance verdict pending.');
+  } finally { rmSync(root, { recursive: true, force: true }); }
+}, 15000);

@@ -8,7 +8,8 @@
  *    bun run scripts/research-holdouts.ts freeze --protocol <file.json> --confirm FREEZE
  *    bun run scripts/research-holdouts.ts list [--limit 20]
  *    bun run scripts/research-holdouts.ts show <registration-id>
- *  Options: --db <registry.sqlite> (default $ALGORY_RESEARCH_TRIALS_DB or data/research-trials.sqlite)
+ *  Options: --binding <file.json> for a protocol with a BTC evaluator plan;
+ *           --db <registry.sqlite> (default $ALGORY_RESEARCH_TRIALS_DB or data/research-trials.sqlite)
  */
 import { existsSync, lstatSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -23,11 +24,13 @@ import { canonicalParams } from '../src/promotion';
 import { inspectAcceptance } from './inspect-lighter-acceptance';
 import { hashAcceptanceSources, readEvidenceFile, type EvidenceHash } from './lighter-acceptance-evidence';
 import { verifyLighterBtcFeeBinding } from '../src/lighter-fee-schedule';
+import { BTC_PREFLIGHT_INPUT_LIMITS, checkBtcEvaluatorPlanAtFreeze } from '../src/btc-preflight-binding';
+import { strictJsonParse } from '../src/paper-release-manifest';
 
 const UUID = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/;
 const EVIDENCE_PATH = /^(?:docs|research|scripts|src|data\/(?:funding|funding-evidence|holdout-evidence))\/[A-Za-z0-9_./-]{1,180}$/;
 type Inspector = (directory: string) => Promise<{ status: string; sustainedFeedAccepted: boolean; reportSha256?: string }>;
-export type MaterialOptions = { inspect?: Inspector; acceptanceDirectory?: (id: string) => string };
+export type MaterialOptions = { inspect?: Inspector; acceptanceDirectory?: (id: string) => string; evaluatorBindingBytes?: Uint8Array };
 const canonicalSources = (sources: EvidenceHash[]) => JSON.stringify([...sources].map(({ file, bytes, sha256 }) => ({ file, bytes, sha256 })).sort((a, b) => a.file < b.file ? -1 : a.file > b.file ? 1 : 0));
 /** The sustained-feed evidence must be the exact report bytes the inspector verified, for a
  *  BTC-only observation of market 1, produced by the CURRENT observer sources. */
@@ -62,6 +65,8 @@ async function sustainedFeedFailures(root: string, directory: string, expectedSh
 export async function materialChecks(root: string, protocol: HoldoutProtocol, options: MaterialOptions = {}): Promise<string[]> {
   const inspect = options.inspect ?? inspectAcceptance, acceptanceDirectory = options.acceptanceDirectory ?? ((id: string) => resolve(root, 'data/acceptance', id));
   const failures: string[] = [];
+  let engine: ReturnType<typeof engineIdentity> | undefined;
+  let feeBytes: Uint8Array | undefined;
   const registry = new StrategyRegistry();
   for (const strategy of [...builtinStrategies, ...researchStrategies]) registry.register(strategy);
   protocol.candidates.forEach((c, i) => {
@@ -73,7 +78,8 @@ export async function materialChecks(root: string, protocol: HoldoutProtocol, op
   });
   try {
     for (const entry of protocol.engine.entries) assertSafePath(resolve(root, entry), root);
-    if (engineIdentity(root, protocol.engine.entries).hash !== protocol.engine.hash) failures.push('engine.hash differs from the current source closure of engine.entries');
+    engine = engineIdentity(root, protocol.engine.entries);
+    if (engine.hash !== protocol.engine.hash) failures.push('engine.hash differs from the current source closure of engine.entries');
   } catch (e) { failures.push(`engine: ${(e as Error).message}`); }
   const readMatchedFile = (ref: string, sha256: string, maxBytes = 16 * 1024 * 1024) => {
     if (!EVIDENCE_PATH.test(ref) || ref.split('/').some(part => part === '..' || part === '.')) throw new Error('ref must be a repo-relative evidence path');
@@ -95,19 +101,30 @@ export async function materialChecks(root: string, protocol: HoldoutProtocol, op
         } else if (gate === 'evaluation-runner' && !protocol.engine.entries.includes(ev.ref)) failures.push(`${at}: runner must be one of engine.entries`);
         else {
           const bytes = readMatchedFile(ev.ref, ev.sha256, gate === 'fee-tier' ? 16 * 1024 : undefined);
-          if (gate === 'fee-tier') verifyLighterBtcFeeBinding(JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes)), protocol.costs);
+          if (gate === 'fee-tier') {
+            verifyLighterBtcFeeBinding(JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes)), protocol.costs);
+            if (entry.evidence.length === 1) feeBytes = bytes;
+          }
         }
       } catch (e) { failures.push(`${at}: ${(e as Error).message}`); }
     }
   }
+  if (protocol.btcEvaluatorPlanSha256) {
+    if (!options.evaluatorBindingBytes) failures.push('BTC evaluator plan is pinned; supply --binding <file>');
+    if (!feeBytes) failures.push('BTC evaluator plan needs exactly one verified fee-tier artifact');
+    if (options.evaluatorBindingBytes && feeBytes && engine) {
+      failures.push(...checkBtcEvaluatorPlanAtFreeze(protocol, options.evaluatorBindingBytes, feeBytes, engine).map(issue => `${issue.field}: ${issue.reason}`));
+    }
+  } else if (options.evaluatorBindingBytes) failures.push('--binding requires btcEvaluatorPlanSha256 in the protocol');
   return failures;
 }
 
-function readProtocol(file: string) {
+function readBoundedFile(file: string, limit: number, label: string) {
   const path = assertSafePath(resolve(file));
-  if (!existsSync(path) || !lstatSync(path).isFile() || lstatSync(path).size > HOLDOUT_LIMITS.protocolBytes) throw new Error('Protocol must be an ordinary file of at most 32 KiB');
+  if (!existsSync(path) || !lstatSync(path).isFile() || lstatSync(path).size > limit) throw new Error(`${label} must be an ordinary file of at most ${limit / 1024} KiB`);
   const bytes = readFileSync(path);
-  return { raw: JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes)), fileSha256: sha256Hex(bytes) };
+  if (bytes.length > limit) throw new Error(`${label} exceeds its size bound`);
+  return bytes;
 }
 const report = (validation: ReturnType<typeof validateHoldoutProtocol>) => ({
   valid: validation.errors.length === 0 && !validation.draft, draft: validation.draft, errors: validation.errors,
@@ -120,13 +137,16 @@ if (import.meta.main) {
   const arg = (name: string) => { const i = args.indexOf(`--${name}`); return i >= 0 && args[i + 1] !== undefined ? args[i + 1] : null; };
   const db = () => arg('db') ? resolve(arg('db')!) : trialsPath(root);
   if (!command || command === '--help') {
-    console.log('Usage: bun run scripts/research-holdouts.ts validate --protocol <file> | freeze --protocol <file> --confirm FREEZE | list [--limit N] | show <id>\nRead-only except freeze. No admit, consume, score or override command exists.');
+    console.log('Usage: bun run scripts/research-holdouts.ts validate --protocol <file> [--binding <file>] | freeze --protocol <file> [--binding <file>] --confirm FREEZE | list [--limit N] | show <id>\nRead-only except freeze. No admit, consume, score or override command exists.');
   } else if (command === 'validate' || command === 'freeze') {
     const file = arg('protocol');
     if (!file) throw new Error('--protocol <file> required');
-    const { raw, fileSha256 } = readProtocol(file);
+    const bytes = readBoundedFile(file, HOLDOUT_LIMITS.protocolBytes, 'Protocol');
+    const raw = strictJsonParse(bytes);
+    const fileSha256 = sha256Hex(bytes);
     const validation = validateHoldoutProtocol(raw);
-    const material = validation.protocol ? await materialChecks(root, validation.protocol) : [];
+    const binding = arg('binding');
+    const material = validation.protocol ? await materialChecks(root, validation.protocol, { evaluatorBindingBytes: binding ? readBoundedFile(binding, BTC_PREFLIGHT_INPUT_LIMITS.binding, 'BTC evaluator binding') : undefined }) : [];
     const result: Record<string, unknown> = { ...report(validation), materialFailures: material, protocolFileSha256: fileSha256, registered: false,
       scope: 'Preregistration only; no scoring, promotion, risk change or trading authority' };
     const ok = result.valid === true && material.length === 0;

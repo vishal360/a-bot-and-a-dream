@@ -11,6 +11,7 @@ import { LighterStream } from './lighter-stream';
 import { replayCapture } from './lighter-evidence';
 import { btcFleetEvidenceBrief } from './fleet-evidence-brief';
 import { workbenchView } from './agent-workbench-view';
+import { ActionError, WorkbenchActions, readBoundedJson } from './agent-workbench-actions';
 import { listNamedWorkspaces } from '../research/workbench/src/workspace';
 import { PaperUpdates } from './paper-updates';
 import { DecisionJournal } from './journal';
@@ -28,9 +29,12 @@ import { DbBackup } from './backup';
 import { ResearchJobs } from './research-jobs';
 import { ResearchTrials, trialsPath } from './research-trials';
 import { ResearchLabTrials } from './research-lab-trials';
+import { readBtcDatasetCatalog } from './btc-dataset-catalog';
 import { registeredFleetReplay, registeredLegacyBacktest } from './research-trial-lanes';
 mkdirSync('data', { recursive: true });
 const store = new Store('data/terminal.sqlite');
+// Fixed lab root (server cwd data/lab); requests only ever supply a validated workspace NAME.
+const workbenchActions = new WorkbenchActions(resolve('data/lab'));
 const operations = new Operations(store, new Vault('data/vault.key'));
 const executionRisk = new ExecutionRisk(store);
 const feed = new LighterStream(store, { marketStats: true, tradeEvidence: true, onUpdate: () => {
@@ -112,12 +116,13 @@ health.start();
 const dbBackup = new DbBackup(store, journal);
 dbBackup.start();
 store.audit('SERVER_START', 'Local paper control plane; all runners paused or halted.');
-const port = Number(process.env.PORT || 3000), origin = `http://127.0.0.1:${port}`;
 const dist = resolve('dist');
 const syncLocks = new Set<string>();
 const server = Bun.serve({
-  hostname: '127.0.0.1', port, maxRequestBodySize: 12 * 1024 * 1024,
-  async fetch(req) {
+  hostname: '127.0.0.1', port: Number(process.env.PORT || 3000), maxRequestBodySize: 12 * 1024 * 1024,
+  async fetch(req, listener) {
+    const port = listener.port;
+    const origin = `http://127.0.0.1:${port}`;
     const url = new URL(req.url);
     const headers = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'" };
     const json = (data: unknown, status = 200) => Response.json(data, { status, headers });
@@ -135,6 +140,11 @@ const server = Bun.serve({
         }
         if (req.method === 'POST') {
           if (![origin, `http://localhost:${port}`].includes(req.headers.get('origin') || '') || !req.headers.get('content-type')?.startsWith('application/json')) return json({ error: 'Same-origin JSON requests required' }, 403);
+          // Synthetic Workbench fixture actions: bounded body (4 KiB), typed actions, fixed subprocess.
+          if (url.pathname === '/api/agents/workbench/actions') {
+            try { return json(await workbenchActions.execute(await readBoundedJson(req)), 200); }
+            catch (error) { return json({ error: error instanceof ActionError ? error.message : 'The Workbench action failed' }, error instanceof ActionError ? error.status : 400); }
+          }
           const body = await req.json();
           if (url.pathname === '/api/research/jobs') return json(researchLab.submit(body), 202);
           const cancelResearch = url.pathname.match(/^\/api\/research\/jobs\/([a-f0-9-]{36})\/cancel$/);
@@ -203,6 +213,7 @@ const server = Bun.serve({
         }
         if (req.method !== 'GET') return json({ error: 'Method not allowed' }, 405);
         if (url.pathname === '/api/research/catalog') return json(researchJobs.catalog());
+        if (url.pathname === '/api/research/datasets') return json(readBtcDatasetCatalog(resolve('data')));
         if (url.pathname === '/api/research/attempts') return json({ attempts: researchJobs.attempts(url.searchParams.get('jobId') ?? undefined), scope: 'Accepted Research Lab submissions only; not a complete statistical trials ledger' });
         const researchEvidence = url.pathname.match(/^\/api\/research\/jobs\/([a-f0-9-]{36})\/evidence$/);
         if (researchEvidence) return json(researchJobs.evidence(researchEvidence[1], url.searchParams.get('attemptId') ?? undefined));
@@ -241,7 +252,8 @@ const server = Bun.serve({
           const name = url.searchParams.get('workspace');
           try {
             const lab = resolve('data/lab');
-            return json(name === null ? { workspaces: listNamedWorkspaces(lab) } : workbenchView(lab, name));
+            return json(name === null ? { workspaces: listNamedWorkspaces(lab), catalog: WorkbenchActions.catalog() }
+              : { ...workbenchView(lab, name), dashboardWorkers: workbenchActions.workerStatus(name) });
           }
           catch { return json({ error: 'The named fixture workspace is unavailable or failed validation.' }, 400); }
         }
@@ -278,4 +290,4 @@ const server = Bun.serve({
     } catch (error) { return json({ error: error instanceof Error ? error.message : 'Request failed' }, 400); }
   }
 });
-console.log(`A Bot and a Dream: ${origin} — PAPER ONLY (port ${server.port})`);
+console.log(`A Bot and a Dream: http://127.0.0.1:${server.port} — PAPER ONLY (port ${server.port})`);

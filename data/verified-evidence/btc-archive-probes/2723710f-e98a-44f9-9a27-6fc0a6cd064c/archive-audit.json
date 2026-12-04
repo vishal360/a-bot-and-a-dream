@@ -1,0 +1,306 @@
+{
+  "auditEngine": {
+    "sources": [
+      {
+        "file": "src/archive-audit.ts",
+        "sha256": "6ce2df4bb04f5e56f92b7a8e5135ffc91941223990fa1b64736e18c73ca8e4cc"
+      },
+      {
+        "file": "src/lighter-evidence.ts",
+        "sha256": "96417d3672c398aae2dee954b43b7df9d24946b0f1c185521daac0342cb22ab2"
+      },
+      {
+        "file": "src/lighter-book.ts",
+        "sha256": "6ba2a99c032450faf64c5cc0d6e8f55d7b4b6836845528e0453eb2942db60cd3"
+      },
+      {
+        "file": "src/lighter-stats.ts",
+        "sha256": "2d75683f6ad8a2de463a976c4cd7d38c37330625a3cd184f7ef3875027c36bc0"
+      },
+      {
+        "file": "src/lighter-trades.ts",
+        "sha256": "46e4a57887b177d70d8253f36f6672d720f09534a788081391c28bc95a719fe6"
+      },
+      {
+        "file": "src/paper-math.ts",
+        "sha256": "4827bd2f9f5e7ff8822b31c20f6deafd63fa1ae5f43189ad812e4e40e5407241"
+      },
+      {
+        "file": "src/path-safety.ts",
+        "sha256": "e0434a0b060a9d774eb7ecb8b51e0e6bd136d313a31e1f40a10e883997eef15a"
+      },
+      {
+        "file": "src/backup-verification.ts",
+        "sha256": "a9c4d2a051a16521f08380254fc874e7c6325c0d7f5baf47be251573564d528f"
+      }
+    ]
+  },
+  "captures": {
+    "count": 1,
+    "entries": [
+      {
+        "captureId": "c1f58bb4-89ae-4d2f-9113-709de6c10842",
+        "detail": null,
+        "endedMs": 1796220640695,
+        "file": "2026-12-02/1796220579685-c1f58bb4-89ae-4d2f-9113-709de6c10842.json",
+        "frames": 1693,
+        "integrity": "qualified",
+        "markets": [
+          "BTC"
+        ],
+        "note": null,
+        "reason": null,
+        "recordedPathName": "matches-canonical",
+        "segment": "c1f58bb4-89ae-4d2f-9113-709de6c10842",
+        "semantic": "rooted",
+        "startedMs": 1796220579685,
+        "state": "closed"
+      }
+    ],
+    "truncated": false
+  },
+  "coverage": [
+    {
+      "authentication": "none: public read-only stream; no account, order, fill or settlement evidence",
+      "bars": {
+        "1h": {
+          "bookAndStats": {
+            "includingLegacy": 0,
+            "qualified": 0
+          },
+          "bookOnly": {
+            "includingLegacy": 0,
+            "qualified": 0
+          },
+          "longestWithinOneRunBookAndStats": {
+            "includingLegacy": 0,
+            "qualified": 0
+          }
+        },
+        "1m": {
+          "bookAndStats": {
+            "includingLegacy": 0,
+            "qualified": 0
+          },
+          "bookOnly": {
+            "includingLegacy": 0,
+            "qualified": 0
+          },
+          "longestWithinOneRunBookAndStats": {
+            "includingLegacy": 0,
+            "qualified": 0
+          }
+        },
+        "5m": {
+          "bookAndStats": {
+            "includingLegacy": 0,
+            "qualified": 0
+          },
+          "bookOnly": {
+            "includingLegacy": 0,
+            "qualified": 0
+          },
+          "longestWithinOneRunBookAndStats": {
+            "includingLegacy": 0,
+            "qualified": 0
+          }
+        }
+      },
+      "bookAndStatsMs": {
+        "includingLegacy": 59276,
+        "qualified": 59276
+      },
+      "bookHealthyMs": {
+        "includingLegacy": 60116,
+        "qualified": 60116
+      },
+      "captureObservedFrameSpanMs": {
+        "count": 1,
+        "max": 60286,
+        "median": 60286
+      },
+      "days": [
+        {
+          "bars1mBookAndStats": 0,
+          "bars1mBookAndStatsQualified": 0,
+          "bookAndStatsMs": 59276,
+          "bookAndStatsQualifiedMs": 59276,
+          "day": "2026-12-02"
+        }
+      ],
+      "frames": {
+        "bookUpdates": 1184,
+        "clockBreaks": 0,
+        "snapshots": 1,
+        "statsFrames": 58,
+        "tradeFrames": 450,
+        "tradeRecords": 1726
+      },
+      "funding": {
+        "accountSettlement": "not-observable-from-public-captures",
+        "overlapChecked": false,
+        "publicStatsObservations": {
+          "distinctFundingTimestamps": 1,
+          "distinctRates": 1,
+          "firstFundingTimestampMs": 1796220000000,
+          "lastFundingTimestampMs": 1796220000000
+        },
+        "status": "not-supplied",
+        "venueCorroborated": false
+      },
+      "gaps": {
+        "basis": "union of observed runs across segments; touching runs from independent segments show no gap here but are never joined for bar counts",
+        "bookAndStats": {
+          "bins": {
+            "gt24h": 0,
+            "le1h": 0,
+            "le24h": 0,
+            "le5m": 0,
+            "le5s": 0,
+            "le60s": 0
+          },
+          "count": 0,
+          "maxMs": 0,
+          "totalMs": 0
+        },
+        "bookHealthy": {
+          "bins": {
+            "gt24h": 0,
+            "le1h": 0,
+            "le24h": 0,
+            "le5m": 0,
+            "le5s": 0,
+            "le60s": 0
+          },
+          "count": 0,
+          "maxMs": 0,
+          "totalMs": 0
+        }
+      },
+      "identity": "BTC:1:p1:s5",
+      "overlap": {
+        "basis": "observed frame receipt times",
+        "duplicateBookCoverageMs": 0,
+        "overlappingObservedSegmentPairs": 0
+      },
+      "receiptSpanMs": 60286,
+      "segments": {
+        "count": 1,
+        "list": [
+          {
+            "bookAndStatsMs": 59276,
+            "bookHealthyMs": 60116,
+            "id": "c1f58bb4-89ae-4d2f-9113-709de6c10842",
+            "integrity": "qualified",
+            "lastState": "closed",
+            "manifestEndedMs": 1796220640695,
+            "manifestStartedMs": 1796220579685,
+            "members": 1,
+            "observedEndMs": 1796220640675,
+            "observedStartMs": 1796220580389,
+            "rolls": 0
+          }
+        ],
+        "truncated": false
+      },
+      "statsFreshMs": {
+        "includingLegacy": 59446,
+        "qualified": 59446
+      },
+      "trades": {
+        "blockTimeFirstMs": 1796179413164,
+        "blockTimeLastMs": 1796220639935,
+        "continuity": "unproven",
+        "uniqueCountCapped": false,
+        "uniqueTradeIds": 1715,
+        "venueNativeTradeCandles": "not-derivable: public trade continuity is unproven"
+      }
+    }
+  ],
+  "files": {
+    "dayFolders": [
+      "2026-12-02"
+    ],
+    "missing": 0,
+    "recordedPathNameDiffers": 0,
+    "skippedEntries": 0,
+    "tmpFiles": 0,
+    "unindexed": {
+      "count": 0,
+      "sample": []
+    }
+  },
+  "index": {
+    "conflictingCaptureIds": {
+      "count": 0,
+      "sample": []
+    },
+    "duplicateRows": 0,
+    "invalidRecords": {
+      "count": 0,
+      "sample": []
+    },
+    "rows": 1,
+    "uniqueCaptureIds": 1,
+    "unparseableLines": {
+      "count": 0,
+      "sample": []
+    }
+  },
+  "inputs": {
+    "clockToleranceMs": 1000,
+    "indexBytes": 650,
+    "indexSha256": "6f1bde921c16ca063ce8fc1f440978789fe2121dbd0a8cdfd9eb3e8d66e8c72e",
+    "maxCaptureFileBytes": 16777216,
+    "maxSidecarBytes": 65536,
+    "researchMaxGapMs": 5000,
+    "resolutionsMs": {
+      "1h": 3600000,
+      "1m": 60000,
+      "5m": 300000
+    }
+  },
+  "integrity": {
+    "independentCopyVerified": false,
+    "legacyInternalHashOnly": 0,
+    "qualified": 1,
+    "refused": 0,
+    "refusedByReason": {},
+    "rootedCaptures": 1,
+    "stitchedSuccessors": 0,
+    "unrootedSuccessors": 0
+  },
+  "limits": [
+    "Local integrity only: hashes and manifests do not prove independent or off-machine copies.",
+    "Coverage is observed public-feed coverage with intervals ending at the last observed frame; it is not a 24-hour feed acceptance result.",
+    "Trade continuity is unproven; quote-derived bars are not venue trade candles and carry no traded volume.",
+    "Funding is not supplied or settled here; public stats observations are not account settlement or venue corroboration.",
+    "Strategy rows are a metadata classification; no strategy was evaluated and no trading result was computed."
+  ],
+  "markets": {
+    "identityConflict": false,
+    "observedIdentities": [
+      "BTC:1:p1:s5"
+    ],
+    "selected": [
+      "BTC:1:p1:s5"
+    ],
+    "selectedObserved": true
+  },
+  "reportSha256": "f88c3aae5ff3e3070607abe8bf6b8284d1690cacea9f3bb0d55dc5d452a4e194",
+  "scope": {
+    "market": "BTC",
+    "purpose": "data-integrity-coverage-and-strategy-metadata-only",
+    "strategyEvaluation": false,
+    "tradingResults": false
+  },
+  "span": {
+    "basis": "observed = accepted frame receipt times; manifest = capture lifecycle bounds, which can extend long after the last frame",
+    "manifestFirstStartedMs": 1796220579685,
+    "manifestLastEndedMs": 1796220640695,
+    "observedFirstFrameMs": 1796220580389,
+    "observedLastFrameMs": 1796220640675
+  },
+  "strategies": null,
+  "version": "archive-audit/v1"
+}

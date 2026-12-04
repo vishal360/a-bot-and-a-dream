@@ -15,7 +15,7 @@ import { units } from './paper-math';
 import { matchIocWithFee } from './paper-fee-matching';
 import { feeBpsToPpm } from './fee-rate';
 import { fundingPayment } from './paper-ledger';
-import { validateFundingHistory, type FundingHistoryInput, type FundingCoverage } from './replay-funding';
+import { FUNDING_HOUR_SECONDS, validateFundingHistory, type FundingHistoryInput, type FundingCoverage } from './replay-funding';
 import { BTC_HOURLY_BREAKOUT, evaluateHourlyBreakout, type SignalTarget } from './btc-hourly-breakout';
 
 export const BTC_EXECUTION_EVALUATOR_VERSION = 'btc-execution-evaluator/v3';
@@ -102,13 +102,31 @@ function validate(input: EvaluatorInput) {
   const id = input.identity;
   if (!id || id.venue !== BTC_IDENTITY.venue || id.symbol !== BTC_IDENTITY.symbol || id.marketId !== BTC_IDENTITY.marketId) fail('identity must be lighter / BTC / market 1');
   const m = input.market;
-  if (!m || !int(m.sizeDecimals, 0, 8) || !int(m.priceDecimals, 0, 8)) fail('market sizeDecimals and priceDecimals must be integers 0..8');
-  const minBase = decimal(m.minBaseAmount, m.sizeDecimals, 'minBaseAmount');
-  if (minBase <= 0n) fail('minBaseAmount must be positive');
   const w = input.window;
   if (!w || !int(w.fromMs, 0, 8.64e15) || !int(w.toMs, 0, 8.64e15) || w.fromMs % HOUR || w.toMs % HOUR || w.toMs <= w.fromMs) fail('window must be hour-aligned UTC milliseconds with fromMs < toMs');
   if ((w.toMs - w.fromMs) / HOUR > EVALUATOR_LIMITS.maxWindowHours) fail(`window exceeds ${EVALUATOR_LIMITS.maxWindowHours} hours`);
-  const c = input.config;
+  const { capital, quantity, minBase } = validateBtcEvaluatorConfig(m, input.config);
+
+  // Bars: strict complete-hour validation comes from the breakout module; window bounds here.
+  if (!Array.isArray(input.hours) || input.hours.length === 0) fail('hours must be a non-empty array');
+  const signals = evaluateHourlyBreakout(input.hours);
+  for (const s of signals) if (s.openTime < w.fromMs || s.openTime + HOUR > w.toMs) fail('every bar must lie inside the window');
+
+  // Funding: full required coverage of [fromMs, toMs), validated by the existing admission.
+  if (!input.funding) fail('funding history is required; unknown funding is refused');
+  let funding: { coverage: FundingCoverage; rows: { timestamp: number; value: string; direction: 'long' | 'short' }[] };
+  try { funding = validateFundingHistory(input.funding, { market_id: BTC_IDENTITY.marketId, symbol: BTC_IDENTITY.symbol }, w.fromMs / 1000, w.toMs / 1000 - FUNDING_HOUR_SECONDS); }
+  catch (e) { fail(`funding: ${(e as Error).message}`); }
+
+  const books = normalizeBtcObservations(input.observations, m, w);
+  return { signals, funding, books, capital, quantity, minBase };
+}
+
+/** Shared validation of the exact values consumed by the matcher. */
+export function validateBtcEvaluatorConfig(m: EvaluatorInput['market'], c: EvaluatorConfig) {
+  if (!m || !int(m.sizeDecimals, 0, 8) || !int(m.priceDecimals, 0, 8)) fail('market sizeDecimals and priceDecimals must be integers 0..8');
+  const minBase = decimal(m.minBaseAmount, m.sizeDecimals, 'minBaseAmount');
+  if (minBase <= 0n) fail('minBaseAmount must be positive');
   if (!c || typeof c !== 'object') fail('config required');
   try { feeBpsToPpm(c.feeBps); }
   catch (error) { fail(`feeBps: ${(error as Error).message}`); }
@@ -122,24 +140,16 @@ function validate(input: EvaluatorInput) {
   if (capital <= 0n) fail('capital must be positive');
   if (quantity < minBase) fail('orderQuantity is below minBaseAmount');
   asNumber(quantity, m.sizeDecimals, 'orderQuantity');
+  return { capital, quantity, minBase };
+}
 
-  // Bars: strict complete-hour validation comes from the breakout module; window bounds here.
-  if (!Array.isArray(input.hours) || input.hours.length === 0) fail('hours must be a non-empty array');
-  const signals = evaluateHourlyBreakout(input.hours);
-  for (const s of signals) if (s.openTime < w.fromMs || s.openTime + HOUR > w.toMs) fail('every bar must lie inside the window');
-
-  // Funding: full required coverage of [fromMs, toMs), validated by the existing admission.
-  if (!input.funding) fail('funding history is required; unknown funding is refused');
-  let funding: { coverage: FundingCoverage; rows: { timestamp: number; value: string; direction: 'long' | 'short' }[] };
-  try { funding = validateFundingHistory(input.funding, { market_id: BTC_IDENTITY.marketId, symbol: BTC_IDENTITY.symbol }, w.fromMs / 1000, w.toMs / 1000 - 1); }
-  catch (e) { fail(`funding: ${(e as Error).message}`); }
-
-  // Observations: bounded, strictly sequenced, exact precision, ordered and uncrossed.
-  if (!Array.isArray(input.observations) || input.observations.length > EVALUATOR_LIMITS.maxObservations) fail(`observations must be an array of at most ${EVALUATOR_LIMITS.maxObservations}`);
+/** Shared structural book checks. Market precision and window have already been validated. */
+export function normalizeBtcObservations(observations: unknown, m: EvaluatorInput['market'], w: EvaluatorInput['window']): Book[] {
+  if (!Array.isArray(observations) || observations.length > EVALUATOR_LIMITS.maxObservations) fail(`observations must be an array of at most ${EVALUATOR_LIMITS.maxObservations}`);
   const books: Book[] = [];
-  for (let i = 0; i < input.observations.length; i++) {
-    if (!(i in input.observations)) fail(`observation ${i}: sparse array hole`);
-    const o = input.observations[i], prev = books.at(-1);
+  for (let i = 0; i < observations.length; i++) {
+    if (!(i in observations)) fail(`observation ${i}: sparse array hole`);
+    const o = observations[i], prev = books.at(-1);
     if (!o || !int(o.seq, 0, Number.MAX_SAFE_INTEGER) || !int(o.receivedMs, 0, 8.64e15) || !int(o.publicationMs, 0, 8.64e15)) fail(`observation ${i}: seq, receivedMs and publicationMs must be safe integers`);
     if (prev && (o.seq <= prev.seq || o.receivedMs < prev.receivedMs)) fail(`observation ${i}: seq must strictly increase and receivedMs must not decrease`);
     if (o.receivedMs < w.fromMs || o.receivedMs >= w.toMs) fail(`observation ${i}: receivedMs outside the window`);
@@ -158,7 +168,7 @@ function validate(input: EvaluatorInput) {
     if (bids[0][0] >= asks[0][0]) fail(`observation ${i}: crossed or locked book`);
     books.push({ seq: o.seq, receivedMs: o.receivedMs, publicationMs: o.publicationMs, bids, asks });
   }
-  return { signals, funding, books, capital, quantity, minBase };
+  return books;
 }
 
 // ---------- engine ----------
@@ -298,8 +308,8 @@ function flatGrid(input: EvaluatorInput, capital: bigint): EquityPoint[] {
 }
 
 // ---------- identity ----------
-const canonical = (value: unknown): string => JSON.stringify(value, (_k, v) => v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map(k => [k, v[k]])) : v);
-const sha256 = (value: unknown) => createHash('sha256').update(canonical(value)).digest('hex');
+export const canonicalEvaluatorJson = (value: unknown): string => JSON.stringify(value, (_k, v) => v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map(k => [k, v[k]])) : v);
+export const evaluatorDigest = (value: unknown) => createHash('sha256').update(canonicalEvaluatorJson(value)).digest('hex');
 
 /** Deterministic evaluation of the draft breakout and two baselines on identical inputs. Throws on any unqualified input. */
 export function evaluateBtcExecution(raw: EvaluatorInput) {
@@ -314,7 +324,7 @@ export function evaluateBtcExecution(raw: EvaluatorInput) {
     version: BTC_EXECUTION_EVALUATOR_VERSION, purpose: 'research-evaluation-core-not-economic-evidence',
     identity: BTC_IDENTITY, market: input.market, window: input.window, config: input.config, policies: POLICIES,
     rule: { id: BTC_HOURLY_BREAKOUT.id, version: BTC_HOURLY_BREAKOUT.version },
-    inputs: { hoursSha256: sha256(input.hours), observationsSha256: sha256(input.observations), observations: input.observations.length,
+    inputs: { hoursSha256: evaluatorDigest(input.hours), observationsSha256: evaluatorDigest(input.observations), observations: input.observations.length,
       funding: { sourceDigest: v.funding.coverage.sourceDigest, status: v.funding.coverage.status, requiredHours: v.funding.coverage.requiredHours.length,
         independentlyCorroborated: false, venueValidated: false } },
     strategy,
@@ -327,5 +337,5 @@ export function evaluateBtcExecution(raw: EvaluatorInput) {
       'Equity points are cash plus best-bid repricing of open exposure, or null when no valid mark exists; they are not executable values. Funding at toMs is excluded.',
     ],
   };
-  return { ...body, resultSha256: sha256(body) };
+  return { ...body, resultSha256: evaluatorDigest(body) };
 }

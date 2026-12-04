@@ -1,0 +1,42 @@
+{
+  "automationAuthorized": false,
+  "counts": {
+    "accepted": 31414,
+    "connections": 3,
+    "disconnects": 2,
+    "frames": 31456,
+    "gaps": 0,
+    "invalid": 0,
+    "recordingFailures": 0,
+    "stale": 2,
+    "tradeFrames": 6419
+  },
+  "errors": [
+    "Host wall time diverged from elapsed monotonic time",
+    "Requested UTC window lacked one continuous qualified archive run"
+  ],
+  "executionEnabled": false,
+  "finishedAt": "2026-12-02T14:31:38.412Z",
+  "maxMiB": 512,
+  "metadata": {
+    "bytes": 425482,
+    "sha256": "bbbc7679678d52d4db782213d1b2bf66a4d7011f4b1f29c9731189f18431fc3d"
+  },
+  "replay": {
+    "archivedFrames": 31414,
+    "bookAndStatsMs": 1195716,
+    "digest": "38498feee55a759ef89db3afa37532549047b67c549643c917df58f320821418",
+    "longestContiguousHours": 0,
+    "qualifiedCaptures": 17
+  },
+  "schedule": {
+    "utcHours": 1
+  },
+  "schema": "algory-btc-archive-probe-v1",
+  "scope": "Lighter public BTC perpetual market 1",
+  "startedAt": "2026-12-02T14:11:20.146Z",
+  "state": "failed",
+  "targetEndMs": 1796227200000,
+  "targetStartMs": 1796223600000,
+  "venueFundingVerified": false
+}

@@ -228,6 +228,7 @@ at most 32 KiB.
 | `uncertainty` | `stationary-block-bootstrap`, alpha in (0, 0.5], replications, mean block seconds, minimum trades. |
 | `rejection` | Minimum excess vs each benchmark, maximum drawdown, and `reject` for insufficient data, incomplete coverage and evaluation failure. No softer value exists. |
 | `gates` | Exactly `sustained-feed`, `funding-semantics`, `fee-tier` and `evaluation-runner`, each either `{status: "open", reason}` or `{status: "satisfied", evidence: [{ref, sha256}]}`. |
+| `btcEvaluatorPlanSha256` | Optional commitment for the BTC evaluator plan. When present, `validate` and `freeze` require `--binding <file>` and verify it against the committed settings, the fee artifact and the current engine. [BTC evaluator plan](BTC_PREFLIGHT_BINDING.md#commit-the-evaluator-plan-before-registration) |
 
 **Drafts:** any `open` gate makes the protocol a draft. `validate` and `freeze` report it with
 the remaining gate work, and the registry refuses to register it, so missing evidence is never
@@ -297,22 +298,23 @@ followed by `reconcile`), leaves the holdout consumed. A new hypothesis needs a 
 with a later window. The ordinary `admit` refuses the `prospective-holdout` lane.
 
 The caller must derive the provenance values (capture IDs, SHA-256, start/end, frames, funding
-digest and coverage) from the exact exports it scores, using `replayCapture` and
+digest, coverage and funding `observedAt`) from the exact exports it scores, using `replayCapture` and
 `validateFundingHistory`. The registry binds those values to the frozen window. It does not
-re-read capture bytes.
+re-read capture bytes. BTC scoring uses the half-open window `[start, end)`.
+Funding must cover through `end - 1 hour`. Every supplied row must be at least
+one hour old at observation, and admission refuses a future observation timestamp.
+A history ending at the last scored boundary can qualify as early as `end`.
+A history that includes the next window's boundary needs the additional hour.
+Refusal leaves the holdout unused.
 
 ### Remaining gate work before any real registration
 
-All four gates are open today, so every real protocol is a draft:
+1. **sustained-feed:** Azure run `3a681b9a-ef3b-4c9f-b1cd-3525d9f0cb54` passed. The freeze verifier must be able to read and re-inspect the pinned report and its evidence. [Azure evidence](CLOUD_ACCEPTANCE.md#azure-student-subscription)
+2. **funding-semantics:** obtain reviewed funding eligibility, ordering and rounding evidence. Public history and pool comparisons are available. [Funding evidence](LIGHTER_FUNDING_EVIDENCE.md)
+3. **fee-tier:** bind the selected Standard regular-IOC fee artifact to the protocol costs and evaluator plan. [BTC evaluator plan](BTC_PREFLIGHT_BINDING.md#commit-the-evaluator-plan-before-registration)
+4. **evaluation-runner:** connect material evidence verification, one-use admission, evaluation and terminal sealing in the reviewed production path. The isolated registered fixture verifies the frozen scenarios, benchmarks and rejection rule through the real worker. [Registered rehearsal](BTC_TRIAL_STATISTICS.md#mandatory-scenario-rehearsal)
 
-1. **sustained-feed:** a verified 24-hour Lighter observation.
-2. **funding-semantics:** reviewed funding eligibility, ordering and rounding evidence.
-3. **fee-tier:** the fee-tier artifact that the costs assume.
-4. **evaluation-runner:** a frozen scored runner that derives provenance from the exact capture
-   and funding bytes, calls `admitHoldoutTrial` before scoring, applies both benchmarks and the
-   frozen rejection rule, and seals the trial.
-
-No registration, real data, scoring or deployment was performed by this implementation.
+The real prospective registration and holdout are still pending.
 
 ## Failure handling
 

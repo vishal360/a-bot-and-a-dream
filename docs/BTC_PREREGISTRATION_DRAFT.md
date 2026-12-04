@@ -25,7 +25,7 @@ Source: `src/btc-hourly-breakout.ts` (`btc-hourly-breakout-draft`, version `draf
 
 - **Screening candles:** sealed bundle `[2026-08-30, 2026-11-28)`, 25,920 contiguous 5-minute candles. Bundle digest `f85e19440c20fde31e565b33811b3e7ed3eb9e50350cdbf79655097d726ef2e1`, normalized klines digest `2ec8ff3ba133a22c4f66ed586df6daeff63228839d0e82d4c99ffed762c13b9a`. Venue trade candles: screening only, not depth or fills.
 - **Funding:** public hourly history for BTC market 1, 2026-08-30 00:00 to 2026-11-27 23:00 UTC inclusive (2,160 rows). Public history, not account settlement. Comparison status: [LIGHTER_FUNDING_EVIDENCE.md](LIGHTER_FUNDING_EVIDENCE.md).
-- **Execution evidence:** **missing.** The quote/depth archive has no complete hour bucket in the audited snapshot. Any claim about fills, slippage or capacity needs qualified execution evidence first.
+- **Execution evidence:** **missing for the prospective trial.** The December 2 re-audit found two complete UTC hours in disjoint spans, with 108 complete minutes in the longest continuous run. The in-window rule needs at least 25 complete hours before its first possible decision. See the [data verdict](BTC_DATA_VERDICT.md) for the displayed-book diagnostic and the coverage still required for fills, slippage and capacity.
 
 ## Split and holdout
 
@@ -54,7 +54,7 @@ Source: `src/btc-hourly-breakout.ts` (`btc-hourly-breakout-draft`, version `draf
 
 - **Fee tier and order path.** Use the [Standard fee binding](../research/lighter-btc-standard-fee.json) for the regular IOC research protocol. The freeze CLI checks its exact bytes against the recorded digest and matches the maker and taker rates to the protocol. Advanced/TWAP and RFQ are outside this order path. Verify the actual account configuration separately before venue execution.
 - **Latency allowance:** **missing.** Stated venue latency is not measured end-to-end latency.
-- **Spread and slippage:** **missing.** These require measured BTC depth at the chosen size from qualified execution evidence.
+- **Spread and slippage:** a [displayed-book diagnostic](BTC_DATA_VERDICT.md#displayed-spread-and-depth-at-size) measured three candidate sizes. Binding the actual sensitivity cases still requires representative qualified depths and latency evidence.
 - **Size:** **missing.** A feasible fixed notional must be chosen from measured depth.
 - **Funding:** causal. Exposure held immediately before an hourly settlement pays or receives that hour's public funding value, until a modeled fill changes the exposure. Account-level settlement is unverified and is reported as such.
 - **Sensitivity range:** declared before freeze: a base case and at least one adverse case for fees, spread/slippage and latency. Results must be reported for every declared case.

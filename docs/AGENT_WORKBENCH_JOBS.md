@@ -287,6 +287,7 @@ it as cancelled. `reconcile` returns `succeeded`, `interrupted`, `cancelled`, `p
 **Mounting rules:**
 
 - **Read-only UI:** poll `status`/`list` only.
+- **Dashboard actions:** mounted as `POST /api/agents/workbench/actions`. See [dashboard actions](AGENT_WORKBENCH_DASHBOARD.md).
 - **Control endpoints:** `submit`/`cancel`/`retry` are quick and safe to serve on request.
 - **`work`:** belongs in a separate supervised worker process. Never run it inside the HTTP server
   process.
@@ -340,11 +341,58 @@ The `SqliteSaver` job tests verify same-trial resume and recovery after a late
 cancellation followed by a worker exit. They require the pinned
 `@langchain/langgraph-checkpoint-sqlite` dependency.
 
+## Process identity and PID reuse
+
+Two layers judge whether a recorded process still exists. Both now use the same rule
+(`research/workbench/src/process-identity.ts`):
+
+- **Job snapshot:** `effectiveState`, read by `status`, `list`, `reconcile`, `cancel` and the
+  dashboard view.
+- **Run lease:** `Workspace.acquireLease`, which decides whether a retry or another worker may
+  take over the run.
+
+**Start identity.** New worker and canceller events carry `worker.start`. New lease tokens are
+`<uuid>.<start>` (the `leases` table and every schema, layout digest and registry file are
+unchanged). The identity is read without a subprocess:
+
+| Platform | Identity | Source |
+| --- | --- | --- |
+| Linux | `linux:<boot_id>:<starttime>` | `/proc/sys/kernel/random/boot_id` and field 22 of `/proc/<pid>/stat`; one bounded read each |
+| Windows | `win32:<creation FILETIME>` | `OpenProcess` with query and synchronize access, a zero-timeout `WaitForSingleObject`, and `GetProcessTimes` through `bun:ffi`. [Microsoft process handles](https://learn.microsoft.com/en-us/windows/desktop/procthread/process-handles-and-identifiers) · [Bun FFI](https://bun.sh/docs/runtime/ffi) |
+
+**Judgement of a recorded holder:**
+
+| Recorded holder | Now | Result |
+| --- | --- | --- |
+| Same host, start recorded | Same PID runs with the same start | Alive: refused, not reconciled |
+| Same host, start recorded | No such process, a zombie, or an exited process with a lingering handle | Dead: reconcile and take over |
+| Same host, start recorded | PID runs with a **different** start | `pid-reused`: dead, taken over (`takenOverFrom.reason`) |
+| Same host, start recorded | Probe cannot tell (access denied, FFI unavailable, unparsable) | **Unknown: fail closed**. Shown as `worker-liveness-unknown`, listed in `reconcile.skippedUnknown`, lease refused (`liveness cannot be determined`) |
+| Same host, no start (legacy record) | — | Previous PID-only check, unchanged |
+| Other host | — | Fail closed (`worker-on-other-host`), unchanged |
+
+"This process" means the same PID and the same start identity. A legacy record with this PID
+still counts as this process. A record with this PID but a different start was written by an
+earlier, dead process, so it is taken over.
+
+**Recovery:**
+
+- **Reused PID:** nothing to do. `reconcile` marks the job `interrupted`, `retry` re-queues it,
+  and `work` takes over the stale lease and completes on the same run and trial.
+- **Unknown liveness:** first make the probe work again. Run the dashboard and workers as the
+  same Windows user, or restore `/proc` access. The next `status`/`reconcile` then decides.
+- **Probe permanently unavailable:** stop every worker for that workspace. If a job is genuinely
+  abandoned, move the fixture workspace aside and start a new one. Do not edit stores or leases by
+  hand.
+- **Legacy records:** these keep the old PID-only behaviour until the PID exits. Any new attempt
+  records a start identity.
+- **Unsupported platforms** (for example macOS): no identity is recorded, so behaviour stays
+  PID-only as before.
+
 ## Known gaps
 
-- **PID liveness:** a reused PID can make a dead worker look alive. The job then stays `running`
-  until that PID exits; it is never run twice. Workers on another host are never reconciled from
-  here.
+- **PID liveness:** a reused PID is detected through the start identity (see above). Legacy
+  records without one, and platforms without a probe, keep the PID-only check.
 - **Late cancellation:** the cooperative cancel cannot interrupt a node mid-way. The longest gap
   is one node.
 - **No cross-database atomicity:** the job event and the registry or artifact writes are separate

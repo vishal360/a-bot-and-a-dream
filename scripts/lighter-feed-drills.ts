@@ -225,20 +225,18 @@ export async function runFeedDrills(directory: URL) {
     f.prime(); const acceptance = new LighterAcceptance();
     const lifecycleDirectory = new URL('slow-heartbeat/', directory); mkdirSync(lifecycleDirectory);
     const lifecycle = new AcceptanceProgress(lifecycleDirectory, { startedAt, pid: process.pid, requestedSeconds: 2, symbols: ['BTC', 'ETH'] });
-    let start = 0;
     await observeAcceptance(2000, { now: () => f.time.mono, sample: () => f.sample(acceptance),
-      sleep: async ms => { f.advance(ms); }, progress: async mono => {
-        start = mono;
+      sleep: async ms => { f.advance(ms); }, progress: async start => {
+        f.advance(3000); // Model synchronous work blocking the event loop before the first await.
         await lifecycle.update({ phase: 'observing', observationElapsedMs: f.time.mono - start, warmupMs: 0,
           state: f.feed.status().state, healthy: f.feed.status().healthy, counts: f.feed.status().counts });
-        f.advance(3000); // Deterministic simulated I/O stall, not measured filesystem latency.
       } });
     const report = fixtureReport(f, acceptance, 2000);
     await lifecycle.finish(report);
     const final = await Bun.file(new URL('report.json', lifecycleDirectory)).json();
     const heartbeat = await Bun.file(new URL('run.json', lifecycleDirectory)).json();
     check('stall crossing deadline still records final sample', report.samples === 2 && report.elapsedMs === 3001, { samples: report.samples, elapsedMs: report.elapsedMs });
-    check('slow heartbeat cannot qualify healthy evidence', !final.samplePassed && final.maximumSampleGapMs === 3001 && final.failures.includes('Observer sampling gap exceeded policy'), final.failures);
+    check('event-loop stall cannot qualify healthy evidence', !final.samplePassed && final.maximumSampleGapMs === 3001 && final.failures.includes('Observer sampling gap exceeded policy'), final.failures);
     check('durable failed report completes lifecycle, not acceptance', heartbeat.complete === true && !heartbeat.samplePassed && !heartbeat.sustainedFeedAccepted && !heartbeat.automationAuthorized && !heartbeat.executionEnabled,
       { complete: heartbeat.complete, samplePassed: heartbeat.samplePassed });
     artifacts.push('slow-heartbeat/report.json', 'slow-heartbeat/run.json');

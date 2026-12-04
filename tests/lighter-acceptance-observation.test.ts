@@ -50,7 +50,7 @@ test('startup heartbeat cannot consume the duration without a second sample', as
   expect(f.report(1000)).toMatchObject({ elapsedMs: 1501, samplePassed: true, sustainedFeedAccepted: false });
 });
 
-test('slow heartbeat I/O remains an unhealthy sampling gap, never fabricated health', async () => {
+test('synchronous event-loop blocking remains an unhealthy sampling gap', async () => {
   const f = fixture({ heartbeatWorkMs: [0, 3000] });
   await observeAcceptance(60005, f.observer);
   const report = f.report(60005);
@@ -58,6 +58,47 @@ test('slow heartbeat I/O remains an unhealthy sampling gap, never fabricated hea
   expect(report.maximumSampleGapMs).toBe(3001);
   expect(report.failures).toContain('Observer sampling gap exceeded policy');
   expect(report.samplePassed).toBe(false); expect(report.sustainedFeedAccepted).toBe(false);
+});
+
+test('sampling continues during a pending heartbeat and drains it before finalization', async () => {
+  const f = fixture();
+  let finish!: () => void;
+  let invoked = 0;
+  let settled = false;
+  const run = observeAcceptance(3500, {
+    ...f.observer,
+    progress: () => {
+      invoked++;
+      return new Promise<void>(resolve => { finish = resolve; });
+    },
+  }).then(() => { settled = true; });
+  // Yield to the complete fake sample loop while the heartbeat is blocked.
+  await Bun.sleep(0);
+  expect(f.times.map(time => time - f.times[0])).toEqual([0, 1000, 2000, 3000, 3500]);
+  expect(invoked).toBe(1);
+  expect(settled).toBe(false);
+  finish();
+  await run;
+  expect(f.report(3500)).toMatchObject({ samplePassed: true, maximumSampleGapMs: 1000 });
+});
+
+test('a pending heartbeat cannot overlap a later publication and its rejection still fails', async () => {
+  const f = fixture();
+  let reject!: (error: Error) => void;
+  let invoked = 0;
+  const run = observeAcceptance(125000, {
+    ...f.observer,
+    progress: () => {
+      invoked++;
+      return new Promise<void>((_, fail) => { reject = fail; });
+    },
+  });
+  const outcome = run.then(() => null, (error: Error) => error.message);
+  await Bun.sleep(0);
+  expect(invoked).toBe(1);
+  expect(f.times.at(-1)! - f.times[0]).toBe(125000);
+  reject(new Error('delayed clock check failed'));
+  expect(await outcome).toBe('delayed clock check failed');
 });
 
 test('early timer wakeups cannot shorten recorded observation duration', async () => {

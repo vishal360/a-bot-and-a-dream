@@ -1,0 +1,14 @@
+{
+  "reportSha256": "0fa24d8f1481b83e81e8f7ffb2f81af62b5d6f6967c605aaa39cf086896722c9",
+  "status": "verified-public-pool-comparison",
+  "anchoredReport": true,
+  "sourceArtifacts": 12,
+  "rows": 25,
+  "candidateConsistent": 25,
+  "missingPublicHours": 0,
+  "positionHistoryTruncated": false,
+  "recentTradesTruncated": true,
+  "settlementVerified": false,
+  "automationAuthorized": false,
+  "executionEnabled": false
+}

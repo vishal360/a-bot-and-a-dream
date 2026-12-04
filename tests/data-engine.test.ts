@@ -69,6 +69,64 @@ test('interrupted captures (restarts) are archived too, and a restarted engine d
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
 
+test('restart refuses a zeroed sidecar and preserves the indexed capture for diagnosis', () => {
+  const root = join(tmpdir(), `abad-archive-${crypto.randomUUID()}`);
+  const { s, evidence, engine, close } = fixture(root);
+  try {
+    evidence.begin('cap-corrupted-sidecar', [market], 5000, false, clock);
+    evidence.append('cap-corrupted-sidecar', rawFrame(1), { wall: baseWall + 1, mono: 101 }, []);
+    evidence.finish('cap-corrupted-sidecar', 'fixture', baseWall + 2);
+    expect(engine.tick().archived).toEqual(['cap-corrupted-sidecar']);
+    const [{ file }] = readIndex(root);
+    const original = readFileSync(file);
+    const path = `${file}.manifest.json`;
+    const zeroed = Buffer.alloc(readFileSync(path).length);
+    writeFileSync(path, zeroed);
+
+    const restarted = new DataEngine(s, evidence, { root });
+    expect(restarted.status().captures).toBe(0);
+    expect(restarted.status().failures).toContain('index line unreadable and skipped');
+    evidence.begin('cap-fresh', [market], 5000, false, { wall: baseWall + 100, mono: 200 });
+    evidence.append('cap-fresh', rawFrame(1), { wall: baseWall + 101, mono: 201 }, []);
+    evidence.finish('cap-fresh', 'fixture', baseWall + 102);
+    expect(restarted.tick().archived).toEqual(['cap-fresh']);
+    expect(restarted.status().captures).toBe(1);
+    expect(readFileSync(file)).toEqual(original);
+    expect(readFileSync(path)).toEqual(zeroed);
+    expect(readIndex(root).map(record => record.captureId)).toEqual(['cap-fresh', 'cap-corrupted-sidecar']);
+  } finally { close(); rmSync(root, { recursive: true, force: true }); }
+});
+
+test('restart reindexes a sealed pair only when it still matches the recorder export', () => {
+  const root = join(tmpdir(), `abad-archive-${crypto.randomUUID()}`);
+  const { s, evidence, engine, close } = fixture(root);
+  try {
+    evidence.begin('cap-sealed', [market], 5000, false, clock);
+    evidence.append('cap-sealed', rawFrame(1), { wall: baseWall + 1, mono: 101 }, []);
+    evidence.finish('cap-sealed', 'fixture', baseWall + 2);
+    expect(engine.tick().archived).toEqual(['cap-sealed']);
+    const [previous] = readIndex(root);
+    const sidecar = `${previous.file}.manifest.json`;
+    const original = readFileSync(sidecar);
+    writeFileSync(join(root, 'index.jsonl'), '');
+
+    const restarted = new DataEngine(s, evidence, { root });
+    expect(restarted.tick().archived).toEqual(['cap-sealed']);
+    expect(restarted.tick().archived).toEqual([]);
+    expect(readIndex(root)).toEqual([previous]);
+    expect(readFileSync(sidecar)).toEqual(original);
+
+    // A crash before manifest publication can leave just the capture. The recorder's
+    // retained export is required to recreate the sidecar and index entry.
+    writeFileSync(join(root, 'index.jsonl'), '');
+    rmSync(sidecar);
+    const unsealed = new DataEngine(s, evidence, { root });
+    expect(unsealed.tick().archived).toEqual(['cap-sealed']);
+    expect(readIndex(root)).toEqual([expect.objectContaining({ captureId: previous.captureId, fileSha256: previous.fileSha256 })]);
+    expect(JSON.parse(readFileSync(sidecar, 'utf8')).sha256).toBe(previous.fileSha256);
+  } finally { close(); rmSync(root, { recursive: true, force: true }); }
+});
+
 test('explicit trusted independent-copy adapter enables oldest-first retention', () => {
   const root = join(tmpdir(), `abad-archive-${crypto.randomUUID()}`);
   try {

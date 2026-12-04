@@ -2,9 +2,11 @@ import { test, expect } from 'bun:test';
 import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { generateKeyPairSync, sign } from 'node:crypto';
 import { canonicalBytes, canonicalJson, manifestShapeErrors, resolvePointer, sha256Hex, strictJsonParse, verifyPaperReleaseManifest, EXTERNAL_PREREQUISITES, RELEASE_POLICY, type ReleaseReview } from '../src/paper-release-manifest';
 import { assembleReleaseCandidate, fixtureEncoder, fixtureReleaseSpecs, syntheticReleaseChain, FIXTURE_NOW, type AssembledRelease, type Encoder, type ReleaseSpec } from '../src/paper-release-manifest-fixture';
 import { main } from '../scripts/paper-release-manifest';
+import { paperApprovalPayload, verifyPaperOperatorApproval } from '../src/paper-release-approval';
 
 // Test-only positive control: an unpinned generic schema with synthetic=false facts. It exists to
 // prove each block is caused by the specific defect under test. Even this reaches only
@@ -60,6 +62,60 @@ test('positive control reaches only prequalified-pending-external-prerequisites,
     expect((r.facts!.evidence as any[]).every(e => e.bytesVerified && e.factsBlocked.length === 0)).toBe(true);
   }
   expect((next.facts!.previous as any).check).toEqual({ releaseId: 'btc-paper-fixture-r1', sequence: 1, manifestSha256: chain.genesis.manifestSha256, verified: true });
+});
+
+test('operator signature pins identity, report, risk and exact release bytes without authority', () => {
+  const { publicKey, privateKey } = generateKeyPairSync('ed25519');
+  const publicKeyDer = publicKey.export({ format: 'der', type: 'spki' });
+  const identity = { operatorId: 'fixture-operator', publicKeySha256: sha256Hex(publicKeyDer) };
+  const { genesis } = control();
+  const input = { manifestBytes: genesis.manifestBytes, expectedManifestSha256: genesis.manifestSha256,
+    evidence: genesis.evidence, expectedChainHead: null, now: FIXTURE_NOW.genesis };
+  const expiresAt = new Date(Date.parse(input.now) + 3600_000).toISOString();
+  const payload = paperApprovalPayload(input, identity, expiresAt);
+  const approval = { approvalBytes: payload.bytes, signature: sign(null, payload.bytes, privateKey), publicKeyDer };
+  const receipt = verifyPaperOperatorApproval(input, identity, approval);
+  expect(receipt).toMatchObject({ signatureVerified: true, approvalSha256: payload.sha256,
+    manifestSha256: genesis.manifestSha256, authority: AUTHORITY, externalPrerequisites: EXTERNAL_PREREQUISITES });
+  expect(() => verifyPaperOperatorApproval(input, { ...identity, operatorId: 'wrong-operator' }, approval)).toThrow('required release decision');
+  expect(() => verifyPaperOperatorApproval(input, { ...identity, publicKeySha256: '0'.repeat(64) }, approval)).toThrow('pin');
+  expect(() => verifyPaperOperatorApproval({ ...input, now: expiresAt }, identity, approval)).toThrow('expired');
+  expect(() => paperApprovalPayload(input, identity, '2027-01-01T00:00:00.000Z')).toThrow('validity');
+  const changed = Buffer.from(approval.signature);
+  changed[0] ^= 1;
+  expect(() => verifyPaperOperatorApproval(input, identity, { ...approval, signature: changed })).toThrow('signature verification');
+  const modified = canonicalBytes({ ...JSON.parse(Buffer.from(payload.bytes).toString('utf8')), authority: { liveExecution: true } });
+  expect(() => verifyPaperOperatorApproval(input, identity, { ...approval, approvalBytes: modified, signature: sign(null, modified, privateKey) })).toThrow('required release decision');
+  const wrong = control(s => { s.header.limits.maxOrdersPerHour = 1; }).genesis;
+  expect(() => verifyPaperOperatorApproval({ ...input, manifestBytes: wrong.manifestBytes,
+    expectedManifestSha256: wrong.manifestSha256, evidence: wrong.evidence }, identity, approval)).toThrow('required release decision');
+  const fixture = syntheticReleaseChain().genesis;
+  expect(() => paperApprovalPayload({ ...input, manifestBytes: fixture.manifestBytes, expectedManifestSha256: fixture.manifestSha256,
+    evidence: fixture.evidence }, identity, expiresAt)).toThrow('Blocked release');
+});
+
+test('operator approval CLI exports exact unsigned bytes once and verifies a separate signature', () => {
+  const root = mkdtempSync(join(realpathSync.native(tmpdir()), 'algory-approval-'));
+  try {
+    const { publicKey, privateKey } = generateKeyPairSync('ed25519');
+    const keyFile = join(root, 'key.der'), manifest = join(root, 'manifest.json'), evidence = join(root, 'evidence');
+    const decisionFile = join(root, 'approval.json'), signatureFile = join(root, 'signature.bin');
+    const key = publicKey.export({ format: 'der', type: 'spki' });
+    const { genesis } = control();
+    mkdirSync(evidence);
+    for (const [name, bytes] of Object.entries(genesis.evidence)) writeFileSync(join(evidence, name), bytes);
+    writeFileSync(keyFile, key); writeFileSync(manifest, genesis.manifestBytes);
+    const opts = ['--manifest', manifest, '--sha256', genesis.manifestSha256, '--chain-head', 'none', '--evidence-dir', evidence,
+      '--now', FIXTURE_NOW.genesis, '--operator-id', 'fixture-operator', '--operator-key-sha256', sha256Hex(key)];
+    const expires = new Date(Date.parse(FIXTURE_NOW.genesis) + 3600_000).toISOString();
+    const exportArgs = ['approval-payload', ...opts, '--approval-expires', expires, '--out', decisionFile];
+    expect(main(exportArgs).code).toBe(0);
+    expect(main(exportArgs).code).toBe(64);
+    writeFileSync(signatureFile, sign(null, readFileSync(decisionFile), privateKey));
+    const checked = main(['approval-check', ...opts, '--approval', decisionFile, '--operator-key', keyFile, '--signature', signatureFile]);
+    expect(checked.code).toBe(3);
+    expect(JSON.parse(checked.stdout)).toMatchObject({ signatureVerified: true, authority: AUTHORITY });
+  } finally { rmSync(root, { recursive: true, force: true }); }
 });
 
 test('verification and assembly are deterministic and never mutate inputs', () => {

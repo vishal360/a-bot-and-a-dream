@@ -1,8 +1,13 @@
 node_modules/
 dist/
-# Ignore all runtime state, but the four acceptance-hardening helper sources are
-# project code force-included by the review bundle; re-include exactly those.
+# Ignore runtime state. Publish the acceptance-hardening helpers and the
+# curated, derived verification records in the evidence directory.
 data/*
+!data/verified-evidence/
+data/verified-evidence/**
+!data/verified-evidence/**/
+!data/verified-evidence/**/*.json
+!data/verified-evidence/packages/algory-btc-archive-source.tgz
 !data/resumption/
 data/resumption/*
 !data/resumption/acceptance-hardening-check.ts

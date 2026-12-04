@@ -89,3 +89,62 @@ test('grouped workspace shell reaches every destination without viewport overflo
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('state polling recovers from errors and ignores a read begun before emergency halt', async ({ page }) => {
+  const dir = mkdtempSync(join(tmpdir(), 'dream-shell-sync-'));
+  cpSync(resolve('dist'), join(dir, 'dist'), { recursive: true });
+  const port = 42000 + Math.floor(Math.random() * 10000), base = `http://127.0.0.1:${port}`;
+  const child = spawn('bun', ['--preload', resolve('e2e/market-preload.ts'), resolve('src/server.ts')], { cwd: dir, env: { ...process.env, PORT: String(port) }, stdio: 'ignore' });
+  const stalePollStarted = Promise.withResolvers<void>();
+  const releaseStalePoll = Promise.withResolvers<void>();
+  const staleResponseSent = Promise.withResolvers<void>();
+  const flat = { bots: [], audit: [], halted: false };
+  let reads = 0;
+  let halted = false;
+  try {
+    await expect.poll(async () => { try { return (await fetch(base + '/api/health')).status; } catch { return 0; } }).toBe(200);
+    await page.clock.install();
+    await page.route('**/api/state', async route => {
+      reads++;
+      if (reads === 1) return route.fulfill({ status: 503 });
+      if (reads === 3) {
+        stalePollStarted.resolve();
+        await releaseStalePoll.promise;
+        await route.fulfill({ json: flat });
+        staleResponseSent.resolve();
+        return;
+      }
+      await route.fulfill({ json: { ...flat, halted } });
+    });
+    await page.route('**/api/halt', async route => {
+      halted = true;
+      await route.fulfill({ json: { ok: true } });
+    });
+    await page.goto(base);
+    const sync = page.locator('.wb-sync');
+    await expect(sync).toHaveText('SYNC UNAVAILABLE');
+    await page.clock.runFor(3_000);
+    await expect(sync).toContainText('LAST SYNC');
+    const halt = page.getByRole('button', { name: /EMERGENCY HALT/ });
+    await expect(halt).toBeEnabled();
+    await page.clock.runFor(3_000);
+    await stalePollStarted.promise;
+    // A slow periodic read must not start a second periodic read.
+    await page.clock.runFor(3_000);
+    expect(reads).toBe(3);
+    page.once('dialog', dialog => dialog.accept());
+    await halt.click();
+    const latched = page.getByText('HALT LATCHED', { exact: true });
+    await expect(latched).toBeVisible();
+    await expect(sync).toContainText('LAST SYNC');
+    releaseStalePoll.resolve();
+    await staleResponseSent.promise;
+    await page.clock.runFor(100);
+    await expect(latched).toBeVisible();
+    await expect(halt).toBeEnabled();
+  } finally {
+    releaseStalePoll.resolve();
+    if (child.exitCode === null) { const ended = new Promise<void>(r => child.once('exit', () => r())); child.kill(); await ended; }
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

@@ -6,11 +6,25 @@ import { join, resolve } from 'node:path';
 test('tactical command center and guided research use real jobs without fictitious live approval', async ({ page }, testInfo) => {
   const dir = mkdtempSync(join(tmpdir(), 'dream-research-browser-'));
   cpSync(resolve('dist'), join(dir, 'dist'), { recursive: true });
-  const port = 42000 + Math.floor(Math.random() * 10000), base = `http://127.0.0.1:${port}`;
-  const child: ChildProcess = spawn('bun', ['--preload', resolve('e2e/market-preload.ts'), resolve('src/server.ts')], { cwd: dir, env: { ...process.env, PORT: String(port) }, stdio: 'ignore' });
+  const child: ChildProcess = spawn('bun', ['--preload', resolve('e2e/market-preload.ts'), resolve('src/server.ts')], { cwd: dir, env: { ...process.env, PORT: '0' }, stdio: ['ignore', 'pipe', 'pipe'] });
+  let base = '', startup = '';
+  child.stdout!.on('data', (chunk: Buffer) => {
+    if (base) return;
+    startup = (startup + chunk.toString()).slice(-4096);
+    base = /A Bot and a Dream: (http:\/\/127\.0\.0\.1:\d+)/.exec(startup)?.[1] ?? '';
+  });
+  let stderr = '';
+  child.stderr!.on('data', (chunk: Buffer) => { stderr = (stderr + chunk.toString()).slice(-4096); });
   const errors: string[] = []; page.on('pageerror', e => errors.push(e.message));
   try {
-    await expect.poll(async () => { try { return (await fetch(base + '/api/health')).status; } catch { return 0; } }).toBe(200);
+    try {
+      await expect.poll(async () => {
+        if (!base) return 0;
+        try { return (await fetch(base + '/api/health')).status; } catch { return 0; }
+      }).toBe(200);
+    } catch (error) {
+      throw new Error(`Research fixture server failed to start. Exit ${child.exitCode}. ${stderr || startup}`, { cause: error });
+    }
     await page.goto(base);
     // Phones navigate with the workspace picker; wider layouts use the grouped nav buttons.
     const go = async (name: string) => { const picker = page.getByLabel('Go to workspace', { exact: true }); if (await picker.isVisible()) await picker.selectOption(name); else await page.getByRole('button', { name, exact: true }).click(); };
@@ -26,6 +40,17 @@ test('tactical command center and guided research use real jobs without fictitio
     await expect(page.getByText('0 ACTIVE / NO GENETIC ENGINE')).toBeVisible();
     await page.screenshot({ path: testInfo.outputPath('command-center.png'), fullPage: true });
     await go('Research Lab');
+    const sources = await (await page.request.get(base + '/api/research/datasets')).json();
+    expect(sources.entries).toHaveLength(8);
+    expect(sources.entries.every((entry: { status: string; executionQualified: boolean }) => entry.status === 'missing' && !entry.executionQualified)).toBe(true);
+    await page.getByText('BTC dataset evidence', { exact: true }).click();
+    await expect(page.getByRole('row', { name: /Lighter BTC historical candles/ })).toContainText('Evidence file missing');
+    await expect(page.getByRole('row', { name: /BTC exact-hour probe/ })).toContainText('Evidence file missing');
+    await expect(page.getByRole('row', { name: /BTC exact-hour continuity retry/ })).toContainText('Evidence file missing');
+    await expect(page.getByRole('row', { name: /BTC December 3 exact-hour retry/ })).toContainText('Evidence file missing');
+    await expect(page.getByRole('row', { name: /BTC December 3 evening clock cutoff/ })).toContainText('Evidence file missing');
+    await expect(page.getByRole('row', { name: /BTC December 4 Azure exact-hour pass/ })).toContainText('Evidence file missing');
+    await page.getByText('BTC dataset evidence', { exact: true }).click();
     await expect(page.getByRole('button', { name: 'Run research', exact: true })).toBeDisabled();
     const legacy = [0,1,2,4,5].map(m => ({ time: new Date(1700000000000 + m * 60000).toISOString(), open: 100, high: 101, low: 99, close: 100 }));
     await page.getByLabel('Upload candle JSON', { exact: true }).setInputFiles({ name: 'gapped.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(legacy)) });

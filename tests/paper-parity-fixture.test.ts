@@ -75,12 +75,16 @@ test('real Paper fixture is repeatable, offline, provenance-backed and explains 
   expect(tampered!.rejectStatus).toBe('inconclusive'); expect(tampered!.rejectFirst).toBe('rejectCategory');
 }, SLOW);
 
-test('adopting the persistent-liquidity expectation is an exact match on the real Paper engine', async () => {
-  const run = await runBtcPaperParityFixture({ profile: 'persistent-liquidity' });
+test('real Paper retains exact persistent-liquidity parity through open-position and funding restarts', async () => {
+  const run = await runBtcPaperParityFixture({ profile: 'persistent-liquidity', restart: true });
   expect(run.report.status).toBe('exact-match'); expect(run.report.parityPass).toBe(true);
   expect(run.report.release).toMatchObject({ eligible: false, acceptancePass: false });
   expect(run.report.divergences).toEqual([]);
   expect(run.observed.totals).toEqual({ feeMicros: '2200137', fundingMicros: '-37025', positionSizeAtoms: '2999' });
+  expect(run.run.restartChecks).toEqual({ restarts: [
+    { after: 'open-position', generationChanged: true, sessionPaused: true, tracePreserved: true },
+    { after: 'funding', generationChanged: true, sessionPaused: true, tracePreserved: true },
+  ], fundingRetryAddedRows: 0, fundingRetryAddedAuditRows: 0 });
 }, SLOW);
 
 test('a deliberate real engine change (3 bps Paper fee) is an unexplained failure at the first fill', async () => {
@@ -136,7 +140,7 @@ test('CLI compares sanitized trace files offline and maps statuses to exit codes
     const unsafe = await main(['compare', join(dir, 'e.json'), join(dir, 'x.json')]);
     expect(unsafe.code).toBe(64); expect(unsafe.stderr).toContain('unknown field "secret"');
     for (const argv of [['compare', join(dir, 'e.json')], ['--profile', 'mainnet'], ['expected', '--profile', 'constructor'],
-      ['--db', 'data/terminal.sqlite'], ['fixture', '--paper-fee-bps', '1.501'], ['deploy']])
+      ['--db', 'data/terminal.sqlite'], ['fixture', '--paper-fee-bps', '1.501'], ['expected', '--restart'], ['fixture', '--restart', '--restart'], ['deploy']])
       expect((await main(argv)).code).toBe(64);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });

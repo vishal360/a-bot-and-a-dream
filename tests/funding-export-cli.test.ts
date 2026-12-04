@@ -18,7 +18,7 @@ test('public funding exporter help and invalid arguments are offline and bounded
 // Offline: a test-only preload replaces fetch in the child with a fake public endpoint whose
 // start_timestamp/end_timestamp are EXCLUSIVE, as observed on mainnet. No network is used.
 const HOUR = 3600, T0 = Date.parse('2026-01-01T00:00:00Z') / 1000;
-function exporter(args: { from: number; to: number; hours: number[]; omit?: number[]; oversize?: boolean }) {
+function exporter(args: { from: number; to: number; hours: number[]; omit?: number[]; oversize?: boolean; bundle?: boolean }) {
   const dir = mkdtempSync(join(tmpdir(), 'funding-export-')), log = join(dir, 'fetch.jsonl'), out = join(dir, 'btc.json'), stub = join(dir, 'stub.ts');
   writeFileSync(stub, `import { appendFileSync } from 'node:fs';
     const fixture = ${JSON.stringify({ hours: args.hours, omit: args.omit ?? [], oversize: args.oversize === true })};
@@ -30,14 +30,42 @@ function exporter(args: { from: number; to: number; hours: number[]; omit?: numb
       const body = JSON.stringify({ code: 200, resolution: '1h', fundings }) + (fixture.oversize ? ' '.repeat(2 * 1024 * 1024) : '');
       return new Response(body, { status: 200 });
     }) as typeof fetch;`);
-  const run = Bun.spawnSync([process.execPath, '--preload', stub, script, '--market-id', '1', '--symbol', 'BTC', '--from', String(args.from), '--to', String(args.to), '--out', out], { stdout: 'pipe', stderr: 'pipe' });
-  const calls = existsSync(log) ? readFileSync(log, 'utf8').trim().split('\n').map(line => JSON.parse(line)) : [];
-  const history = existsSync(out) ? JSON.parse(readFileSync(out, 'utf8')) : null;
-  rmSync(dir, { recursive: true, force: true });
-  return { exitCode: run.exitCode, stderr: run.stderr.toString(), calls, history };
+  const launch = (argv: string[]) => Bun.spawnSync([process.execPath, '--preload', stub, script, ...argv], { stdout: 'pipe', stderr: 'pipe' });
+  try {
+    const run = launch(['--market-id', '1', '--symbol', 'BTC', '--from', String(args.from), '--to', String(args.to), args.bundle ? '--bundle' : '--out', out]);
+    const historyPath = args.bundle ? join(out, 'history.json') : out;
+    const history = existsSync(historyPath) ? JSON.parse(readFileSync(historyPath, 'utf8')) : null;
+    let bundleCheck;
+    if (run.success && args.bundle) {
+      const { manifestSha256 } = JSON.parse(run.stdout.toString());
+      const verify = (sha256 = manifestSha256) => launch(['--verify-bundle', out, '--expect-manifest-sha256', sha256]);
+      const good = verify();
+      const wrongManifest = verify('0'.repeat(64));
+      const responsePath = join(out, 'response.json'), response = readFileSync(responsePath);
+      writeFileSync(responsePath, Buffer.concat([response, Buffer.from('\n')]));
+      const changedResponse = verify();
+      writeFileSync(responsePath, response);
+      writeFileSync(historyPath, `${JSON.stringify(history)}\n`);
+      const changedHistory = verify();
+      bundleCheck = { good: good.success ? JSON.parse(good.stdout.toString()) : good.stderr.toString(),
+        wrongManifest: wrongManifest.stderr.toString(), changedResponse: changedResponse.stderr.toString(), changedHistory: changedHistory.stderr.toString() };
+    }
+    const calls = existsSync(log) ? readFileSync(log, 'utf8').trim().split('\n').map(line => JSON.parse(line)) : [];
+    return { exitCode: run.exitCode, stderr: run.stderr.toString(), calls, history, bundleCheck };
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 const hours = (first: number, last: number) => Array.from({ length: (last - first) / HOUR + 1 }, (_, i) => first + i * HOUR);
 const venue = hours(T0 - 6 * HOUR, T0 + 12 * HOUR); // the fake venue's full history
+
+test('sealed public funding bundle verifies offline and refuses changes to its independent anchor or either file', () => {
+  const result = exporter({ from: T0, to: T0 + 5 * HOUR, hours: venue, bundle: true });
+  expect(result.exitCode, result.stderr).toBe(0);
+  expect(result.calls).toHaveLength(1);
+  expect(result.bundleCheck?.good).toMatchObject({ status: 'verified-public-funding-bundle', rows: 6, settlementVerified: false });
+  expect(result.bundleCheck?.wrongManifest).toContain('pinned digest');
+  expect(result.bundleCheck?.changedResponse).toContain('response differs');
+  expect(result.bundleCheck?.changedHistory).toContain('do not reproduce');
+});
 
 test('exporter pads exclusive upstream bounds one hour each side and keeps only the requested inclusive window', () => {
   const r = exporter({ from: T0, to: T0 + 5 * HOUR, hours: venue });

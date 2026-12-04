@@ -1,4 +1,4 @@
-import { constants, copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
+import { closeSync, constants, copyFileSync, existsSync, fsyncSync, mkdirSync, openSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
 import { basename, dirname, resolve } from 'node:path';
 import { assertSafePath } from './path-safety';
 export { assertSafePath } from './path-safety';
@@ -24,10 +24,18 @@ export function sqliteIntegrity(file: string) {
     if (rows.length !== 1 || Object.values(rows[0])[0] !== 'ok') throw new Error('SQLite integrity_check failed');
   } finally { db.close(); }
 }
+/** Flush a new file before its caller publishes it under the final name. */
+export function writeFlushedFile(file: string, bytes: string | Buffer) {
+  const fd = openSync(file, 'wx');
+  try {
+    writeFileSync(fd, bytes);
+    fsyncSync(fd);
+  } finally { closeSync(fd); }
+}
 export function atomicWrite(file: string, bytes: string | Buffer) {
   assertSafePath(file); mkdirSync(dirname(file), { recursive: true });
   const tmp = `${file}.${randomUUID()}.tmp`;
-  try { writeFileSync(tmp, bytes, { flag: 'wx' }); renameSync(tmp, file); }
+  try { writeFlushedFile(tmp, bytes); renameSync(tmp, file); }
   finally { if (existsSync(tmp)) unlinkSync(tmp); }
 }
 export function createManifest(file: string, kind: IntegrityManifest['kind']): IntegrityManifest {

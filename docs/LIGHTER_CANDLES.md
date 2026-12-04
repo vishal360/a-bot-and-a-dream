@@ -31,8 +31,11 @@ An incomplete bundle has no `klines.json` and must not be used as a dataset.
 
 ## Venue terms
 
-Lighter's published terms expressly cover its API and describe access and use
-restrictions. The API section does not state a grant for redistribution of
-market-data bundles. These bundles are kept in local ignored storage. Confirm
-applicable access and data-use rights before sharing or redistributing them.
+Checked on December 2, 2026 against the published terms dated December 29,
+2025. The introduction explicitly covers the API. Access and Restrictions sets
+eligibility and location restrictions, and §5 covers API availability and
+prohibited uses, including harm to service availability. The published terms
+contain no express grant to redistribute the downloaded candle bundles. ALGORY
+keeps the raw market data in local ignored storage. Sharing a dataset or hosting
+an external data service requires a separate rights determination.
 [Lighter Terms of Service](https://lighter.xyz/terms)
