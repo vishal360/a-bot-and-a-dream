@@ -1,0 +1,76 @@
+{
+  "seed": 20261204,
+  "repeats": 1,
+  "worker_sha256": "9adda96b7e3fa1f598ed6275f6319dbd86fa62467953abe36208089f47f71bde",
+  "python": "3.12.15",
+  "architecture": "x86_64",
+  "cpu_affinity_count": 8,
+  "packages": {
+    "arch": "8.0.0",
+    "duckdb": "1.4.3",
+    "numpy": "2.5.5",
+    "pandas": "3.1.2",
+    "scipy": "1.18.1"
+  },
+  "negative_controls": [
+    {
+      "prepare_ms": 153.404849,
+      "worker_ms": 97.71059,
+      "total_ms": 251.28384,
+      "prepare_cpu_ms": 150.0000000000002,
+      "worker_cpu_ms": 90.00000000000017,
+      "request_sha256": "248a1ae7b816e7cd6fd62d3e2fc8e5a9451a9a97951797fc002ff169a96a40e0",
+      "result_sha256": "83356a96b9b8f0559d01e14cc5e9eb063bc83c61b6eade5f7e34eae5e2f3e07d",
+      "exit_code": 2,
+      "stderr": "Statistics input refused: Equity points must be chronological at the declared cadence\n",
+      "method": "python-csv"
+    },
+    {
+      "prepare_ms": 10598.525334,
+      "worker_ms": 102.594509,
+      "total_ms": 10701.321423,
+      "prepare_cpu_ms": 9240.0,
+      "worker_cpu_ms": 100.00000000000054,
+      "request_sha256": "248a1ae7b816e7cd6fd62d3e2fc8e5a9451a9a97951797fc002ff169a96a40e0",
+      "result_sha256": "83356a96b9b8f0559d01e14cc5e9eb063bc83c61b6eade5f7e34eae5e2f3e07d",
+      "exit_code": 2,
+      "stderr": "Statistics input refused: Equity points must be chronological at the declared cadence\n",
+      "method": "duckdb"
+    }
+  ],
+  "cases": [
+    {
+      "case": "equity-256",
+      "rows": 256,
+      "fixture_sha256": "a7fcb67fbd59e694aff989ccd4598108ba3f598821afc7bed5818577051deb58",
+      "runs": [
+        {
+          "prepare_ms": 146.562835,
+          "worker_ms": 18655.843891,
+          "total_ms": 18802.542343,
+          "prepare_cpu_ms": 139.9999999999997,
+          "worker_cpu_ms": 11700.000000000002,
+          "request_sha256": "cd8fc7fd7b54f94af0ebda03eff624688098dded661682e6f269eabec6394b47",
+          "result_sha256": "a51ce2b4110fd531c99428014adbf64841db1703631661ba6da872217b005375",
+          "exit_code": 0,
+          "stderr": "",
+          "method": "python-csv",
+          "rep": 0
+        },
+        {
+          "prepare_ms": 674.314106,
+          "worker_ms": 2134.787754,
+          "total_ms": 2809.211816,
+          "prepare_cpu_ms": 629.999999999999,
+          "worker_cpu_ms": 2050.000000000001,
+          "request_sha256": "cd8fc7fd7b54f94af0ebda03eff624688098dded661682e6f269eabec6394b47",
+          "result_sha256": "a51ce2b4110fd531c99428014adbf64841db1703631661ba6da872217b005375",
+          "exit_code": 0,
+          "stderr": "",
+          "method": "duckdb",
+          "rep": 0
+        }
+      ]
+    }
+  ]
+}

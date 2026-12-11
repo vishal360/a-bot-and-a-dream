@@ -1,0 +1,15 @@
+{
+  "seeds": [
+    20261001,
+    20261002,
+    20261003,
+    20261004,
+    20261005,
+    20261006,
+    20261007,
+    20261008,
+    20261009,
+    20261010
+  ],
+  "rng": "Python random.Random; record Python version in admission manifest"
+}

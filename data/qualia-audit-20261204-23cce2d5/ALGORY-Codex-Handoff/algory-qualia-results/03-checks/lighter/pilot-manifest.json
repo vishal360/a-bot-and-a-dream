@@ -1,0 +1,33 @@
+{
+  "retrieved_at_utc": "2026-12-02T08:19:44.128523+00:00",
+  "query": {
+    "market_id": 1,
+    "resolution": "1h",
+    "start_inclusive": "2021-01-01T00:00:00+00:00",
+    "end_exclusive": "2026-01-01T00:00:00+00:00",
+    "window_days": 29,
+    "boundary_overlap_hours": 1
+  },
+  "pilot_only": true,
+  "source_reference": "https://docs.lighter.xyz/api/funding/fundings.md",
+  "funding_rules": "https://docs.lighter.xyz/trading/funding",
+  "unresolved_semantics": "The official endpoint does not specify rate units, direction meaning, value units, or whether timestamps are actual settlement instants rather than chart labels. The SDK issue https://github.com/elliottech/lighter-python/issues/182 requests clarification; no official response was found. Raw records must not be treated as verified settlements or used in scoring.",
+  "coverage_limitations": "API responses are not an authoritative market inception or complete availability guarantee. Empty windows do not prove no settlements existed. Cap is 750 records per request; windows span at most 698 hours and cap-sized responses are rejected. Intersections are deduplicated by raw timestamp and must agree.",
+  "candidate_distinct_rows": 672,
+  "candidate_first_timestamp_utc": "2025-12-04T00:00:00Z",
+  "candidate_last_timestamp_utc": "2025-12-31T23:00:00Z",
+  "files": [
+    {
+      "url": "https://mainnet.zklighter.elliot.ai/api/v1/fundings?market_id=1&resolution=1h&start_timestamp=1609459200&end_timestamp=1611968400&count_back=0",
+      "path": "algory-qualia-results/03-checks/lighter/raw/1609459200_1611968400.json",
+      "sha256": "0b86a4443979193b57cd25793381fd07f7e88e221b35c34a8648e0153647d551",
+      "response_rows": 0
+    },
+    {
+      "url": "https://mainnet.zklighter.elliot.ai/api/v1/fundings?market_id=1&resolution=1h&start_timestamp=1764802800&end_timestamp=1767225600&count_back=0",
+      "path": "algory-qualia-results/03-checks/lighter/raw/1764802800_1767225600.json",
+      "sha256": "bc4d74f724780429b35629b4472e1d651846efc6114ca407a106d6b656211e32",
+      "response_rows": 672
+    }
+  ]
+}

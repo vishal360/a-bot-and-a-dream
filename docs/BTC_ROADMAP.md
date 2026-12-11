@@ -1,5 +1,7 @@
 # BTC roadmap and status backlog
 
+See the [original Carbon 4 playbook and full Qualia review archive](QUALIA_REVIEW_ARCHIVE.md) for the detailed P0-P8 execution guidance and companion evidence.
+
 **December 12, 2026 checkpoint:** [current disposition, evidence and complete change inventory](ALGORY_CHECKPOINT_20261212.md). The canonical [BTC checklist](BTC_ROADMAP.md#backlog) is **44/83 (53.0%), 39 open**.
 
 Last updated 2026-12-12. Scope: the Lighter BTC perpetual (market ID 1), paper first, toward an operator-approved finished product. ALGORY is the terminal and the only owner of order intent, ledger, risk and release, with one execution path. A valid outcome at every gate is "reject, stay flat". Profit, sustained feed acceptance and funding corroboration each require evidence.

@@ -49,3 +49,6 @@ research/item43_campaign_funded.py text eol=lf
 # These two retained sources have mixed endings; neither LF nor CRLF reproduces their pins.
 research/item43_selection_null.py -text
 research/verify_item43_after_cost_power.py -text
+
+# Preserve the original review archive and its exact artifact hashes.
+data/qualia-audit-20261204-23cce2d5/** -text

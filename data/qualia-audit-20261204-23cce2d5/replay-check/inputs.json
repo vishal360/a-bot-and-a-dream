@@ -1,0 +1,922 @@
+{
+  "golden": {
+    "identity": {
+      "venue": "lighter",
+      "marketId": 1,
+      "symbol": "BTC"
+    },
+    "market": {
+      "sizeDecimals": 5,
+      "priceDecimals": 3,
+      "minBaseAmount": "0.00100"
+    },
+    "window": {
+      "fromMs": 1767225600000,
+      "toMs": 1767232800000
+    },
+    "hours": [
+      {
+        "openTime": 1767225600000,
+        "closeTime": 1767229199999,
+        "open": 100,
+        "high": 101,
+        "low": 99,
+        "close": 100,
+        "volume": 1
+      }
+    ],
+    "observations": [
+      {
+        "seq": 1,
+        "receivedMs": 1767225600250,
+        "publicationMs": 1767225600100,
+        "bids": [
+          {
+            "price": "99.900",
+            "size": "1"
+          }
+        ],
+        "asks": [
+          {
+            "price": "100.001",
+            "size": "1"
+          }
+        ]
+      },
+      {
+        "seq": 2,
+        "receivedMs": 1767225600300,
+        "publicationMs": 1767225600000,
+        "bids": [
+          {
+            "price": "99.900",
+            "size": "1"
+          }
+        ],
+        "asks": [
+          {
+            "price": "100.001",
+            "size": "1"
+          }
+        ]
+      },
+      {
+        "seq": 3,
+        "receivedMs": 1767225600350,
+        "publicationMs": 1767225600351,
+        "bids": [
+          {
+            "price": "99.900",
+            "size": "1"
+          }
+        ],
+        "asks": [
+          {
+            "price": "100.001",
+            "size": "1"
+          }
+        ]
+      },
+      {
+        "seq": 4,
+        "receivedMs": 1767225600400,
+        "publicationMs": 1767225600399,
+        "bids": [
+          {
+            "price": "99.900",
+            "size": "1"
+          }
+        ],
+        "asks": [
+          {
+            "price": "100.001",
+            "size": "0.00600"
+          }
+        ]
+      },
+      {
+        "seq": 5,
+        "receivedMs": 1767225600450,
+        "publicationMs": 1767225600449,
+        "bids": [
+          {
+            "price": "99.900",
+            "size": "1"
+          }
+        ],
+        "asks": [
+          {
+            "price": "100.001",
+            "size": "0.00600"
+          }
+        ]
+      },
+      {
+        "seq": 6,
+        "receivedMs": 1767229200000,
+        "publicationMs": 1767229200000,
+        "bids": [
+          {
+            "price": "99.900",
+            "size": "1"
+          }
+        ],
+        "asks": [
+          {
+            "price": "100.001",
+            "size": "1"
+          }
+        ]
+      },
+      {
+        "seq": 7,
+        "receivedMs": 1767229200300,
+        "publicationMs": 1767229200299,
+        "bids": [
+          {
+            "price": "99.900",
+            "size": "1"
+          }
+        ],
+        "asks": [
+          {
+            "price": "100.001",
+            "size": "0.01000"
+          }
+        ]
+      }
+    ],
+    "funding": {
+      "version": 1,
+      "resolution": "1h",
+      "market": {
+        "marketId": 1,
+        "symbol": "BTC"
+      },
+      "from": 1767225600,
+      "to": 1767229200,
+      "observedAt": 1767232800,
+      "source": "https://fixture.invalid/public-funding",
+      "rows": [
+        {
+          "timestamp": 1767225600,
+          "value": "0.03333333",
+          "direction": "long"
+        },
+        {
+          "timestamp": 1767229200,
+          "value": "0.03333333",
+          "direction": "long"
+        }
+      ],
+      "sourceDigest": "e63eff66b4518122de8832fe9a0cee376b04e96b7e6bfc394618995c0d6157b5"
+    },
+    "config": {
+      "capital": "1000",
+      "orderQuantity": "0.01000",
+      "feeBps": 2.8,
+      "latencyMs": 300,
+      "maxQuoteAgeMs": 2000,
+      "adverseCapBps": 10,
+      "maxDepthLevels": 5,
+      "attemptWindowMs": 1000,
+      "maxAttemptsPerIntent": 3
+    }
+  },
+  "fresh_terminal": {
+    "identity": {
+      "venue": "lighter",
+      "marketId": 1,
+      "symbol": "BTC"
+    },
+    "market": {
+      "sizeDecimals": 5,
+      "priceDecimals": 3,
+      "minBaseAmount": "0.00100"
+    },
+    "window": {
+      "fromMs": 1767225600000,
+      "toMs": 1767232800000
+    },
+    "hours": [
+      {
+        "openTime": 1767225600000,
+        "closeTime": 1767229199999,
+        "open": 100,
+        "high": 101,
+        "low": 99,
+        "close": 100,
+        "volume": 1
+      }
+    ],
+    "observations": [
+      {
+        "seq": 1,
+        "receivedMs": 1767225600250,
+        "publicationMs": 1767225600100,
+        "bids": [
+          {
+            "price": "99.900",
+            "size": "1"
+          }
+        ],
+        "asks": [
+          {
+            "price": "100.001",
+            "size": "1"
+          }
+        ]
+      },
+      {
+        "seq": 2,
+        "receivedMs": 1767225600300,
+        "publicationMs": 1767225600000,
+        "bids": [
+          {
+            "price": "99.900",
+            "size": "1"
+          }
+        ],
+        "asks": [
+          {
+            "price": "100.001",
+            "size": "1"
+          }
+        ]
+      },
+      {
+        "seq": 3,
+        "receivedMs": 1767225600350,
+        "publicationMs": 1767225600351,
+        "bids": [
+          {
+            "price": "99.900",
+            "size": "1"
+          }
+        ],
+        "asks": [
+          {
+            "price": "100.001",
+            "size": "1"
+          }
+        ]
+      },
+      {
+        "seq": 4,
+        "receivedMs": 1767225600400,
+        "publicationMs": 1767225600399,
+        "bids": [
+          {
+            "price": "99.900",
+            "size": "1"
+          }
+        ],
+        "asks": [
+          {
+            "price": "100.001",
+            "size": "0.00600"
+          }
+        ]
+      },
+      {
+        "seq": 5,
+        "receivedMs": 1767225600450,
+        "publicationMs": 1767225600449,
+        "bids": [
+          {
+            "price": "99.900",
+            "size": "1"
+          }
+        ],
+        "asks": [
+          {
+            "price": "100.001",
+            "size": "0.00600"
+          }
+        ]
+      },
+      {
+        "seq": 6,
+        "receivedMs": 1767229200000,
+        "publicationMs": 1767229200000,
+        "bids": [
+          {
+            "price": "99.900",
+            "size": "1"
+          }
+        ],
+        "asks": [
+          {
+            "price": "100.001",
+            "size": "1"
+          }
+        ]
+      },
+      {
+        "seq": 7,
+        "receivedMs": 1767229200300,
+        "publicationMs": 1767229200299,
+        "bids": [
+          {
+            "price": "99.900",
+            "size": "1"
+          }
+        ],
+        "asks": [
+          {
+            "price": "100.001",
+            "size": "0.01000"
+          }
+        ]
+      },
+      {
+        "seq": 8,
+        "receivedMs": 1767232799900,
+        "publicationMs": 1767232799800,
+        "bids": [
+          {
+            "price": "99.900",
+            "size": "1"
+          }
+        ],
+        "asks": [
+          {
+            "price": "100.001",
+            "size": "1"
+          }
+        ]
+      }
+    ],
+    "funding": {
+      "version": 1,
+      "resolution": "1h",
+      "market": {
+        "marketId": 1,
+        "symbol": "BTC"
+      },
+      "from": 1767225600,
+      "to": 1767229200,
+      "observedAt": 1767232800,
+      "source": "https://fixture.invalid/public-funding",
+      "rows": [
+        {
+          "timestamp": 1767225600,
+          "value": "0.03333333",
+          "direction": "long"
+        },
+        {
+          "timestamp": 1767229200,
+          "value": "0.03333333",
+          "direction": "long"
+        }
+      ],
+      "sourceDigest": "e63eff66b4518122de8832fe9a0cee376b04e96b7e6bfc394618995c0d6157b5"
+    },
+    "config": {
+      "capital": "1000",
+      "orderQuantity": "0.01000",
+      "feeBps": 2.8,
+      "latencyMs": 300,
+      "maxQuoteAgeMs": 2000,
+      "adverseCapBps": 10,
+      "maxDepthLevels": 5,
+      "attemptWindowMs": 1000,
+      "maxAttemptsPerIntent": 3
+    }
+  },
+  "insufficient_cash": {
+    "identity": {
+      "venue": "lighter",
+      "marketId": 1,
+      "symbol": "BTC"
+    },
+    "market": {
+      "sizeDecimals": 5,
+      "priceDecimals": 3,
+      "minBaseAmount": "0.00100"
+    },
+    "window": {
+      "fromMs": 1767225600000,
+      "toMs": 1767232800000
+    },
+    "hours": [
+      {
+        "openTime": 1767225600000,
+        "closeTime": 1767229199999,
+        "open": 100,
+        "high": 101,
+        "low": 99,
+        "close": 100,
+        "volume": 1
+      }
+    ],
+    "observations": [
+      {
+        "seq": 1,
+        "receivedMs": 1767225600250,
+        "publicationMs": 1767225600100,
+        "bids": [
+          {
+            "price": "99.900",
+            "size": "1"
+          }
+        ],
+        "asks": [
+          {
+            "price": "100.001",
+            "size": "1"
+          }
+        ]
+      },
+      {
+        "seq": 2,
+        "receivedMs": 1767225600300,
+        "publicationMs": 1767225600000,
+        "bids": [
+          {
+            "price": "99.900",
+            "size": "1"
+          }
+        ],
+        "asks": [
+          {
+            "price": "100.001",
+            "size": "1"
+          }
+        ]
+      },
+      {
+        "seq": 3,
+        "receivedMs": 1767225600350,
+        "publicationMs": 1767225600351,
+        "bids": [
+          {
+            "price": "99.900",
+            "size": "1"
+          }
+        ],
+        "asks": [
+          {
+            "price": "100.001",
+            "size": "1"
+          }
+        ]
+      },
+      {
+        "seq": 4,
+        "receivedMs": 1767225600400,
+        "publicationMs": 1767225600399,
+        "bids": [
+          {
+            "price": "99.900",
+            "size": "1"
+          }
+        ],
+        "asks": [
+          {
+            "price": "100.001",
+            "size": "0.00600"
+          }
+        ]
+      },
+      {
+        "seq": 5,
+        "receivedMs": 1767225600450,
+        "publicationMs": 1767225600449,
+        "bids": [
+          {
+            "price": "99.900",
+            "size": "1"
+          }
+        ],
+        "asks": [
+          {
+            "price": "100.001",
+            "size": "0.00600"
+          }
+        ]
+      },
+      {
+        "seq": 6,
+        "receivedMs": 1767229200000,
+        "publicationMs": 1767229200000,
+        "bids": [
+          {
+            "price": "99.900",
+            "size": "1"
+          }
+        ],
+        "asks": [
+          {
+            "price": "100.001",
+            "size": "1"
+          }
+        ]
+      },
+      {
+        "seq": 7,
+        "receivedMs": 1767229200300,
+        "publicationMs": 1767229200299,
+        "bids": [
+          {
+            "price": "99.900",
+            "size": "1"
+          }
+        ],
+        "asks": [
+          {
+            "price": "100.001",
+            "size": "0.01000"
+          }
+        ]
+      }
+    ],
+    "funding": {
+      "version": 1,
+      "resolution": "1h",
+      "market": {
+        "marketId": 1,
+        "symbol": "BTC"
+      },
+      "from": 1767225600,
+      "to": 1767229200,
+      "observedAt": 1767232800,
+      "source": "https://fixture.invalid/public-funding",
+      "rows": [
+        {
+          "timestamp": 1767225600,
+          "value": "0.03333333",
+          "direction": "long"
+        },
+        {
+          "timestamp": 1767229200,
+          "value": "0.03333333",
+          "direction": "long"
+        }
+      ],
+      "sourceDigest": "e63eff66b4518122de8832fe9a0cee376b04e96b7e6bfc394618995c0d6157b5"
+    },
+    "config": {
+      "capital": "0.5",
+      "orderQuantity": "0.01000",
+      "feeBps": 2.8,
+      "latencyMs": 300,
+      "maxQuoteAgeMs": 2000,
+      "adverseCapBps": 10,
+      "maxDepthLevels": 5,
+      "attemptWindowMs": 1000,
+      "maxAttemptsPerIntent": 3
+    }
+  },
+  "no_observations": {
+    "identity": {
+      "venue": "lighter",
+      "marketId": 1,
+      "symbol": "BTC"
+    },
+    "market": {
+      "sizeDecimals": 5,
+      "priceDecimals": 3,
+      "minBaseAmount": "0.00100"
+    },
+    "window": {
+      "fromMs": 1767225600000,
+      "toMs": 1767232800000
+    },
+    "hours": [
+      {
+        "openTime": 1767225600000,
+        "closeTime": 1767229199999,
+        "open": 100,
+        "high": 101,
+        "low": 99,
+        "close": 100,
+        "volume": 1
+      }
+    ],
+    "observations": [],
+    "funding": {
+      "version": 1,
+      "resolution": "1h",
+      "market": {
+        "marketId": 1,
+        "symbol": "BTC"
+      },
+      "from": 1767225600,
+      "to": 1767229200,
+      "observedAt": 1767232800,
+      "source": "https://fixture.invalid/public-funding",
+      "rows": [
+        {
+          "timestamp": 1767225600,
+          "value": "0.03333333",
+          "direction": "long"
+        },
+        {
+          "timestamp": 1767229200,
+          "value": "0.03333333",
+          "direction": "long"
+        }
+      ],
+      "sourceDigest": "e63eff66b4518122de8832fe9a0cee376b04e96b7e6bfc394618995c0d6157b5"
+    },
+    "config": {
+      "capital": "1000",
+      "orderQuantity": "0.01000",
+      "feeBps": 2.8,
+      "latencyMs": 300,
+      "maxQuoteAgeMs": 2000,
+      "adverseCapBps": 10,
+      "maxDepthLevels": 5,
+      "attemptWindowMs": 1000,
+      "maxAttemptsPerIntent": 3
+    }
+  },
+  "interruption_prefix": {
+    "identity": {
+      "venue": "lighter",
+      "marketId": 1,
+      "symbol": "BTC"
+    },
+    "market": {
+      "sizeDecimals": 5,
+      "priceDecimals": 3,
+      "minBaseAmount": "0.00100"
+    },
+    "window": {
+      "fromMs": 1767225600000,
+      "toMs": 1767232800000
+    },
+    "hours": [
+      {
+        "openTime": 1767225600000,
+        "closeTime": 1767229199999,
+        "open": 100,
+        "high": 101,
+        "low": 99,
+        "close": 100,
+        "volume": 1
+      }
+    ],
+    "observations": [
+      {
+        "seq": 1,
+        "receivedMs": 1767225600250,
+        "publicationMs": 1767225600100,
+        "bids": [
+          {
+            "price": "99.900",
+            "size": "1"
+          }
+        ],
+        "asks": [
+          {
+            "price": "100.001",
+            "size": "1"
+          }
+        ]
+      },
+      {
+        "seq": 2,
+        "receivedMs": 1767225600300,
+        "publicationMs": 1767225600000,
+        "bids": [
+          {
+            "price": "99.900",
+            "size": "1"
+          }
+        ],
+        "asks": [
+          {
+            "price": "100.001",
+            "size": "1"
+          }
+        ]
+      },
+      {
+        "seq": 3,
+        "receivedMs": 1767225600350,
+        "publicationMs": 1767225600351,
+        "bids": [
+          {
+            "price": "99.900",
+            "size": "1"
+          }
+        ],
+        "asks": [
+          {
+            "price": "100.001",
+            "size": "1"
+          }
+        ]
+      },
+      {
+        "seq": 4,
+        "receivedMs": 1767225600400,
+        "publicationMs": 1767225600399,
+        "bids": [
+          {
+            "price": "99.900",
+            "size": "1"
+          }
+        ],
+        "asks": [
+          {
+            "price": "100.001",
+            "size": "0.00600"
+          }
+        ]
+      }
+    ],
+    "funding": {
+      "version": 1,
+      "resolution": "1h",
+      "market": {
+        "marketId": 1,
+        "symbol": "BTC"
+      },
+      "from": 1767225600,
+      "to": 1767229200,
+      "observedAt": 1767232800,
+      "source": "https://fixture.invalid/public-funding",
+      "rows": [
+        {
+          "timestamp": 1767225600,
+          "value": "0.03333333",
+          "direction": "long"
+        },
+        {
+          "timestamp": 1767229200,
+          "value": "0.03333333",
+          "direction": "long"
+        }
+      ],
+      "sourceDigest": "e63eff66b4518122de8832fe9a0cee376b04e96b7e6bfc394618995c0d6157b5"
+    },
+    "config": {
+      "capital": "1000",
+      "orderQuantity": "0.01000",
+      "feeBps": 2.8,
+      "latencyMs": 300,
+      "maxQuoteAgeMs": 2000,
+      "adverseCapBps": 10,
+      "maxDepthLevels": 5,
+      "attemptWindowMs": 1000,
+      "maxAttemptsPerIntent": 3
+    }
+  },
+  "depth_cap_discriminator": {
+    "identity": {
+      "venue": "lighter",
+      "marketId": 1,
+      "symbol": "BTC"
+    },
+    "market": {
+      "sizeDecimals": 5,
+      "priceDecimals": 3,
+      "minBaseAmount": "0.00100"
+    },
+    "window": {
+      "fromMs": 1767225600000,
+      "toMs": 1767232800000
+    },
+    "hours": [
+      {
+        "openTime": 1767225600000,
+        "closeTime": 1767229199999,
+        "open": 100,
+        "high": 101,
+        "low": 99,
+        "close": 100,
+        "volume": 1
+      }
+    ],
+    "observations": [
+      {
+        "seq": 1,
+        "receivedMs": 1767225600250,
+        "publicationMs": 1767225600100,
+        "bids": [
+          {
+            "price": "99.900",
+            "size": "1"
+          }
+        ],
+        "asks": [
+          {
+            "price": "100.001",
+            "size": "1"
+          }
+        ]
+      },
+      {
+        "seq": 2,
+        "receivedMs": 1767225600300,
+        "publicationMs": 1767225600000,
+        "bids": [
+          {
+            "price": "99.900",
+            "size": "1"
+          }
+        ],
+        "asks": [
+          {
+            "price": "100.001",
+            "size": "1"
+          }
+        ]
+      },
+      {
+        "seq": 3,
+        "receivedMs": 1767225600350,
+        "publicationMs": 1767225600351,
+        "bids": [
+          {
+            "price": "99.900",
+            "size": "1"
+          }
+        ],
+        "asks": [
+          {
+            "price": "100.001",
+            "size": "1"
+          }
+        ]
+      },
+      {
+        "seq": 4,
+        "receivedMs": 1767225600400,
+        "publicationMs": 1767225600399,
+        "bids": [
+          {
+            "price": "99.900",
+            "size": "1"
+          }
+        ],
+        "asks": [
+          {
+            "price": "100.001",
+            "size": "0.00600"
+          }
+        ]
+      },
+      {
+        "seq": 5,
+        "receivedMs": 1767225600450,
+        "publicationMs": 1767225600449,
+        "bids": [
+          {
+            "price": "99.900",
+            "size": "1"
+          }
+        ],
+        "asks": [
+          {
+            "price": "100.001",
+            "size": "0.00600"
+          },
+          {
+            "price": "100.005",
+            "size": "0.01000"
+          }
+        ]
+      }
+    ],
+    "funding": {
+      "version": 1,
+      "resolution": "1h",
+      "market": {
+        "marketId": 1,
+        "symbol": "BTC"
+      },
+      "from": 1767225600,
+      "to": 1767229200,
+      "observedAt": 1767232800,
+      "source": "https://fixture.invalid/public-funding",
+      "rows": [
+        {
+          "timestamp": 1767225600,
+          "value": "0.03333333",
+          "direction": "long"
+        },
+        {
+          "timestamp": 1767229200,
+          "value": "0.03333333",
+          "direction": "long"
+        }
+      ],
+      "sourceDigest": "e63eff66b4518122de8832fe9a0cee376b04e96b7e6bfc394618995c0d6157b5"
+    },
+    "config": {
+      "capital": "1000",
+      "orderQuantity": "0.01000",
+      "feeBps": 2.8,
+      "latencyMs": 300,
+      "maxQuoteAgeMs": 2000,
+      "adverseCapBps": 10,
+      "maxDepthLevels": 1,
+      "attemptWindowMs": 1000,
+      "maxAttemptsPerIntent": 3
+    }
+  }
+}

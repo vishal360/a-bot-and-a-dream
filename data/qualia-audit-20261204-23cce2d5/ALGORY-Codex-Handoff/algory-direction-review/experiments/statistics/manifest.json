@@ -1,0 +1,28 @@
+{
+  "experiment_ids": ["C", "F"],
+  "task_id": "T-387435d4b0af",
+  "status": "completed_synthetic_only",
+  "upstream": {"directory": "algory-direction-review/upstream", "commit": "1429675713a9afb08bd8ed291252715b0875d5ca", "reference_files": ["docs/BTC_PREREGISTRATION_DRAFT.md", "docs/BTC_TRIAL_STATISTICS.md", "docs/QUALIA_COMPUTE_IDEAS.md"]},
+  "design": "protocol.json, written before any experiment invocation and pinned alongside source in frozen.sha256; the config and pinned generator are the complete input, with no outside result-bearing input files",
+  "environment": {"compute": "workspace CPU (no paid instance)", "platform": "Linux x86_64", "python": "3.12.15", "numpy": "2.5.5", "scipy": "1.18.1", "tqdm": "4.70.1", "OPENBLAS_NUM_THREADS": "1"},
+  "evidence_table": "C-63c03dc2bbb8",
+  "findings": ["C-77da9e018b5b", "C-8d3299aff43e"],
+  "commands": {
+    "cwd": "algory-direction-review/experiments/statistics",
+    "preflight": "sha256sum -c frozen.sha256",
+    "first_run": "OPENBLAS_NUM_THREADS=1 python -B run_statistics.py --out run-1.csv --capture",
+    "clean_rerun": "OPENBLAS_NUM_THREADS=1 python -c 'import resource, subprocess, sys, time; start = time.perf_counter(); subprocess.run([sys.executable, \"-B\", \"run_statistics.py\", \"--out\", \"run-2.csv\"], check=True); print(f\"Elapsed seconds: {time.perf_counter()-start:.2f}; peak RSS KiB: {resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss}\")'",
+    "verify": "cmp run-1.csv run-2.csv && sha256sum run-1.csv run-2.csv"
+  },
+  "observed_rerun": {"elapsed_seconds": 18.92, "peak_rss_kib": 1160584, "byte_identical": true, "comparison_rows": 1384, "canonical_table_readback_equal_to_run_1": true},
+  "sha256": {
+    "protocol.json": "cdab0df5edb637c2c8426146dfad2d7813c64348cb09529502320f010262b566",
+    "trade_floor.py": "457caf5a848ff9873901d8d4cc4b43b1466b037e1ee6b9aa42841135b9161c34",
+    "forecast.py": "0cdc2b21478bd2aebbe38667729867445cdb0ce0b722d4cee3a4b55ca6238930",
+    "run_statistics.py": "77cafe5b5b115f69cc1f4bf36c826a62dfe239d61f64d24438373a39509eb9f8",
+    "run-1.csv": "eaaf368101a1209d3191cfcfc97f50be5c28db228c6f4b0b289d2cdb7d4dfa7b",
+    "run-2.csv": "eaaf368101a1209d3191cfcfc97f50be5c28db228c6f4b0b289d2cdb7d4dfa7b"
+  },
+  "limitations": ["No market, account, execution or reserved validation data used", "Synthetic AR(1) known-variance and circular block results do not calibrate the actual stationary bootstrap on hourly marked equity", "Forecast-only fixture has a known state observable only for diagnosis; a real transition indicator and decision policy require preregistration", "No TimesFM inference or active veto evaluated"],
+  "retained_failure": "The first rerun wrapper stopped before launching Python because /usr/bin/time is missing; rerun timed with Python perf_counter and resource instead. No analysis code, hash or settings changed."
+}

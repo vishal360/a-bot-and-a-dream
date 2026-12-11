@@ -1,0 +1,12 @@
+Traceback (most recent call last):
+  File "/jfs/workspaces/workspace-6d3ad190-e589-4763-97a1-7243fdc703f0/algory-direction-review/experiments/operations/restore_workbench.py", line 75, in <module>
+    main()
+  File "/jfs/workspaces/workspace-6d3ad190-e589-4763-97a1-7243fdc703f0/algory-direction-review/experiments/operations/restore_workbench.py", line 56, in main
+    _, recovered = cli('evidence', restored, *args)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/jfs/workspaces/workspace-6d3ad190-e589-4763-97a1-7243fdc703f0/algory-direction-review/experiments/operations/restore_workbench.py", line 38, in cli
+    result = subprocess.run(argv, cwd=a.workbench, env=env, capture_output=True, timeout=25, check=check)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/sail/python/cpython-3.12.15-linux-x86_64-gnu/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['/tmp/algory-operations-tools/node_modules/.bin/bun', 'src/cli.ts', 'evidence', '--lab-dir', '/tmp/algory-ops-export-zc5ouzxj/new/restored', '--run', 'sealed-demo', '--as-of', '2026-12-04T11:20:44.950Z', '--expect', 'research-proposal=03a33f71430cee92c5707049b8d1fc141df097ea6c29eac8e4589f78f8cd6e1e', '--expect', 'backtest-result=aa842f686a8151c57b22c45a33eaa58e89799973d157860578951dfe5b3e08a5', '--expect', 'review=1842f7f6846eff186abe5db47b8711161b8f6c0baf024d4c69fe2224c3c58e8f']' returned non-zero exit status 1.

@@ -1,0 +1,650 @@
+{
+  "control": {
+    "injections": {
+      "missingPrimary": false,
+      "missingSecondary": false,
+      "skewPrimary": 0,
+      "skewSecondary": 0,
+      "missingMark": false,
+      "missingTrade": false,
+      "funding": true,
+      "intentKnown": true
+    },
+    "collectors": [
+      {
+        "during": {
+          "t": 600,
+          "book": true,
+          "currentMark": 100.12,
+          "tradeSeen": true,
+          "uninterrupted": true
+        },
+        "after": {
+          "t": 700,
+          "book": true,
+          "currentMark": 100.12,
+          "tradeSeen": true,
+          "uninterrupted": true
+        },
+        "faults": []
+      },
+      {
+        "during": {
+          "t": 600,
+          "book": true,
+          "currentMark": 100.12,
+          "tradeSeen": true,
+          "uninterrupted": true
+        },
+        "after": {
+          "t": 700,
+          "book": true,
+          "currentMark": 100.12,
+          "tradeSeen": true,
+          "uninterrupted": true
+        },
+        "faults": []
+      }
+    ],
+    "decisions": [
+      {
+        "stage": "during",
+        "strict": true,
+        "gapAware": true,
+        "parallel": true,
+        "tradeDependent": true,
+        "releaseContinuous": true,
+        "markKnown": true,
+        "positionState": "open_known"
+      },
+      {
+        "stage": "after",
+        "strict": true,
+        "gapAware": true,
+        "parallel": true,
+        "tradeDependent": true,
+        "releaseContinuous": true,
+        "markKnown": true,
+        "positionState": "open_known"
+      }
+    ]
+  },
+  "collector_a_book_gap": {
+    "injections": {
+      "missingPrimary": true,
+      "missingSecondary": false,
+      "skewPrimary": 0,
+      "skewSecondary": 0,
+      "missingMark": false,
+      "missingTrade": false,
+      "funding": true,
+      "intentKnown": true
+    },
+    "collectors": [
+      {
+        "during": {
+          "t": 600,
+          "book": false,
+          "currentMark": 100.12,
+          "tradeSeen": true,
+          "uninterrupted": false
+        },
+        "after": {
+          "t": 700,
+          "book": true,
+          "currentMark": 100.12,
+          "tradeSeen": true,
+          "uninterrupted": false
+        },
+        "faults": [
+          "Sequence gap: snapshot required"
+        ]
+      },
+      {
+        "during": {
+          "t": 600,
+          "book": true,
+          "currentMark": 100.12,
+          "tradeSeen": true,
+          "uninterrupted": true
+        },
+        "after": {
+          "t": 700,
+          "book": true,
+          "currentMark": 100.12,
+          "tradeSeen": true,
+          "uninterrupted": true
+        },
+        "faults": []
+      }
+    ],
+    "decisions": [
+      {
+        "stage": "during",
+        "strict": false,
+        "gapAware": false,
+        "parallel": true,
+        "tradeDependent": true,
+        "releaseContinuous": true,
+        "markKnown": true,
+        "positionState": "open_known"
+      },
+      {
+        "stage": "after",
+        "strict": false,
+        "gapAware": true,
+        "parallel": true,
+        "tradeDependent": true,
+        "releaseContinuous": true,
+        "markKnown": true,
+        "positionState": "open_known"
+      }
+    ]
+  },
+  "shared_book_gap": {
+    "injections": {
+      "missingPrimary": true,
+      "missingSecondary": true,
+      "skewPrimary": 0,
+      "skewSecondary": 0,
+      "missingMark": false,
+      "missingTrade": false,
+      "funding": true,
+      "intentKnown": true
+    },
+    "collectors": [
+      {
+        "during": {
+          "t": 600,
+          "book": false,
+          "currentMark": 100.12,
+          "tradeSeen": true,
+          "uninterrupted": false
+        },
+        "after": {
+          "t": 700,
+          "book": true,
+          "currentMark": 100.12,
+          "tradeSeen": true,
+          "uninterrupted": false
+        },
+        "faults": [
+          "Sequence gap: snapshot required"
+        ]
+      },
+      {
+        "during": {
+          "t": 600,
+          "book": false,
+          "currentMark": 100.12,
+          "tradeSeen": true,
+          "uninterrupted": false
+        },
+        "after": {
+          "t": 700,
+          "book": true,
+          "currentMark": 100.12,
+          "tradeSeen": true,
+          "uninterrupted": false
+        },
+        "faults": [
+          "Sequence gap: snapshot required"
+        ]
+      }
+    ],
+    "decisions": [
+      {
+        "stage": "during",
+        "strict": false,
+        "gapAware": false,
+        "parallel": false,
+        "tradeDependent": false,
+        "releaseContinuous": false,
+        "markKnown": true,
+        "positionState": "open_known"
+      },
+      {
+        "stage": "after",
+        "strict": false,
+        "gapAware": true,
+        "parallel": true,
+        "tradeDependent": true,
+        "releaseContinuous": false,
+        "markKnown": true,
+        "positionState": "open_known"
+      }
+    ]
+  },
+  "collector_a_bad_clock": {
+    "injections": {
+      "missingPrimary": false,
+      "missingSecondary": false,
+      "skewPrimary": 3000,
+      "skewSecondary": 0,
+      "missingMark": false,
+      "missingTrade": false,
+      "funding": true,
+      "intentKnown": true
+    },
+    "collectors": [
+      {
+        "during": {
+          "t": 600,
+          "book": false,
+          "currentMark": null,
+          "tradeSeen": true,
+          "uninterrupted": false
+        },
+        "after": {
+          "t": 700,
+          "book": true,
+          "currentMark": 100.12,
+          "tradeSeen": true,
+          "uninterrupted": false
+        },
+        "faults": [
+          "Stale/future publication: age 3000ms (allowed -2000..500ms); check host clock synchronization",
+          "Stale/future publication: age 3000ms (allowed -2000..500ms); check host clock synchronization",
+          "Stale/future market stats: publication age 3000ms (allowed -2000..500ms); check host clock synchronization"
+        ]
+      },
+      {
+        "during": {
+          "t": 600,
+          "book": true,
+          "currentMark": 100.12,
+          "tradeSeen": true,
+          "uninterrupted": true
+        },
+        "after": {
+          "t": 700,
+          "book": true,
+          "currentMark": 100.12,
+          "tradeSeen": true,
+          "uninterrupted": true
+        },
+        "faults": []
+      }
+    ],
+    "decisions": [
+      {
+        "stage": "during",
+        "strict": false,
+        "gapAware": false,
+        "parallel": true,
+        "tradeDependent": true,
+        "releaseContinuous": true,
+        "markKnown": true,
+        "positionState": "open_known"
+      },
+      {
+        "stage": "after",
+        "strict": false,
+        "gapAware": true,
+        "parallel": true,
+        "tradeDependent": true,
+        "releaseContinuous": true,
+        "markKnown": true,
+        "positionState": "open_known"
+      }
+    ]
+  },
+  "shared_bad_clock": {
+    "injections": {
+      "missingPrimary": false,
+      "missingSecondary": false,
+      "skewPrimary": 3000,
+      "skewSecondary": 3000,
+      "missingMark": false,
+      "missingTrade": false,
+      "funding": true,
+      "intentKnown": true
+    },
+    "collectors": [
+      {
+        "during": {
+          "t": 600,
+          "book": false,
+          "currentMark": null,
+          "tradeSeen": true,
+          "uninterrupted": false
+        },
+        "after": {
+          "t": 700,
+          "book": true,
+          "currentMark": 100.12,
+          "tradeSeen": true,
+          "uninterrupted": false
+        },
+        "faults": [
+          "Stale/future publication: age 3000ms (allowed -2000..500ms); check host clock synchronization",
+          "Stale/future publication: age 3000ms (allowed -2000..500ms); check host clock synchronization",
+          "Stale/future market stats: publication age 3000ms (allowed -2000..500ms); check host clock synchronization"
+        ]
+      },
+      {
+        "during": {
+          "t": 600,
+          "book": false,
+          "currentMark": null,
+          "tradeSeen": true,
+          "uninterrupted": false
+        },
+        "after": {
+          "t": 700,
+          "book": true,
+          "currentMark": 100.12,
+          "tradeSeen": true,
+          "uninterrupted": false
+        },
+        "faults": [
+          "Stale/future publication: age 3000ms (allowed -2000..500ms); check host clock synchronization",
+          "Stale/future publication: age 3000ms (allowed -2000..500ms); check host clock synchronization",
+          "Stale/future market stats: publication age 3000ms (allowed -2000..500ms); check host clock synchronization"
+        ]
+      }
+    ],
+    "decisions": [
+      {
+        "stage": "during",
+        "strict": false,
+        "gapAware": false,
+        "parallel": false,
+        "tradeDependent": false,
+        "releaseContinuous": false,
+        "markKnown": false,
+        "positionState": "open_known"
+      },
+      {
+        "stage": "after",
+        "strict": false,
+        "gapAware": true,
+        "parallel": true,
+        "tradeDependent": true,
+        "releaseContinuous": false,
+        "markKnown": true,
+        "positionState": "open_known"
+      }
+    ]
+  },
+  "shared_mark_missing": {
+    "injections": {
+      "missingPrimary": false,
+      "missingSecondary": false,
+      "skewPrimary": 0,
+      "skewSecondary": 0,
+      "missingMark": true,
+      "missingTrade": false,
+      "funding": true,
+      "intentKnown": true
+    },
+    "collectors": [
+      {
+        "during": {
+          "t": 600,
+          "book": true,
+          "currentMark": null,
+          "tradeSeen": true,
+          "uninterrupted": false
+        },
+        "after": {
+          "t": 700,
+          "book": true,
+          "currentMark": 100.12,
+          "tradeSeen": true,
+          "uninterrupted": false
+        },
+        "faults": []
+      },
+      {
+        "during": {
+          "t": 600,
+          "book": true,
+          "currentMark": null,
+          "tradeSeen": true,
+          "uninterrupted": false
+        },
+        "after": {
+          "t": 700,
+          "book": true,
+          "currentMark": 100.12,
+          "tradeSeen": true,
+          "uninterrupted": false
+        },
+        "faults": []
+      }
+    ],
+    "decisions": [
+      {
+        "stage": "during",
+        "strict": false,
+        "gapAware": false,
+        "parallel": false,
+        "tradeDependent": false,
+        "releaseContinuous": false,
+        "markKnown": false,
+        "positionState": "open_known"
+      },
+      {
+        "stage": "after",
+        "strict": false,
+        "gapAware": true,
+        "parallel": true,
+        "tradeDependent": true,
+        "releaseContinuous": false,
+        "markKnown": true,
+        "positionState": "open_known"
+      }
+    ]
+  },
+  "shared_trade_missing": {
+    "injections": {
+      "missingPrimary": false,
+      "missingSecondary": false,
+      "skewPrimary": 0,
+      "skewSecondary": 0,
+      "missingMark": false,
+      "missingTrade": true,
+      "funding": true,
+      "intentKnown": true
+    },
+    "collectors": [
+      {
+        "during": {
+          "t": 600,
+          "book": true,
+          "currentMark": 100.12,
+          "tradeSeen": false,
+          "uninterrupted": false
+        },
+        "after": {
+          "t": 700,
+          "book": true,
+          "currentMark": 100.12,
+          "tradeSeen": false,
+          "uninterrupted": false
+        },
+        "faults": []
+      },
+      {
+        "during": {
+          "t": 600,
+          "book": true,
+          "currentMark": 100.12,
+          "tradeSeen": false,
+          "uninterrupted": false
+        },
+        "after": {
+          "t": 700,
+          "book": true,
+          "currentMark": 100.12,
+          "tradeSeen": false,
+          "uninterrupted": false
+        },
+        "faults": []
+      }
+    ],
+    "decisions": [
+      {
+        "stage": "during",
+        "strict": false,
+        "gapAware": true,
+        "parallel": true,
+        "tradeDependent": false,
+        "releaseContinuous": false,
+        "markKnown": true,
+        "positionState": "open_known"
+      },
+      {
+        "stage": "after",
+        "strict": false,
+        "gapAware": true,
+        "parallel": true,
+        "tradeDependent": false,
+        "releaseContinuous": false,
+        "markKnown": true,
+        "positionState": "open_known"
+      }
+    ]
+  },
+  "reconciled_funding_missing": {
+    "injections": {
+      "missingPrimary": false,
+      "missingSecondary": false,
+      "skewPrimary": 0,
+      "skewSecondary": 0,
+      "missingMark": false,
+      "missingTrade": false,
+      "funding": false,
+      "intentKnown": true
+    },
+    "collectors": [
+      {
+        "during": {
+          "t": 600,
+          "book": true,
+          "currentMark": 100.12,
+          "tradeSeen": true,
+          "uninterrupted": true
+        },
+        "after": {
+          "t": 700,
+          "book": true,
+          "currentMark": 100.12,
+          "tradeSeen": true,
+          "uninterrupted": true
+        },
+        "faults": []
+      },
+      {
+        "during": {
+          "t": 600,
+          "book": true,
+          "currentMark": 100.12,
+          "tradeSeen": true,
+          "uninterrupted": true
+        },
+        "after": {
+          "t": 700,
+          "book": true,
+          "currentMark": 100.12,
+          "tradeSeen": true,
+          "uninterrupted": true
+        },
+        "faults": []
+      }
+    ],
+    "decisions": [
+      {
+        "stage": "during",
+        "strict": false,
+        "gapAware": false,
+        "parallel": false,
+        "tradeDependent": false,
+        "releaseContinuous": false,
+        "markKnown": true,
+        "positionState": "open_known"
+      },
+      {
+        "stage": "after",
+        "strict": false,
+        "gapAware": false,
+        "parallel": false,
+        "tradeDependent": false,
+        "releaseContinuous": false,
+        "markKnown": true,
+        "positionState": "open_known"
+      }
+    ]
+  },
+  "intent_unresolved": {
+    "injections": {
+      "missingPrimary": false,
+      "missingSecondary": false,
+      "skewPrimary": 0,
+      "skewSecondary": 0,
+      "missingMark": false,
+      "missingTrade": false,
+      "funding": true,
+      "intentKnown": false
+    },
+    "collectors": [
+      {
+        "during": {
+          "t": 600,
+          "book": true,
+          "currentMark": 100.12,
+          "tradeSeen": true,
+          "uninterrupted": true
+        },
+        "after": {
+          "t": 700,
+          "book": true,
+          "currentMark": 100.12,
+          "tradeSeen": true,
+          "uninterrupted": true
+        },
+        "faults": []
+      },
+      {
+        "during": {
+          "t": 600,
+          "book": true,
+          "currentMark": 100.12,
+          "tradeSeen": true,
+          "uninterrupted": true
+        },
+        "after": {
+          "t": 700,
+          "book": true,
+          "currentMark": 100.12,
+          "tradeSeen": true,
+          "uninterrupted": true
+        },
+        "faults": []
+      }
+    ],
+    "decisions": [
+      {
+        "stage": "during",
+        "strict": false,
+        "gapAware": false,
+        "parallel": false,
+        "tradeDependent": false,
+        "releaseContinuous": false,
+        "markKnown": true,
+        "positionState": "open_exposure_quantity_unknown"
+      },
+      {
+        "stage": "after",
+        "strict": false,
+        "gapAware": false,
+        "parallel": false,
+        "tradeDependent": false,
+        "releaseContinuous": false,
+        "markKnown": true,
+        "positionState": "open_exposure_quantity_unknown"
+      }
+    ]
+  }
+}

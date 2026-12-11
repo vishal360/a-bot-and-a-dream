@@ -1,0 +1,13 @@
+{
+  "Review export reproducibility": [
+    "93 export files; sha256 f24ac4dcb70e97d31d4da5211e1752b956fa21a61e8b18e99cc37e6c1835a455",
+    "93 export files; sha256 f24ac4dcb70e97d31d4da5211e1752b956fa21a61e8b18e99cc37e6c1835a455",
+    "V2_BYTE_IDENTICAL_OK"
+  ],
+  "Uploaded review archive comparison": [
+    "f24ac4dcb70e97d31d4da5211e1752b956fa21a61e8b18e99cc37e6c1835a455  sources/codex-check/algory-review-export.tar.gz"
+  ],
+  "Initial handoff archive extraction": [
+    "Archive verified by fresh extraction: 602 files; SHA-256 5070b953468e8caef6005323cf658bd7ce9e85e44342f33fcf80e9966e85a6e1"
+  ]
+}

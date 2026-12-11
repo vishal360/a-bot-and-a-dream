@@ -1,0 +1,33 @@
+{
+  "claim_id": "C-203f0900fa4e",
+  "title": "Archive storage at the observed single-hour byte rate",
+  "revision": 1,
+  "file": "C-203f0900fa4e.json",
+  "row_count": 3,
+  "columns": [
+    "hours",
+    "ideal_closed_round_trips",
+    "extrapolated_archive_bytes",
+    "archive_cap_bytes"
+  ],
+  "rows": [
+    {
+      "hours": 25,
+      "ideal_closed_round_trips": 0,
+      "extrapolated_archive_bytes": 5528954000,
+      "archive_cap_bytes": 8589934592
+    },
+    {
+      "hours": 72,
+      "ideal_closed_round_trips": 23,
+      "extrapolated_archive_bytes": 15923387520,
+      "archive_cap_bytes": 8589934592
+    },
+    {
+      "hours": 85,
+      "ideal_closed_round_trips": 30,
+      "extrapolated_archive_bytes": 18798443600,
+      "archive_cap_bytes": 8589934592
+    }
+  ]
+}

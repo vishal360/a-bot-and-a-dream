@@ -1,0 +1,25 @@
+{
+  "claim_id": "C-54a3bf48b884",
+  "title": "Funding timestamp offsets from eight-hour grid",
+  "revision": 1,
+  "file": "C-54a3bf48b884.json",
+  "row_count": 1,
+  "columns": [
+    "records",
+    "before_grid",
+    "on_grid",
+    "after_grid",
+    "min_offset_ms",
+    "max_offset_ms"
+  ],
+  "rows": [
+    {
+      "records": 5478,
+      "before_grid": 0,
+      "on_grid": 2968,
+      "after_grid": 2510,
+      "min_offset_ms": 0,
+      "max_offset_ms": 47
+    }
+  ]
+}

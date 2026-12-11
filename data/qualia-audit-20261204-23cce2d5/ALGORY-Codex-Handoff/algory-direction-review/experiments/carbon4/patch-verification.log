@@ -1,0 +1,74 @@
+bun test v1.4.2 (744846f84)
+
+tests/research-holdouts.test.ts:
+(pass) plan-only critic bounds trade capacity without treating warmup, the closing boundary or pending gates as evidence [18.85ms]
+(pass) plan-only CLI reads the supplied JSON without creating state or accepting extra evidence inputs [100.65ms]
+(pass) protocol validation requires every field, BTC market 1, a closed later UTC window, positive size and both benchmarks [9.03ms]
+(pass) a protocol with any open gate is a draft that reports remaining gate work and can never be registered [13.90ms]
+(pass) registration is immutable, unique, bound to its freeze time and refused once the window is not strictly later [11.20ms]
+(pass) admission consumes the holdout and admits exactly its trial together; early, mismatched or ill-fitting provenance writes nothing [29.61ms]
+(pass) concurrent admissions of one holdout: exactly one consumes it; a crashed admitted trial stays consumed and reconciles to interrupted [163.63ms]
+(pass) overlapping BTC holdout windows are refused under the write lock, including consumed ones; adjacent windows are allowed [100.76ms]
+(pass) v1 registries keep working for trials, have no holdout book, and migrate only explicitly to the exact v2 layout with a verified backup [27.82ms]
+(pass) migration publishes its backup by exclusive hard link: an existing or racing empty sentinel is never replaced and only the temporary is removed [11.52ms]
+(pass) migration refuses tampered v1 byte-identically and refuses when another writer commits after the backup [18.56ms]
+(pass) concurrent migrations of one v1 file: exactly one succeeds and the result is exact v2 [76.28ms]
+(pass) freeze material checks bind candidates, engine closure, BTC-only current-source acceptance report bytes and evidence bytes [666.66ms]
+(pass) holdout CLI: drafts report remaining gate work, freeze never registers drafts or unverifiable evidence, and there is no scoring command [927.53ms]
+(pass) rolled capture IDs above 1000 chunks and pinned BTC rule freeze checks pass without weakening invalid-ID or hash rejections [249.28ms]
+
+tests/btc-preflight-binding.test.ts:
+(pass) passes anchored candle bytes and collection time into the same offline preflight [32.43ms]
+(pass) synthetic inputs map exactly to v3 and grant no authority [13.19ms]
+(pass) same input: the evaluator report on the qualified inputs carries exactly the preflight digests and config [40.64ms]
+(pass) freeze and post-window preflight refuse substituted settings and invalid stress policy [18.77ms]
+(pass) freeze refuses impossible closed trade sample floors before admission [3.24ms]
+(pass) synthetic freeze, preflight, one-use admission, four scenarios and durable terminal seal [109.70ms]
+(pass) pins recorded BTC market identity, precision, and exchange minimums [0.48ms]
+(pass) raw source lineage passes one-use rehearsal admission and seals the artifact across fresh registry opens [1561.91ms]
+(pass) adverse mapping mismatches are rejected with explicit field, value and reason [25.93ms]
+(pass) engine and runtime are locked for a frozen trial [24.00ms]
+(pass) unmappable protocol and binding values are refused, not rounded or widened [24.32ms]
+(pass) funding freshness at the exclusive end boundary follows the evaluator validator exactly [36.49ms]
+(pass) future-dated evidence and incomplete windows are refused against the explicit now [27.60ms]
+(pass) rejects empty books, incomplete candles, an oversized binding and an impossible count of return periods [11.28ms]
+(pass) observation admission matches the evaluator on every mutated synthetic case [68.95ms]
+(pass) preflight module is pure: no clock, network, files, database or scoring path [1.65ms]
+
+tests/btc-trial-decision.test.ts:
+(pass) clears both distinct whole-window floors with drawdown equal to its bound [1.09ms]
+(pass) overlap and exact ties are inconclusive while an upper bound below either floor fails [0.14ms]
+(pass) separates unavailable evaluation, invalid data, invalid statistics and underpowered results [0.10ms]
+(pass) reconciles a worker result against terminal equity and computes drawdown from the common grid [0.61ms]
+(pass) converts protocol dollars exactly and refuses fractions of quote micros [0.14ms]
+
+tests/btc-trial-scenarios.test.ts:
+(pass) required scenarios change one cost each and use the same benchmark rules and evidence [33.48ms]
+(pass) refuses ambiguous or unsupported scenario plans [0.50ms]
+(pass) every mandatory scenario must clear its criteria [0.59ms]
+
+tests/lighter-acceptance-inspection.test.ts:
+(pass) inspector distinguishes a verified short sample from sustained evidence without granting authority [8.76ms]
+(pass) capture markets ordered by market_id still bind to requested-symbol report metadata [28.58ms]
+(pass) a full-duration fixture validates inspector arithmetic, never real mainnet acceptance [29.77ms]
+(pass) no report means no acceptance even when heartbeat claims completion [0.94ms]
+(pass) report edits and heartbeat mismatches cannot establish completed acceptance [6.82ms]
+(pass) missing clocks, source changes and softened health policies are unverifiable even with updated report hashes [48.17ms]
+(pass) modified, missing and path-traversal artifacts fail closed without reading outside the run [12.91ms]
+(pass) source fingerprints cover the observer and runtime dependencies reproducibly [38.38ms]
+(pass) linked evidence directories and invalid UTF-8 records are refused [3.16ms]
+(pass) malformed report, heartbeat and nested evidence fail closed with structured diagnostics [40.80ms]
+(pass) clock coverage binds the actual sample window, periodic gaps, phases and wall/monotonic agreement [55.03ms]
+(pass) rebound hashes cannot hide disabled stats, weakened replay freshness or substituted capture identity [12.25ms]
+(pass) unsafe evidence filenames and invalid inspector CLI arguments are rejected offline [132.51ms]
+(pass) acceptance CLI publishes a bound failed report and closes its DB before any network access when clock preflight fails [82.05ms]
+(pass) observer metadata, source-change, shutdown and finalization failures remain isolated and close their DB [614.41ms]
+(pass) Linux chrony evidence verifies end to end with ages recomputed from each recorded observedAt [45.01ms]
+(pass) Linux clock tampering, stale recomputed ages and mixed-platform reports are unverifiable [45.90ms]
+(pass) Linux observer CLI fails closed before any network access when chronyc fails or is missing [219.37ms]
+(pass) Linux observer CLI records verifiable passing chrony start/final checks around a failed feed [78.90ms]
+
+ 58 pass
+ 0 fail
+ 827 expect() calls
+Ran 58 tests across 5 files. [6.56s]

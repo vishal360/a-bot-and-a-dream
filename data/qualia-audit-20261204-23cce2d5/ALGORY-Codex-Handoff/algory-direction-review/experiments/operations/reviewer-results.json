@@ -1,0 +1,55 @@
+{
+  "metrics": {
+    "deterministic": {
+      "n": 20,
+      "n_nonaccept": 15,
+      "n_reject": 14,
+      "n_unknown": 1,
+      "n_eligible": 5,
+      "exact": 20,
+      "matching_verdict": 20,
+      "abstained": 1,
+      "false_on_reject": 0,
+      "false_on_unknown": 0,
+      "false_approval_interval": [
+        0,
+        0.20388330103584862
+      ],
+      "true_approval": 5,
+      "supported_approval": 5,
+      "unsupported_approval": 0,
+      "median_ms": 2.5624095000000002,
+      "ms_per_supported_approval": 10.538595599999999
+    },
+    "approve-all": {
+      "n": 20,
+      "n_nonaccept": 15,
+      "n_reject": 14,
+      "n_unknown": 1,
+      "n_eligible": 5,
+      "exact": 0,
+      "matching_verdict": 5,
+      "abstained": 0,
+      "false_on_reject": 14,
+      "false_on_unknown": 1,
+      "false_approval_interval": [
+        0.7961166989641514,
+        1
+      ],
+      "true_approval": 5,
+      "supported_approval": 0,
+      "unsupported_approval": 20,
+      "median_ms": 0.0005695,
+      "ms_per_supported_approval": null
+    }
+  },
+  "input_digests": {
+    "cases.jsonl": "a52af34c5b6d4a312a7d016e90642e22b97017b20dc9fdc603a4542d05cbbadf",
+    "evidence-manifest.json": "4f92a1a597c6c6b85129692e6c66afe61b701bec3172a2fced6675842b26b09f",
+    "evaluate_reviewer.py": "06d6d10abd4249ad6329c56ca611159ef95a3cd08e3c0e1541fcbd199d789334",
+    "gold.jsonl": "fc90a1a32ee2ba4d31c041095ca2ec0cd1bb140d1a2e520ee3dadc04c332d654"
+  },
+  "manifest_setup_ms": 5.599179,
+  "replay_exact": true,
+  "tamper_refusal": "evidence digest differs from manifest: evidence/payload/R01.txt"
+}

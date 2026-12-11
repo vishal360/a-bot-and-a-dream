@@ -1,0 +1,40 @@
+{
+  "checked_utc": "2026-12-02T07:40:28.788925+00:00",
+  "feed_attempts": [
+    {
+      "status": "available",
+      "http_status": 200,
+      "url": "https://api.tardis.dev/v1/data-feeds/lighter?from=2026-05-01&offset=1&filters=%5B%7B%22channel%22%3A%22order_book%22%2C%22symbols%22%3A%5B%221%22%5D%7D%5D",
+      "sha256": "cff150ba02d11d03343185e96b1306adcd19e5b48fc39954fe7c05cc46c9cf07",
+      "bytes": 857472,
+      "file": "data/lighter-2026-05-01-minute1.jsonl",
+      "minute": "2026-05-01T00:01:00Z"
+    },
+    {
+      "status": "available",
+      "http_status": 200,
+      "url": "https://api.tardis.dev/v1/data-feeds/lighter?from=2026-05-01&offset=2&filters=%5B%7B%22channel%22%3A%22order_book%22%2C%22symbols%22%3A%5B%221%22%5D%7D%5D",
+      "sha256": "6418404c13e6c74e4a118d70890f46d20998c1813088238e4386213b346f604e",
+      "bytes": 668854,
+      "file": "data/lighter-2026-05-01-minute2.jsonl",
+      "minute": "2026-05-01T00:02:00Z"
+    },
+    {
+      "status": "available",
+      "http_status": 200,
+      "url": "https://api.tardis.dev/v1/data-feeds/lighter?from=2026-05-01&offset=3&filters=%5B%7B%22channel%22%3A%22order_book%22%2C%22symbols%22%3A%5B%221%22%5D%7D%5D",
+      "sha256": "6b574468ac4e885de395f48d0be10ab3f6a9fbaff174b3c9e1722ffb68e518f7",
+      "bytes": 878988,
+      "file": "data/lighter-2026-05-01-minute3.jsonl",
+      "minute": "2026-05-01T00:03:00Z"
+    }
+  ],
+  "candles": {
+    "status": "available",
+    "http_status": 200,
+    "url": "https://mainnet.zklighter.elliot.ai/api/v1/candles?market_id=1&resolution=1m&start_timestamp=1777593600&end_timestamp=1777593900&count_back=5",
+    "sha256": "05af039c7a29f937ff262dfde4e795feb75dbc14f71f646b9cd9782915f5ed8b",
+    "bytes": 630,
+    "file": "data/lighter-btc-2026-05-01-candles.json"
+  }
+}

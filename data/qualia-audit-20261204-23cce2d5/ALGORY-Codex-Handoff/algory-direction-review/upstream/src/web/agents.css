@@ -1,0 +1,87 @@
+/* Agents dashboard — the three analysts, their votes, reasoning and the veto trail.
+   Extends the fleet design system; the root reuses .fleet-console for shared styles. */
+
+.agents-console .agents-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:14px}
+.agents-console .agent-card{margin:0}
+.agents-console .agent-card .row{align-items:baseline;justify-content:space-between;margin-bottom:6px}
+.agents-console .agent-card strong{color:#dfe9f6}
+.agents-console .muted.small{font-size:10px;color:#7588a2;margin:2px 0 8px}
+
+.agents-console .vote-chip,.agents-console .badge{transition:box-shadow .2s ease}
+.agents-console .conf-track{height:5px;border-radius:3px;background:#1a2636;border:1px solid #223146;overflow:hidden;margin:8px 0 10px}
+.agents-console .conf-fill{height:100%;background:linear-gradient(90deg,#2ea88c,#40e4be);border-radius:3px;transition:width .5s ease}
+
+.agents-console .rationale{
+  font-size:12px;line-height:1.55;color:#c3d0e0;
+  border-left:2px solid #2d4058;padding:6px 10px;margin:8px 0;background:rgba(18,32,49,.5);
+  border-radius:0 6px 6px 0;min-height:44px;
+}
+.agents-console .rationale .red{color:#ff8393}
+.agents-console .agent-meta{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.agents-console .agent-meta small{font-size:9px;color:#71839c;letter-spacing:.3px}
+
+/* Vote history strip: the analyst's last 12 votes as direction squares */
+.agents-console .vote-strip{display:flex;gap:4px;margin:4px 0 10px;flex-wrap:wrap}
+.agents-console .vote-cell{
+  width:16px;height:16px;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;
+  font-size:9px;border:1px solid transparent;
+}
+.agents-console .vote-cell.green{background:rgba(64,228,190,.12);color:#5bddb8;border-color:#2f6a58}
+.agents-console .vote-cell.red{background:rgba(255,115,134,.12);color:#ff8393;border-color:#8c3748}
+.agents-console .vote-cell.amber{background:rgba(215,183,110,.1);color:#d7b76e;border-color:#72603a}
+
+/* Quorum visual: three analyst dots, filled = agreeing */
+.agents-console .quorum-row{display:flex;align-items:center;gap:18px;margin:14px 0}
+.agents-console .quorum-visual{display:flex;align-items:center;gap:8px}
+.agents-console .quorum-dot{
+  width:16px;height:16px;border-radius:50%;border:2px solid #3a4d66;background:transparent;
+  transition:all .3s ease;
+}
+.agents-console .quorum-dot.filled{background:#40e4be;border-color:#40e4be;box-shadow:0 0 12px rgba(64,228,190,.45)}
+.agents-console .quorum-visual strong{font-family:Consolas,monospace;font-size:20px;color:#dfe9f6;margin-left:4px}
+
+.agents-console .veto-box{
+  border:1px solid #72603a;background:rgba(215,183,110,.06);border-radius:8px;
+  padding:10px 14px;margin:10px 0;font-size:12px;color:#d7b76e;
+}
+.agents-console .veto-box strong{color:#d7b76e;letter-spacing:.5px}
+
+.agents-console .row.wrap{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.agents-console .thought{max-width:520px;line-height:1.5}
+.agents-console .outcome-row{background:rgba(64,228,190,.03)}
+.agents-console .warnings{margin-top:10px}
+.agents-console .warnings p{color:#d7b76e;font-size:11px}
+
+/* Live opinions: open ensemble/persona calls watched against the real mark */
+.agents-console .live-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;margin-top:14px}
+.agents-console .live-card{margin:0}
+.agents-console .live-card .row{align-items:baseline;justify-content:space-between;margin-bottom:8px}
+.agents-console .live-nums{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}
+.agents-console .live-nums small{display:block;font-size:8px;letter-spacing:1px;color:#71839c;text-transform:uppercase}
+.agents-console .live-nums strong{font-family:Consolas,monospace;font-weight:400;font-size:15px;color:#dfe9f6;font-variant-numeric:tabular-nums}
+.agents-console .live-nums strong.green{color:#5bddb8}
+.agents-console .live-nums strong.red{color:#ff8393}
+.agents-console .live-nums strong.mono{font-variant-numeric:tabular-nums}
+
+/* Off-state banner: honest explanation with the fix one click away */
+.agents-console .agents-off-banner{
+  display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;
+  border:1px solid #72603a;background:rgba(215,183,110,.06);border-radius:10px;
+  padding:14px 18px;margin-bottom:22px;font-size:13px;color:#c3d0e0;
+}
+.agents-console .agents-off-banner .primary{
+  background:linear-gradient(120deg,#3fd8b6,#2ea88c);border-color:#46d4b3;color:#06231d;font-weight:650;
+}
+
+@media(max-width:1100px){.agents-console .agents-grid{grid-template-columns:1fr}.agents-console .live-grid{grid-template-columns:1fr}}
+.agent-workbench-picker{display:block;max-width:24rem}
+.agent-workbench-view details{border-top:1px solid #2f4056;padding:10px 0;overflow-wrap:anywhere}
+.agent-workbench-view summary{cursor:pointer}
+.agent-workbench-view code{display:block;margin:4px 0 8px;color:#9aaac0}
+.agent-workbench-form{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:flex-end;margin:10px 0}
+.agent-workbench-form label{display:flex;flex-direction:column;gap:4px;min-width:10rem;flex:1 1 10rem}
+.agent-workbench-form .hint{flex-basis:100%}
+.agent-workbench-actions{flex-wrap:wrap;gap:8px}
+.agent-workbench-job-actions{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px}
+.agent-workbench-job-actions button,.agent-workbench-form button{min-height:44px}
+.agent-workbench-new{border-top:none}

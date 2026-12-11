@@ -1,0 +1,56 @@
+{
+  "cd01_azure_captures_per_hour": 48.13,
+  "cd01_max_admissible_hours_under_1000_cap": 20.78,
+  "cd01_captures_needed_25h": 1204,
+  "cd01_captures_needed_720h": 34654,
+  "ms04_entries_per_1000h": 12.071,
+  "ms04_mean_hours_between_entries": 82.84,
+  "ms04_expected_entries_in_72h_recorder": 0.567,
+  "ms04_expected_entries_in_744h_holdout": 8.68,
+  "ms04_days_needed_for_30_expected_trades": 104.6,
+  "ms04_gaussian_power_single_benchmark": {
+    "72h_recorder_max": {
+      "SR_0.5": 0.0272,
+      "SR_0.75": 0.0284,
+      "SR_1.0": 0.0296,
+      "SR_1.5": 0.0322
+    },
+    "744h_31d_evaluator_max": {
+      "SR_0.5": 0.0346,
+      "SR_0.75": 0.0405,
+      "SR_1.0": 0.0471,
+      "SR_1.5": 0.063
+    },
+    "2160h_90d_screen": {
+      "SR_0.5": 0.0433,
+      "SR_0.75": 0.056,
+      "SR_1.0": 0.0713,
+      "SR_1.5": 0.1113
+    },
+    "8760h_1y": {
+      "SR_0.5": 0.0721,
+      "SR_0.75": 0.1129,
+      "SR_1.0": 0.1682,
+      "SR_1.5": 0.322
+    },
+    "17520h_2y": {
+      "SR_0.5": 0.105,
+      "SR_0.75": 0.184,
+      "SR_1.0": 0.2923,
+      "SR_1.5": 0.5635
+    }
+  },
+  "ms01_zero_alpha_eligible_paths": 1880,
+  "ms01_zero_alpha_false_pass_flat_rate": 0.0176,
+  "ms01_zero_alpha_false_pass_both_rate": 0.0,
+  "ms01_one_trade_paths_passing_flat": 26,
+  "ms01_single_trade_counterexample_passes_both": true,
+  "ms01_single_trade_lo_flat": 8.1e-05,
+  "ms01_single_trade_lo_hold": 0.000307,
+  "cd12_max_safe_integer": 9007199254740991,
+  "cd12_0p1_btc_at_100k_8dec_4dec_product": 10000000000000000,
+  "cd12_overflows_max_safe_integer": true,
+  "ms06_agent_promotion_55_of_100_p_value": 0.184101,
+  "ms06_negative_expectancy_passing_gate_pct": -0.0395,
+  "cd11_min_mandatory_disarm_gap_days": 9
+}

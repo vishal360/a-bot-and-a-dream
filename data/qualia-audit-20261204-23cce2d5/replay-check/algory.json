@@ -1,0 +1,1245 @@
+{
+  "golden": {
+    "fundedLong": {
+      "events": [
+        {
+          "kind": "funding",
+          "t": 1767225600000,
+          "positionAtoms": "0",
+          "valuePerUnit": "0.03333333",
+          "direction": "long",
+          "paymentMicros": "0",
+          "cashMicros": "1000000000"
+        },
+        {
+          "kind": "decision",
+          "t": 1767225600000,
+          "action": "benchmark-long",
+          "target": "long",
+          "positionAtoms": "0",
+          "desiredAtoms": "1000",
+          "intent": {
+            "side": "buy",
+            "atoms": "1000"
+          }
+        },
+        {
+          "kind": "skip",
+          "t": 1767225600300,
+          "seq": 2,
+          "reason": "not-after-decision"
+        },
+        {
+          "kind": "skip",
+          "t": 1767225600350,
+          "seq": 3,
+          "reason": "publication-after-receipt"
+        },
+        {
+          "kind": "attempt",
+          "t": 1767225600400,
+          "seq": 4,
+          "side": "buy",
+          "requestedAtoms": "1000",
+          "filledAtoms": "600",
+          "quoteMicros": "600006",
+          "feeMicros": "169",
+          "outcome": "partial",
+          "executions": [
+            {
+              "price": "100.001",
+              "atoms": "600"
+            }
+          ],
+          "positionAtoms": "600",
+          "cashMicros": "999399825"
+        },
+        {
+          "kind": "attempt",
+          "t": 1767225600450,
+          "seq": 5,
+          "side": "buy",
+          "requestedAtoms": "400",
+          "filledAtoms": "0",
+          "quoteMicros": "0",
+          "feeMicros": "0",
+          "outcome": "no-eligible-depth",
+          "executions": [],
+          "positionAtoms": "600",
+          "cashMicros": "999399825"
+        },
+        {
+          "kind": "intent-end",
+          "t": 1767225601000,
+          "side": "buy",
+          "remainingAtoms": "400",
+          "attempts": 2,
+          "reason": "deadline"
+        },
+        {
+          "kind": "funding",
+          "t": 1767229200000,
+          "positionAtoms": "600",
+          "valuePerUnit": "0.03333333",
+          "direction": "long",
+          "paymentMicros": "-200",
+          "cashMicros": "999399625"
+        },
+        {
+          "kind": "decision",
+          "t": 1767229200000,
+          "action": "benchmark-long",
+          "target": "long",
+          "positionAtoms": "600",
+          "desiredAtoms": "1000",
+          "intent": {
+            "side": "buy",
+            "atoms": "400"
+          }
+        },
+        {
+          "kind": "attempt",
+          "t": 1767229200300,
+          "seq": 7,
+          "side": "buy",
+          "requestedAtoms": "400",
+          "filledAtoms": "400",
+          "quoteMicros": "400004",
+          "feeMicros": "113",
+          "outcome": "filled",
+          "executions": [
+            {
+              "price": "100.001",
+              "atoms": "400"
+            }
+          ],
+          "positionAtoms": "1000",
+          "cashMicros": "998999508"
+        },
+        {
+          "kind": "intent-end",
+          "t": 1767229200300,
+          "side": "buy",
+          "remainingAtoms": "0",
+          "attempts": 1,
+          "reason": "complete"
+        }
+      ],
+      "terminal": {
+        "positionAtoms": "1000",
+        "cashMicros": "998999508",
+        "lastQuote": {
+          "seq": 7,
+          "receivedMs": 1767229200300,
+          "publicationMs": 1767229200299,
+          "bestBid": "99.900",
+          "bestAsk": "100.001"
+        },
+        "markFreshness": "unknown",
+        "indicativeBidValueMicros": null,
+        "note": "No synthetic terminal fill. Indicative value is the position at a valid best-bid mark only and is not an executable exit."
+      },
+      "summary": {
+        "decisions": 2,
+        "intents": 2,
+        "attempts": 3,
+        "filled": 1,
+        "partial": 1,
+        "noDepth": 1,
+        "insufficientCash": 0,
+        "skips": {
+          "not-after-decision": 1,
+          "publication-after-receipt": 1
+        },
+        "fundingMicros": "-200",
+        "feesMicros": "282",
+        "boughtAtoms": "1000",
+        "soldAtoms": "0"
+      },
+      "equityGrid": [
+        {
+          "t": 1767225600000,
+          "cashMicros": "1000000000",
+          "positionAtoms": "0",
+          "markStatus": "flat",
+          "markBid": null,
+          "markPublicationMs": null,
+          "equityMicros": "1000000000"
+        },
+        {
+          "t": 1767229200000,
+          "cashMicros": "999399625",
+          "positionAtoms": "600",
+          "markStatus": "observed-within-freshness",
+          "markBid": "99.900",
+          "markPublicationMs": 1767229200000,
+          "equityMicros": "999999025"
+        },
+        {
+          "t": 1767232800000,
+          "cashMicros": "998999508",
+          "positionAtoms": "1000",
+          "markStatus": "unknown",
+          "markBid": null,
+          "markPublicationMs": null,
+          "equityMicros": null
+        }
+      ],
+      "roundTrips": [],
+      "openRoundTrip": {
+        "openedMs": 1767225600400,
+        "closedMs": null,
+        "boughtAtoms": "1000",
+        "soldAtoms": "0",
+        "buyQuoteMicros": "1000010",
+        "sellQuoteMicros": "0",
+        "feesMicros": "282",
+        "fundingMicros": "-200",
+        "cashChangeMicros": null
+      }
+    },
+    "flat": {
+      "cashMicros": "1000000000",
+      "positionAtoms": "0",
+      "equityGrid": [
+        {
+          "t": 1767225600000,
+          "cashMicros": "1000000000",
+          "positionAtoms": "0",
+          "markStatus": "flat",
+          "markBid": null,
+          "markPublicationMs": null,
+          "equityMicros": "1000000000"
+        },
+        {
+          "t": 1767229200000,
+          "cashMicros": "1000000000",
+          "positionAtoms": "0",
+          "markStatus": "flat",
+          "markBid": null,
+          "markPublicationMs": null,
+          "equityMicros": "1000000000"
+        },
+        {
+          "t": 1767232800000,
+          "cashMicros": "1000000000",
+          "positionAtoms": "0",
+          "markStatus": "flat",
+          "markBid": null,
+          "markPublicationMs": null,
+          "equityMicros": "1000000000"
+        }
+      ]
+    },
+    "resultSha256": "3d03966c22ba85b57a09a439cb86d720d4dc844323e55a8a1364c0e53bc59968"
+  },
+  "fresh_terminal": {
+    "fundedLong": {
+      "events": [
+        {
+          "kind": "funding",
+          "t": 1767225600000,
+          "positionAtoms": "0",
+          "valuePerUnit": "0.03333333",
+          "direction": "long",
+          "paymentMicros": "0",
+          "cashMicros": "1000000000"
+        },
+        {
+          "kind": "decision",
+          "t": 1767225600000,
+          "action": "benchmark-long",
+          "target": "long",
+          "positionAtoms": "0",
+          "desiredAtoms": "1000",
+          "intent": {
+            "side": "buy",
+            "atoms": "1000"
+          }
+        },
+        {
+          "kind": "skip",
+          "t": 1767225600300,
+          "seq": 2,
+          "reason": "not-after-decision"
+        },
+        {
+          "kind": "skip",
+          "t": 1767225600350,
+          "seq": 3,
+          "reason": "publication-after-receipt"
+        },
+        {
+          "kind": "attempt",
+          "t": 1767225600400,
+          "seq": 4,
+          "side": "buy",
+          "requestedAtoms": "1000",
+          "filledAtoms": "600",
+          "quoteMicros": "600006",
+          "feeMicros": "169",
+          "outcome": "partial",
+          "executions": [
+            {
+              "price": "100.001",
+              "atoms": "600"
+            }
+          ],
+          "positionAtoms": "600",
+          "cashMicros": "999399825"
+        },
+        {
+          "kind": "attempt",
+          "t": 1767225600450,
+          "seq": 5,
+          "side": "buy",
+          "requestedAtoms": "400",
+          "filledAtoms": "0",
+          "quoteMicros": "0",
+          "feeMicros": "0",
+          "outcome": "no-eligible-depth",
+          "executions": [],
+          "positionAtoms": "600",
+          "cashMicros": "999399825"
+        },
+        {
+          "kind": "intent-end",
+          "t": 1767225601000,
+          "side": "buy",
+          "remainingAtoms": "400",
+          "attempts": 2,
+          "reason": "deadline"
+        },
+        {
+          "kind": "funding",
+          "t": 1767229200000,
+          "positionAtoms": "600",
+          "valuePerUnit": "0.03333333",
+          "direction": "long",
+          "paymentMicros": "-200",
+          "cashMicros": "999399625"
+        },
+        {
+          "kind": "decision",
+          "t": 1767229200000,
+          "action": "benchmark-long",
+          "target": "long",
+          "positionAtoms": "600",
+          "desiredAtoms": "1000",
+          "intent": {
+            "side": "buy",
+            "atoms": "400"
+          }
+        },
+        {
+          "kind": "attempt",
+          "t": 1767229200300,
+          "seq": 7,
+          "side": "buy",
+          "requestedAtoms": "400",
+          "filledAtoms": "400",
+          "quoteMicros": "400004",
+          "feeMicros": "113",
+          "outcome": "filled",
+          "executions": [
+            {
+              "price": "100.001",
+              "atoms": "400"
+            }
+          ],
+          "positionAtoms": "1000",
+          "cashMicros": "998999508"
+        },
+        {
+          "kind": "intent-end",
+          "t": 1767229200300,
+          "side": "buy",
+          "remainingAtoms": "0",
+          "attempts": 1,
+          "reason": "complete"
+        }
+      ],
+      "terminal": {
+        "positionAtoms": "1000",
+        "cashMicros": "998999508",
+        "lastQuote": {
+          "seq": 8,
+          "receivedMs": 1767232799900,
+          "publicationMs": 1767232799800,
+          "bestBid": "99.900",
+          "bestAsk": "100.001"
+        },
+        "markFreshness": "observed-within-freshness",
+        "indicativeBidValueMicros": "999000",
+        "note": "No synthetic terminal fill. Indicative value is the position at a valid best-bid mark only and is not an executable exit."
+      },
+      "summary": {
+        "decisions": 2,
+        "intents": 2,
+        "attempts": 3,
+        "filled": 1,
+        "partial": 1,
+        "noDepth": 1,
+        "insufficientCash": 0,
+        "skips": {
+          "not-after-decision": 1,
+          "publication-after-receipt": 1
+        },
+        "fundingMicros": "-200",
+        "feesMicros": "282",
+        "boughtAtoms": "1000",
+        "soldAtoms": "0"
+      },
+      "equityGrid": [
+        {
+          "t": 1767225600000,
+          "cashMicros": "1000000000",
+          "positionAtoms": "0",
+          "markStatus": "flat",
+          "markBid": null,
+          "markPublicationMs": null,
+          "equityMicros": "1000000000"
+        },
+        {
+          "t": 1767229200000,
+          "cashMicros": "999399625",
+          "positionAtoms": "600",
+          "markStatus": "observed-within-freshness",
+          "markBid": "99.900",
+          "markPublicationMs": 1767229200000,
+          "equityMicros": "999999025"
+        },
+        {
+          "t": 1767232800000,
+          "cashMicros": "998999508",
+          "positionAtoms": "1000",
+          "markStatus": "observed-within-freshness",
+          "markBid": "99.900",
+          "markPublicationMs": 1767232799800,
+          "equityMicros": "999998508"
+        }
+      ],
+      "roundTrips": [],
+      "openRoundTrip": {
+        "openedMs": 1767225600400,
+        "closedMs": null,
+        "boughtAtoms": "1000",
+        "soldAtoms": "0",
+        "buyQuoteMicros": "1000010",
+        "sellQuoteMicros": "0",
+        "feesMicros": "282",
+        "fundingMicros": "-200",
+        "cashChangeMicros": null
+      }
+    },
+    "flat": {
+      "cashMicros": "1000000000",
+      "positionAtoms": "0",
+      "equityGrid": [
+        {
+          "t": 1767225600000,
+          "cashMicros": "1000000000",
+          "positionAtoms": "0",
+          "markStatus": "flat",
+          "markBid": null,
+          "markPublicationMs": null,
+          "equityMicros": "1000000000"
+        },
+        {
+          "t": 1767229200000,
+          "cashMicros": "1000000000",
+          "positionAtoms": "0",
+          "markStatus": "flat",
+          "markBid": null,
+          "markPublicationMs": null,
+          "equityMicros": "1000000000"
+        },
+        {
+          "t": 1767232800000,
+          "cashMicros": "1000000000",
+          "positionAtoms": "0",
+          "markStatus": "flat",
+          "markBid": null,
+          "markPublicationMs": null,
+          "equityMicros": "1000000000"
+        }
+      ]
+    },
+    "resultSha256": "3c1482ab55d8125a0b0c9b3a800e0bbbedb5f251bffab25081fb9b01c8ff0588"
+  },
+  "insufficient_cash": {
+    "fundedLong": {
+      "events": [
+        {
+          "kind": "funding",
+          "t": 1767225600000,
+          "positionAtoms": "0",
+          "valuePerUnit": "0.03333333",
+          "direction": "long",
+          "paymentMicros": "0",
+          "cashMicros": "500000"
+        },
+        {
+          "kind": "decision",
+          "t": 1767225600000,
+          "action": "benchmark-long",
+          "target": "long",
+          "positionAtoms": "0",
+          "desiredAtoms": "1000",
+          "intent": {
+            "side": "buy",
+            "atoms": "1000"
+          }
+        },
+        {
+          "kind": "skip",
+          "t": 1767225600300,
+          "seq": 2,
+          "reason": "not-after-decision"
+        },
+        {
+          "kind": "skip",
+          "t": 1767225600350,
+          "seq": 3,
+          "reason": "publication-after-receipt"
+        },
+        {
+          "kind": "attempt",
+          "t": 1767225600400,
+          "seq": 4,
+          "side": "buy",
+          "requestedAtoms": "1000",
+          "filledAtoms": "0",
+          "quoteMicros": "0",
+          "feeMicros": "0",
+          "outcome": "insufficient-cash",
+          "executions": [],
+          "positionAtoms": "0",
+          "cashMicros": "500000"
+        },
+        {
+          "kind": "attempt",
+          "t": 1767225600450,
+          "seq": 5,
+          "side": "buy",
+          "requestedAtoms": "1000",
+          "filledAtoms": "0",
+          "quoteMicros": "0",
+          "feeMicros": "0",
+          "outcome": "insufficient-cash",
+          "executions": [],
+          "positionAtoms": "0",
+          "cashMicros": "500000"
+        },
+        {
+          "kind": "intent-end",
+          "t": 1767225601000,
+          "side": "buy",
+          "remainingAtoms": "1000",
+          "attempts": 2,
+          "reason": "deadline"
+        },
+        {
+          "kind": "funding",
+          "t": 1767229200000,
+          "positionAtoms": "0",
+          "valuePerUnit": "0.03333333",
+          "direction": "long",
+          "paymentMicros": "0",
+          "cashMicros": "500000"
+        },
+        {
+          "kind": "decision",
+          "t": 1767229200000,
+          "action": "benchmark-long",
+          "target": "long",
+          "positionAtoms": "0",
+          "desiredAtoms": "1000",
+          "intent": {
+            "side": "buy",
+            "atoms": "1000"
+          }
+        },
+        {
+          "kind": "attempt",
+          "t": 1767229200300,
+          "seq": 7,
+          "side": "buy",
+          "requestedAtoms": "1000",
+          "filledAtoms": "0",
+          "quoteMicros": "0",
+          "feeMicros": "0",
+          "outcome": "insufficient-cash",
+          "executions": [],
+          "positionAtoms": "0",
+          "cashMicros": "500000"
+        },
+        {
+          "kind": "intent-end",
+          "t": 1767229201000,
+          "side": "buy",
+          "remainingAtoms": "1000",
+          "attempts": 1,
+          "reason": "deadline"
+        }
+      ],
+      "terminal": {
+        "positionAtoms": "0",
+        "cashMicros": "500000",
+        "lastQuote": {
+          "seq": 7,
+          "receivedMs": 1767229200300,
+          "publicationMs": 1767229200299,
+          "bestBid": "99.900",
+          "bestAsk": "100.001"
+        },
+        "markFreshness": "flat",
+        "indicativeBidValueMicros": null,
+        "note": "No synthetic terminal fill. Indicative value is the position at a valid best-bid mark only and is not an executable exit."
+      },
+      "summary": {
+        "decisions": 2,
+        "intents": 2,
+        "attempts": 3,
+        "filled": 0,
+        "partial": 0,
+        "noDepth": 0,
+        "insufficientCash": 3,
+        "skips": {
+          "not-after-decision": 1,
+          "publication-after-receipt": 1
+        },
+        "fundingMicros": "0",
+        "feesMicros": "0",
+        "boughtAtoms": "0",
+        "soldAtoms": "0"
+      },
+      "equityGrid": [
+        {
+          "t": 1767225600000,
+          "cashMicros": "500000",
+          "positionAtoms": "0",
+          "markStatus": "flat",
+          "markBid": null,
+          "markPublicationMs": null,
+          "equityMicros": "500000"
+        },
+        {
+          "t": 1767229200000,
+          "cashMicros": "500000",
+          "positionAtoms": "0",
+          "markStatus": "flat",
+          "markBid": null,
+          "markPublicationMs": null,
+          "equityMicros": "500000"
+        },
+        {
+          "t": 1767232800000,
+          "cashMicros": "500000",
+          "positionAtoms": "0",
+          "markStatus": "flat",
+          "markBid": null,
+          "markPublicationMs": null,
+          "equityMicros": "500000"
+        }
+      ],
+      "roundTrips": [],
+      "openRoundTrip": null
+    },
+    "flat": {
+      "cashMicros": "500000",
+      "positionAtoms": "0",
+      "equityGrid": [
+        {
+          "t": 1767225600000,
+          "cashMicros": "500000",
+          "positionAtoms": "0",
+          "markStatus": "flat",
+          "markBid": null,
+          "markPublicationMs": null,
+          "equityMicros": "500000"
+        },
+        {
+          "t": 1767229200000,
+          "cashMicros": "500000",
+          "positionAtoms": "0",
+          "markStatus": "flat",
+          "markBid": null,
+          "markPublicationMs": null,
+          "equityMicros": "500000"
+        },
+        {
+          "t": 1767232800000,
+          "cashMicros": "500000",
+          "positionAtoms": "0",
+          "markStatus": "flat",
+          "markBid": null,
+          "markPublicationMs": null,
+          "equityMicros": "500000"
+        }
+      ]
+    },
+    "resultSha256": "24b7b83acdae395db890eab014f86d4d1855e2ee7cacd57d2b415af481e2211e"
+  },
+  "no_observations": {
+    "fundedLong": {
+      "events": [
+        {
+          "kind": "funding",
+          "t": 1767225600000,
+          "positionAtoms": "0",
+          "valuePerUnit": "0.03333333",
+          "direction": "long",
+          "paymentMicros": "0",
+          "cashMicros": "1000000000"
+        },
+        {
+          "kind": "decision",
+          "t": 1767225600000,
+          "action": "benchmark-long",
+          "target": "long",
+          "positionAtoms": "0",
+          "desiredAtoms": "1000",
+          "intent": {
+            "side": "buy",
+            "atoms": "1000"
+          }
+        },
+        {
+          "kind": "intent-end",
+          "t": 1767225601000,
+          "side": "buy",
+          "remainingAtoms": "1000",
+          "attempts": 0,
+          "reason": "deadline"
+        },
+        {
+          "kind": "funding",
+          "t": 1767229200000,
+          "positionAtoms": "0",
+          "valuePerUnit": "0.03333333",
+          "direction": "long",
+          "paymentMicros": "0",
+          "cashMicros": "1000000000"
+        },
+        {
+          "kind": "decision",
+          "t": 1767229200000,
+          "action": "benchmark-long",
+          "target": "long",
+          "positionAtoms": "0",
+          "desiredAtoms": "1000",
+          "intent": {
+            "side": "buy",
+            "atoms": "1000"
+          }
+        },
+        {
+          "kind": "intent-end",
+          "t": 1767229201000,
+          "side": "buy",
+          "remainingAtoms": "1000",
+          "attempts": 0,
+          "reason": "deadline"
+        }
+      ],
+      "terminal": {
+        "positionAtoms": "0",
+        "cashMicros": "1000000000",
+        "lastQuote": null,
+        "markFreshness": "flat",
+        "indicativeBidValueMicros": null,
+        "note": "No synthetic terminal fill. Indicative value is the position at a valid best-bid mark only and is not an executable exit."
+      },
+      "summary": {
+        "decisions": 2,
+        "intents": 2,
+        "attempts": 0,
+        "filled": 0,
+        "partial": 0,
+        "noDepth": 0,
+        "insufficientCash": 0,
+        "skips": {},
+        "fundingMicros": "0",
+        "feesMicros": "0",
+        "boughtAtoms": "0",
+        "soldAtoms": "0"
+      },
+      "equityGrid": [
+        {
+          "t": 1767225600000,
+          "cashMicros": "1000000000",
+          "positionAtoms": "0",
+          "markStatus": "flat",
+          "markBid": null,
+          "markPublicationMs": null,
+          "equityMicros": "1000000000"
+        },
+        {
+          "t": 1767229200000,
+          "cashMicros": "1000000000",
+          "positionAtoms": "0",
+          "markStatus": "flat",
+          "markBid": null,
+          "markPublicationMs": null,
+          "equityMicros": "1000000000"
+        },
+        {
+          "t": 1767232800000,
+          "cashMicros": "1000000000",
+          "positionAtoms": "0",
+          "markStatus": "flat",
+          "markBid": null,
+          "markPublicationMs": null,
+          "equityMicros": "1000000000"
+        }
+      ],
+      "roundTrips": [],
+      "openRoundTrip": null
+    },
+    "flat": {
+      "cashMicros": "1000000000",
+      "positionAtoms": "0",
+      "equityGrid": [
+        {
+          "t": 1767225600000,
+          "cashMicros": "1000000000",
+          "positionAtoms": "0",
+          "markStatus": "flat",
+          "markBid": null,
+          "markPublicationMs": null,
+          "equityMicros": "1000000000"
+        },
+        {
+          "t": 1767229200000,
+          "cashMicros": "1000000000",
+          "positionAtoms": "0",
+          "markStatus": "flat",
+          "markBid": null,
+          "markPublicationMs": null,
+          "equityMicros": "1000000000"
+        },
+        {
+          "t": 1767232800000,
+          "cashMicros": "1000000000",
+          "positionAtoms": "0",
+          "markStatus": "flat",
+          "markBid": null,
+          "markPublicationMs": null,
+          "equityMicros": "1000000000"
+        }
+      ]
+    },
+    "resultSha256": "774bbf0a8ecdbdba4e344c8de82260e8f7259ce9ccc2eb2b5b8acab93bd800da"
+  },
+  "interruption_prefix": {
+    "fundedLong": {
+      "events": [
+        {
+          "kind": "funding",
+          "t": 1767225600000,
+          "positionAtoms": "0",
+          "valuePerUnit": "0.03333333",
+          "direction": "long",
+          "paymentMicros": "0",
+          "cashMicros": "1000000000"
+        },
+        {
+          "kind": "decision",
+          "t": 1767225600000,
+          "action": "benchmark-long",
+          "target": "long",
+          "positionAtoms": "0",
+          "desiredAtoms": "1000",
+          "intent": {
+            "side": "buy",
+            "atoms": "1000"
+          }
+        },
+        {
+          "kind": "skip",
+          "t": 1767225600300,
+          "seq": 2,
+          "reason": "not-after-decision"
+        },
+        {
+          "kind": "skip",
+          "t": 1767225600350,
+          "seq": 3,
+          "reason": "publication-after-receipt"
+        },
+        {
+          "kind": "attempt",
+          "t": 1767225600400,
+          "seq": 4,
+          "side": "buy",
+          "requestedAtoms": "1000",
+          "filledAtoms": "600",
+          "quoteMicros": "600006",
+          "feeMicros": "169",
+          "outcome": "partial",
+          "executions": [
+            {
+              "price": "100.001",
+              "atoms": "600"
+            }
+          ],
+          "positionAtoms": "600",
+          "cashMicros": "999399825"
+        },
+        {
+          "kind": "intent-end",
+          "t": 1767225601000,
+          "side": "buy",
+          "remainingAtoms": "400",
+          "attempts": 1,
+          "reason": "deadline"
+        },
+        {
+          "kind": "funding",
+          "t": 1767229200000,
+          "positionAtoms": "600",
+          "valuePerUnit": "0.03333333",
+          "direction": "long",
+          "paymentMicros": "-200",
+          "cashMicros": "999399625"
+        },
+        {
+          "kind": "decision",
+          "t": 1767229200000,
+          "action": "benchmark-long",
+          "target": "long",
+          "positionAtoms": "600",
+          "desiredAtoms": "1000",
+          "intent": {
+            "side": "buy",
+            "atoms": "400"
+          }
+        },
+        {
+          "kind": "intent-end",
+          "t": 1767229201000,
+          "side": "buy",
+          "remainingAtoms": "400",
+          "attempts": 0,
+          "reason": "deadline"
+        }
+      ],
+      "terminal": {
+        "positionAtoms": "600",
+        "cashMicros": "999399625",
+        "lastQuote": {
+          "seq": 4,
+          "receivedMs": 1767225600400,
+          "publicationMs": 1767225600399,
+          "bestBid": "99.900",
+          "bestAsk": "100.001"
+        },
+        "markFreshness": "unknown",
+        "indicativeBidValueMicros": null,
+        "note": "No synthetic terminal fill. Indicative value is the position at a valid best-bid mark only and is not an executable exit."
+      },
+      "summary": {
+        "decisions": 2,
+        "intents": 2,
+        "attempts": 1,
+        "filled": 0,
+        "partial": 1,
+        "noDepth": 0,
+        "insufficientCash": 0,
+        "skips": {
+          "not-after-decision": 1,
+          "publication-after-receipt": 1
+        },
+        "fundingMicros": "-200",
+        "feesMicros": "169",
+        "boughtAtoms": "600",
+        "soldAtoms": "0"
+      },
+      "equityGrid": [
+        {
+          "t": 1767225600000,
+          "cashMicros": "1000000000",
+          "positionAtoms": "0",
+          "markStatus": "flat",
+          "markBid": null,
+          "markPublicationMs": null,
+          "equityMicros": "1000000000"
+        },
+        {
+          "t": 1767229200000,
+          "cashMicros": "999399625",
+          "positionAtoms": "600",
+          "markStatus": "unknown",
+          "markBid": null,
+          "markPublicationMs": null,
+          "equityMicros": null
+        },
+        {
+          "t": 1767232800000,
+          "cashMicros": "999399625",
+          "positionAtoms": "600",
+          "markStatus": "unknown",
+          "markBid": null,
+          "markPublicationMs": null,
+          "equityMicros": null
+        }
+      ],
+      "roundTrips": [],
+      "openRoundTrip": {
+        "openedMs": 1767225600400,
+        "closedMs": null,
+        "boughtAtoms": "600",
+        "soldAtoms": "0",
+        "buyQuoteMicros": "600006",
+        "sellQuoteMicros": "0",
+        "feesMicros": "169",
+        "fundingMicros": "-200",
+        "cashChangeMicros": null
+      }
+    },
+    "flat": {
+      "cashMicros": "1000000000",
+      "positionAtoms": "0",
+      "equityGrid": [
+        {
+          "t": 1767225600000,
+          "cashMicros": "1000000000",
+          "positionAtoms": "0",
+          "markStatus": "flat",
+          "markBid": null,
+          "markPublicationMs": null,
+          "equityMicros": "1000000000"
+        },
+        {
+          "t": 1767229200000,
+          "cashMicros": "1000000000",
+          "positionAtoms": "0",
+          "markStatus": "flat",
+          "markBid": null,
+          "markPublicationMs": null,
+          "equityMicros": "1000000000"
+        },
+        {
+          "t": 1767232800000,
+          "cashMicros": "1000000000",
+          "positionAtoms": "0",
+          "markStatus": "flat",
+          "markBid": null,
+          "markPublicationMs": null,
+          "equityMicros": "1000000000"
+        }
+      ]
+    },
+    "resultSha256": "75202f0e5d24363f4e9a72a9f91f5b7faa90d110c8455a1af58e34c104288218"
+  },
+  "depth_cap_discriminator": {
+    "fundedLong": {
+      "events": [
+        {
+          "kind": "funding",
+          "t": 1767225600000,
+          "positionAtoms": "0",
+          "valuePerUnit": "0.03333333",
+          "direction": "long",
+          "paymentMicros": "0",
+          "cashMicros": "1000000000"
+        },
+        {
+          "kind": "decision",
+          "t": 1767225600000,
+          "action": "benchmark-long",
+          "target": "long",
+          "positionAtoms": "0",
+          "desiredAtoms": "1000",
+          "intent": {
+            "side": "buy",
+            "atoms": "1000"
+          }
+        },
+        {
+          "kind": "skip",
+          "t": 1767225600300,
+          "seq": 2,
+          "reason": "not-after-decision"
+        },
+        {
+          "kind": "skip",
+          "t": 1767225600350,
+          "seq": 3,
+          "reason": "publication-after-receipt"
+        },
+        {
+          "kind": "attempt",
+          "t": 1767225600400,
+          "seq": 4,
+          "side": "buy",
+          "requestedAtoms": "1000",
+          "filledAtoms": "600",
+          "quoteMicros": "600006",
+          "feeMicros": "169",
+          "outcome": "partial",
+          "executions": [
+            {
+              "price": "100.001",
+              "atoms": "600"
+            }
+          ],
+          "positionAtoms": "600",
+          "cashMicros": "999399825"
+        },
+        {
+          "kind": "attempt",
+          "t": 1767225600450,
+          "seq": 5,
+          "side": "buy",
+          "requestedAtoms": "400",
+          "filledAtoms": "400",
+          "quoteMicros": "400020",
+          "feeMicros": "113",
+          "outcome": "filled",
+          "executions": [
+            {
+              "price": "100.005",
+              "atoms": "400"
+            }
+          ],
+          "positionAtoms": "1000",
+          "cashMicros": "998999692"
+        },
+        {
+          "kind": "intent-end",
+          "t": 1767225600450,
+          "side": "buy",
+          "remainingAtoms": "0",
+          "attempts": 2,
+          "reason": "complete"
+        },
+        {
+          "kind": "funding",
+          "t": 1767229200000,
+          "positionAtoms": "1000",
+          "valuePerUnit": "0.03333333",
+          "direction": "long",
+          "paymentMicros": "-334",
+          "cashMicros": "998999358"
+        },
+        {
+          "kind": "decision",
+          "t": 1767229200000,
+          "action": "benchmark-long",
+          "target": "long",
+          "positionAtoms": "1000",
+          "desiredAtoms": "1000",
+          "intent": null
+        }
+      ],
+      "terminal": {
+        "positionAtoms": "1000",
+        "cashMicros": "998999358",
+        "lastQuote": {
+          "seq": 5,
+          "receivedMs": 1767225600450,
+          "publicationMs": 1767225600449,
+          "bestBid": "99.900",
+          "bestAsk": "100.001"
+        },
+        "markFreshness": "unknown",
+        "indicativeBidValueMicros": null,
+        "note": "No synthetic terminal fill. Indicative value is the position at a valid best-bid mark only and is not an executable exit."
+      },
+      "summary": {
+        "decisions": 2,
+        "intents": 1,
+        "attempts": 2,
+        "filled": 1,
+        "partial": 1,
+        "noDepth": 0,
+        "insufficientCash": 0,
+        "skips": {
+          "not-after-decision": 1,
+          "publication-after-receipt": 1
+        },
+        "fundingMicros": "-334",
+        "feesMicros": "282",
+        "boughtAtoms": "1000",
+        "soldAtoms": "0"
+      },
+      "equityGrid": [
+        {
+          "t": 1767225600000,
+          "cashMicros": "1000000000",
+          "positionAtoms": "0",
+          "markStatus": "flat",
+          "markBid": null,
+          "markPublicationMs": null,
+          "equityMicros": "1000000000"
+        },
+        {
+          "t": 1767229200000,
+          "cashMicros": "998999358",
+          "positionAtoms": "1000",
+          "markStatus": "unknown",
+          "markBid": null,
+          "markPublicationMs": null,
+          "equityMicros": null
+        },
+        {
+          "t": 1767232800000,
+          "cashMicros": "998999358",
+          "positionAtoms": "1000",
+          "markStatus": "unknown",
+          "markBid": null,
+          "markPublicationMs": null,
+          "equityMicros": null
+        }
+      ],
+      "roundTrips": [],
+      "openRoundTrip": {
+        "openedMs": 1767225600400,
+        "closedMs": null,
+        "boughtAtoms": "1000",
+        "soldAtoms": "0",
+        "buyQuoteMicros": "1000026",
+        "sellQuoteMicros": "0",
+        "feesMicros": "282",
+        "fundingMicros": "-334",
+        "cashChangeMicros": null
+      }
+    },
+    "flat": {
+      "cashMicros": "1000000000",
+      "positionAtoms": "0",
+      "equityGrid": [
+        {
+          "t": 1767225600000,
+          "cashMicros": "1000000000",
+          "positionAtoms": "0",
+          "markStatus": "flat",
+          "markBid": null,
+          "markPublicationMs": null,
+          "equityMicros": "1000000000"
+        },
+        {
+          "t": 1767229200000,
+          "cashMicros": "1000000000",
+          "positionAtoms": "0",
+          "markStatus": "flat",
+          "markBid": null,
+          "markPublicationMs": null,
+          "equityMicros": "1000000000"
+        },
+        {
+          "t": 1767232800000,
+          "cashMicros": "1000000000",
+          "positionAtoms": "0",
+          "markStatus": "flat",
+          "markBid": null,
+          "markPublicationMs": null,
+          "equityMicros": "1000000000"
+        }
+      ]
+    },
+    "resultSha256": "5a027902dc512ca43ff90454e977cc3e5afc35fd4305555add199356c3618235"
+  }
+}

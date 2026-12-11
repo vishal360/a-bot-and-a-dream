@@ -1,0 +1,23 @@
+bun test v1.4.2 (744846f84)
+
+tests/research-holdouts.test.ts:
+70 |   expect(check(25)).toMatchObject({ status: 'changes-required', capacity: { warmupHours: 24, executableDecisionHours: 0, theoreticalMaximumClosedRoundTrips: 0 } });
+71 |   expect(check(25).findings.map(f => f.code)).toEqual(['no-executable-decision', 'trade-floor-unreachable']);
+72 |   expect(check(26)).toMatchObject({ capacity: { executableDecisionHours: 1, theoreticalMaximumClosedRoundTrips: 0 } });
+73 |   expect(check(27)).toMatchObject({ status: 'screened', capacity: { executableDecisionHours: 2, theoreticalMaximumClosedRoundTrips: 1 },
+74 |     scope: { marketDataRead: false, resultsRead: false, scoring: false, holdoutAdmission: false } });
+75 |   expect(check(27).capacity?.theoreticalMinimumWindowHoursForRequestedFloor).toBe(27);
+                                                                                  ^
+error: expect(received).toBe(expected)
+
+Expected: 27
+Received: undefined
+
+      at <anonymous> (/jfs/workspaces/workspace-6d3ad190-e589-4763-97a1-7243fdc703f0/algory-direction-review/.plan-scratch/tests/research-holdouts.test.ts:75:78)
+(fail) plan-only critic bounds trade capacity without treating warmup, the closing boundary or pending gates as evidence [17.90ms]
+
+ 0 pass
+ 13 filtered out
+ 1 fail
+ 5 expect() calls
+Ran 1 test across 1 file. [552.00ms]

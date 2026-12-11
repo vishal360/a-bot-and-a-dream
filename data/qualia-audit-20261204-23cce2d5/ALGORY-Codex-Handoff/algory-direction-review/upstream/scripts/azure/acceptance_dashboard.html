@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ALGORY · BTC acceptance</title>
+<style>
+:root{color-scheme:dark;font-family:Segoe UI,system-ui,sans-serif;background:#0b1017;color:#e4eaf0;--muted:#9baabd;--line:#263242;--accent:#5ae3b3}*{box-sizing:border-box}body{margin:0}main{max-width:1100px;margin:0 auto;padding:38px 28px}header{display:flex;align-items:center;justify-content:space-between;gap:24px;margin-bottom:38px}.brand{font-weight:750;letter-spacing:.13em;font-size:15px}.sub{color:var(--muted);font-size:13px;margin-top:8px}button{border:1px solid var(--line);background:#17202c;color:#e4eaf0;padding:10px 14px;border-radius:7px;cursor:pointer}button:hover{border-color:#8c9aac}h1{font-size:30px;letter-spacing:-.04em;margin:0 0 9px}p{line-height:1.5}.panel{background:#111a25;border:1px solid var(--line);border-radius:13px;padding:28px;margin-bottom:20px}.state{display:flex;align-items:center;gap:10px;margin-bottom:18px;font-size:14px;font-weight:650;color:var(--accent)}.dot{height:9px;width:9px;border-radius:50%;background:currentColor;box-shadow:0 0 16px currentColor}.message{color:var(--muted);margin:0;min-height:24px}.time{font-family:Consolas,monospace;font-variant-numeric:tabular-nums;font-size:clamp(36px,6vw,66px);letter-spacing:-.03em;margin:27px 0 4px}.time small{font:14px Segoe UI,sans-serif;color:var(--muted);letter-spacing:0}.bar{height:9px;background:#253242;border-radius:5px;margin:26px 0 14px;overflow:hidden}.fill{height:100%;width:0;background:var(--accent);transition:width 1s}.bar-info{display:flex;justify-content:space-between;gap:16px;font-size:13px;color:var(--muted)}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:20px 0}.stat{background:#111a25;border:1px solid var(--line);border-radius:10px;padding:20px}.stat strong{font:30px Consolas,monospace;display:block;margin-bottom:7px}.label{font-size:12px;color:var(--muted)}.meta{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:20px}.value{font-size:14px;margin-top:7px;overflow-wrap:anywhere}.warning{border-left:3px solid #f4b75b;background:#282317;padding:12px 16px;margin:18px 0;color:#f3cf96;display:none}.danger{--accent:#ff7d84}.warn{--accent:#f4b75b}.final{display:none}.final-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-top:18px}footer{font-size:12px;color:var(--muted);line-height:1.7;margin-top:24px}.actions{display:flex;gap:9px;flex-wrap:wrap}@media(max-width:650px){main{padding:24px 16px}header{align-items:flex-start}.panel{padding:20px}.stats{grid-template-columns:1fr 1fr}.meta{grid-template-columns:1fr}.final-grid{grid-template-columns:1fr}.actions{justify-content:flex-end}}
+</style>
+</head>
+<body><main>
+<header><div><div class="brand">ALGORY</div><div class="sub">Lighter BTC perpetual · Market 1 · Azure</div></div><div class="actions"><button id="sound">Enable sound alerts</button><button id="refresh">Refresh now</button></div></header>
+<section class="panel" id="main-panel"><div class="state"><span class="dot"></span><span id="state">Connecting</span></div><h1>24-hour acceptance run</h1><p class="message" id="message">Reading the cloud observer heartbeat…</p><div class="warning" id="warning" role="alert"></div>
+<div class="time"><span id="elapsed">--:--:--</span> <small>of 24:00:00</small></div>
+<div class="bar"><div class="fill" id="fill"></div></div><div class="bar-info"><span id="percent">Awaiting snapshot</span><span id="remaining">Remaining —</span></div>
+<div class="meta"><div><div class="label">Observer heartbeat</div><div class="value" id="heartbeat">—</div></div><div><div class="label">Feed at last heartbeat</div><div class="value" id="feed">—</div></div></div></section>
+<div class="stats"><div class="stat"><strong id="disconnects">—</strong><span class="label">Disconnects</span></div><div class="stat"><strong id="stale">—</strong><span class="label">Stale feed events</span></div><div class="stat"><strong id="gaps">—</strong><span class="label">Sequence gaps</span></div><div class="stat"><strong id="recording">—</strong><span class="label">Recording failures</span></div></div>
+<section class="panel final" id="final"><h2 id="verdict">Final report</h2><p id="failures"></p><div class="final-grid"><div><div class="label">Healthy observation time</div><div class="value" id="healthyFraction">—</div></div><div><div class="label">Maximum sampling gap</div><div class="value" id="sampleGap">—</div></div><div><div class="label">Maximum clock drift</div><div class="value" id="clockDrift">—</div></div></div></section>
+<section class="panel"><div class="meta" style="margin:0"><div><div class="label">Started</div><div class="value" id="started">—</div></div><div><div class="label">Expected observation finish</div><div class="value" id="finish">—</div></div><div><div class="label">Run ID</div><div class="value" id="runId">—</div></div><div><div class="label">Cloud snapshot</div><div class="value" id="published">—</div></div></div></section>
+<footer>Refreshes every 15 seconds. Azure publishes a snapshot every minute. A heartbeat older than three minutes raises a stalled warning.<br>The final verdict requires independent inspection of the completed 24-hour evidence. Sound alerts work while this dashboard is open.</footer>
+</main>
+<script>
+const el = id => document.getElementById(id);
+let current = null, cloudBase = null, anchored = 0, busy = false, audio = null, previousAlert = '', pollError = '';
+const formatDuration = seconds => {seconds=Math.max(0,Math.floor(seconds));return [Math.floor(seconds/3600),Math.floor(seconds/60)%60,seconds%60].map(n=>String(n).padStart(2,'0')).join(':')};
+const formatDate = value => value ? new Date(value).toLocaleString(undefined,{timeZoneName:'short'}) : '—';
+function tone(){if(!audio)return;for(let i=0;i<3;i++){const o=audio.createOscillator(),g=audio.createGain();o.connect(g);g.connect(audio.destination);o.frequency.value=660;g.gain.value=.08;o.start(audio.currentTime+i*.3);o.stop(audio.currentTime+i*.3+.14)}}
+el('sound').onclick=async()=>{if(audio){audio.close();audio=null;el('sound').textContent='Enable sound alerts';return}audio=new AudioContext();await audio.resume();tone();el('sound').textContent='Sound alerts on'};
+function render(){
+ if(!current?.snapshot){el('warning').style.display=pollError?'block':'none';el('warning').textContent=pollError||'';return}
+ const s=current.snapshot,r=s.run||{},counts=r.counts||{},now=cloudBase+(performance.now()-anchored),terminal=['passed','failed'].includes(s.state);
+ const publisherAge=(now-Date.parse(s.publishedAt))/1000,heartbeatAge=(now-Date.parse(r.updatedAt))/1000;
+ let state=s.state;
+ if(!terminal && (publisherAge>180 || heartbeatAge>180))state='stalled';
+ if(!terminal && (publisherAge < -5 || heartbeatAge < -5))state='unknown';
+ const labels={running:'Recording',degraded:'Feed unhealthy',stalled:'Heartbeat stalled',stopped:'Observer stopped',failed:'Acceptance failed',passed:'Acceptance passed',verifying:'Verifying evidence',unknown:'Status unavailable'};
+ const alarming=['stalled','stopped','failed','unknown'].includes(state);
+ el('main-panel').className='panel'+(alarming?' danger':state==='degraded'?' warn':'');
+ el('state').textContent=labels[state]||'Status unavailable';
+ el('message').textContent=state==='stalled'?'The heartbeat or cloud publisher has stopped advancing. Check the observer before assuming it is still recording.':s.message;
+ const warning=pollError||(!current.sourceReachable?current.error:'')||(!terminal && publisherAge>180?'The cloud snapshot is over three minutes old.':'');
+ el('warning').style.display=warning?'block':'none';el('warning').textContent=warning||'';
+ const elapsed=Math.min(86400,Math.max(0,(r.observationElapsedMs||0)/1000));
+ el('elapsed').textContent=formatDuration(elapsed);el('fill').style.width=(elapsed/864).toFixed(2)+'%';el('percent').textContent=(elapsed/864).toFixed(2)+'% observed';el('remaining').textContent='Remaining '+formatDuration(86400-elapsed);
+ el('heartbeat').textContent=r.updatedAt?formatDuration(Math.max(0,heartbeatAge))+' ago · '+formatDate(r.updatedAt):'Unavailable';el('feed').textContent=r.state?(r.state+' · '+(r.healthy?'healthy':'unhealthy')):'Unavailable';
+ for(const [id,key] of [['disconnects','disconnects'],['stale','stale'],['gaps','gaps'],['recording','recordingFailures']])el(id).textContent=counts[key]??'—';
+ el('started').textContent=formatDate(r.startedAt);el('finish').textContent=r.startedAt?formatDate(new Date(Date.parse(r.startedAt)+86400000+(r.warmupMs||0)).toISOString()):'—';el('runId').textContent=s.runId;el('published').textContent=formatDate(s.publishedAt);
+ el('final').style.display=s.report?'block':'none';
+ if(s.report){el('verdict').textContent=labels[state]||'Final report';el('failures').textContent=(s.verification?.failures||s.report.failures||[]).join(' · ');el('healthyFraction').textContent=Number.isFinite(s.report.healthyFraction)?(100*s.report.healthyFraction).toFixed(4)+'%':'—';el('sampleGap').textContent=Number.isFinite(s.report.maximumSampleGapMs)?s.report.maximumSampleGapMs.toFixed(2)+' ms':'—';el('clockDrift').textContent=Number.isFinite(s.report.maximumClockDriftMs)?s.report.maximumClockDriftMs.toFixed(2)+' ms':'—'}
+ const alert=alarming?state:state==='passed'?'passed':'';if(alert&&alert!==previousAlert)tone();previousAlert=alert;document.title=(alert?'● ':'')+'ALGORY · '+(labels[state]||'BTC acceptance');
+}
+async function refresh(){if(busy)return;busy=true;try{const response=await fetch('/api/status',{cache:'no-store',signal:AbortSignal.timeout(12000)});if(!response.ok)throw Error('Request failed');const next=await response.json();current=next;if(next.cloudNow){cloudBase=Date.parse(next.cloudNow);anchored=performance.now()}pollError=next.snapshot?'':next.error||'Waiting for the first cloud snapshot';}catch{pollError='Dashboard connection interrupted. Showing the most recent snapshot.'}finally{busy=false;render()}}
+el('refresh').onclick=refresh;setInterval(refresh,15000);setInterval(render,1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});refresh();
+</script></body></html>

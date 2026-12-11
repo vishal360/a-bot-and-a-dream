@@ -1,5 +1,7 @@
 # Continue ALGORY on another account
 
+See the [original Carbon 4 playbook and full Qualia review archive](QUALIA_REVIEW_ARCHIVE.md) for the detailed P0-P8 execution guidance and companion evidence.
+
 **December 12, 2026 checkpoint:** [current disposition, evidence and complete change inventory](ALGORY_CHECKPOINT_20261212.md). The canonical [BTC checklist](BTC_ROADMAP.md#backlog) is **44/83 (53.0%), 39 open**.
 
 Handoff updated 2026-12-12. Use the checkpoint on [GitHub main](https://github.com/vishal360/a-bot-and-a-dream/tree/main) for the source and documented results. This work began from `1429675`. Retrieve ignored evidence and exact engine snapshots separately from local custody. The [BTC roadmap](BTC_ROADMAP.md) records the current gates; the [historical handoff](HANDOFF.md) preserves earlier decisions.

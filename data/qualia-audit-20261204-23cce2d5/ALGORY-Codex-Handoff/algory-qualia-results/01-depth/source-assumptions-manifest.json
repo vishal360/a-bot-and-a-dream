@@ -1,0 +1,113 @@
+{
+  "scope": "CPU-only exploratory order-book replay; no strategy scoring",
+  "market": "Lighter market ID 1; current public metadata identifies BTC perpetual, historical mapping not independently verified",
+  "feed": {
+    "endpoint": "https://api.tardis.dev/v1/data-feeds/lighter",
+    "filters": {
+      "channel": "order_book",
+      "symbols": [
+        "1"
+      ]
+    },
+    "documentation": [
+      "https://docs.tardis.dev/api/http-api-reference",
+      "https://docs.tardis.dev/historical-data-details/lighter",
+      "https://docs.lighter.xyz/api/websocket.md",
+      "https://docs.tardis.dev/faq/order-books"
+    ],
+    "files": [
+      {
+        "minute": "2026-05-01T00:00:00Z",
+        "status": "available",
+        "file": "data/lighter-2026-05-01-minute0.jsonl",
+        "sha256": "c73de5003e4a859686d85418315aaca52e9c48ce230f87d1a1b7b05d3fd1b981",
+        "request_from": "2026-05-01",
+        "request_offset_minutes": 0
+      },
+      {
+        "status": "available",
+        "http_status": 200,
+        "url": "https://api.tardis.dev/v1/data-feeds/lighter?from=2026-05-01&offset=1&filters=%5B%7B%22channel%22%3A%22order_book%22%2C%22symbols%22%3A%5B%221%22%5D%7D%5D",
+        "sha256": "cff150ba02d11d03343185e96b1306adcd19e5b48fc39954fe7c05cc46c9cf07",
+        "bytes": 857472,
+        "file": "data/lighter-2026-05-01-minute1.jsonl",
+        "minute": "2026-05-01T00:01:00Z"
+      },
+      {
+        "status": "available",
+        "http_status": 200,
+        "url": "https://api.tardis.dev/v1/data-feeds/lighter?from=2026-05-01&offset=2&filters=%5B%7B%22channel%22%3A%22order_book%22%2C%22symbols%22%3A%5B%221%22%5D%7D%5D",
+        "sha256": "6418404c13e6c74e4a118d70890f46d20998c1813088238e4386213b346f604e",
+        "bytes": 668854,
+        "file": "data/lighter-2026-05-01-minute2.jsonl",
+        "minute": "2026-05-01T00:02:00Z"
+      },
+      {
+        "status": "available",
+        "http_status": 200,
+        "url": "https://api.tardis.dev/v1/data-feeds/lighter?from=2026-05-01&offset=3&filters=%5B%7B%22channel%22%3A%22order_book%22%2C%22symbols%22%3A%5B%221%22%5D%7D%5D",
+        "sha256": "6b574468ac4e885de395f48d0be10ab3f6a9fbaff174b3c9e1722ffb68e518f7",
+        "bytes": 878988,
+        "file": "data/lighter-2026-05-01-minute3.jsonl",
+        "minute": "2026-05-01T00:03:00Z"
+      }
+    ]
+  },
+  "candles": {
+    "status": "available",
+    "http_status": 200,
+    "url": "https://mainnet.zklighter.elliot.ai/api/v1/candles?market_id=1&resolution=1m&start_timestamp=1777593600&end_timestamp=1777593900&count_back=5",
+    "sha256": "05af039c7a29f937ff262dfde4e795feb75dbc14f71f646b9cd9782915f5ed8b",
+    "bytes": 630,
+    "file": "data/lighter-btc-2026-05-01-candles.json",
+    "documentation": "https://apidocs.lighter.xyz/reference/candles",
+    "meaning": "Next minute bar open is a trade-price proxy, not an executable price at the boundary; actual trade time is not established."
+  },
+  "metadata": {
+    "url": "https://mainnet.zklighter.elliot.ai/api/v1/orderBooks?market_id=1",
+    "file": "data/lighter-market-1-metadata.json",
+    "sha256": "de2c25545a4bbf1cdda0d3c4801ffc710de943d9ae24d60a1caa904b4f337167",
+    "caution": "Current metadata; historical settings unverified. Decimal precision is interpreted as an inferred grid."
+  },
+  "schedule": {
+    "seconds_utc": [
+      5,
+      15,
+      25,
+      35,
+      45,
+      55
+    ],
+    "sides": [
+      "buy",
+      "sell"
+    ],
+    "sizes_base": [
+      "0.01",
+      "0.1",
+      "1"
+    ],
+    "venue_delay_ms": 300,
+    "extra_one_way_network_delay_ms": [
+      0,
+      100,
+      500
+    ],
+    "limit": "Decision mid +/- 1%, buy rounded down and sell rounded up to inferred 0.1 price precision.",
+    "fee_bps": 0,
+    "fee_and_delay_source": "https://docs.lighter.xyz/developers/reference/account-types",
+    "fee_and_delay_caution": "Current Standard regular taker schedule is a scenario, not verified historical terms; queueing and other latency omitted."
+  },
+  "rules": {
+    "book": "First valid snapshot then atomic absolute level replacements; zero deletes; preserve source receive order and tie order.",
+    "integrity": "Refuse missing snapshot, nonce discontinuity, crossed/empty book, malformed data, wrong channel, out-of-order receive time; invalidity persists without a fresh independent snapshot.",
+    "freshness": "Last receive no more than 1 second old; refuse across an inter-event gap greater than 1 second and beyond final observed receive time.",
+    "history": "Carry a snapshot across consecutive downloaded minutes only, requiring a continuous nonce chain; never bridge a missing source minute.",
+    "ioc": "Independent instantaneous sweeps of displayed arrival depth up to limit, partial remainder canceled; no impact, competition, position, account constraints, or counterfactual book depletion.",
+    "cost_bps": "10000 * side_sign * (simulated_vwap / decision_mid - 1), buy +1 and sell -1; fee zero.",
+    "proxy": "Join only if exact next-minute candle exists and continuous nonce-verified source observations bracket the boundary within 1 second. Report proxy and actual separately; paired difference is 10000 * side_sign * (actual_vwap - next_open) / decision_mid.",
+    "clock": "Tardis local receive times are a proxy for book availability, not exchange execution timestamps; upstream market-data age is not verified and no actual fill is claimed.",
+    "native_delta_caveat": "Zero-size deletion follows the requested rule and Tardis normalized L2 guidance; the native feed rule was not independently established from the cited venue documentation."
+  },
+  "run_limit": "Stop after this first verified result; no GPUs. Hard cap is earlier of four hours and 3 credits."
+}

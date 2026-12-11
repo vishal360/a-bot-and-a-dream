@@ -1,0 +1,545 @@
+{
+  "claim_id": "C-b0e7c7a6d20f",
+  "title": "Offline batch preparation parity and CPU timings",
+  "revision": 1,
+  "file": "C-b0e7c7a6d20f.json",
+  "row_count": 66,
+  "columns": [
+    "case",
+    "method",
+    "metric",
+    "unit",
+    "value",
+    "n"
+  ],
+  "rows": [
+    {
+      "case": "equity-256",
+      "method": "python-csv",
+      "metric": "median_total_ms",
+      "unit": "ms",
+      "value": 2165.598198,
+      "n": 7
+    },
+    {
+      "case": "equity-256",
+      "method": "python-csv",
+      "metric": "min_total_ms",
+      "unit": "ms",
+      "value": 2147.794719,
+      "n": 7
+    },
+    {
+      "case": "equity-256",
+      "method": "python-csv",
+      "metric": "max_total_ms",
+      "unit": "ms",
+      "value": 2185.367734,
+      "n": 7
+    },
+    {
+      "case": "equity-256",
+      "method": "python-csv",
+      "metric": "median_prepare_ms",
+      "unit": "ms",
+      "value": 150.182474,
+      "n": 7
+    },
+    {
+      "case": "equity-256",
+      "method": "python-csv",
+      "metric": "min_prepare_ms",
+      "unit": "ms",
+      "value": 144.01101,
+      "n": 7
+    },
+    {
+      "case": "equity-256",
+      "method": "python-csv",
+      "metric": "max_prepare_ms",
+      "unit": "ms",
+      "value": 151.212871,
+      "n": 7
+    },
+    {
+      "case": "equity-256",
+      "method": "python-csv",
+      "metric": "median_worker_ms",
+      "unit": "ms",
+      "value": 2015.179428,
+      "n": 7
+    },
+    {
+      "case": "equity-256",
+      "method": "python-csv",
+      "metric": "min_worker_ms",
+      "unit": "ms",
+      "value": 1997.49927,
+      "n": 7
+    },
+    {
+      "case": "equity-256",
+      "method": "python-csv",
+      "metric": "max_worker_ms",
+      "unit": "ms",
+      "value": 2034.222772,
+      "n": 7
+    },
+    {
+      "case": "equity-256",
+      "method": "python-csv",
+      "metric": "median_prepare_cpu_ms",
+      "unit": "ms",
+      "value": 139.99999999999991,
+      "n": 7
+    },
+    {
+      "case": "equity-256",
+      "method": "python-csv",
+      "metric": "min_prepare_cpu_ms",
+      "unit": "ms",
+      "value": 130.00000000000168,
+      "n": 7
+    },
+    {
+      "case": "equity-256",
+      "method": "python-csv",
+      "metric": "max_prepare_cpu_ms",
+      "unit": "ms",
+      "value": 150.00000000000392,
+      "n": 7
+    },
+    {
+      "case": "equity-256",
+      "method": "python-csv",
+      "metric": "median_worker_cpu_ms",
+      "unit": "ms",
+      "value": 1939.9999999999984,
+      "n": 7
+    },
+    {
+      "case": "equity-256",
+      "method": "python-csv",
+      "metric": "min_worker_cpu_ms",
+      "unit": "ms",
+      "value": 1910.0000000000002,
+      "n": 7
+    },
+    {
+      "case": "equity-256",
+      "method": "python-csv",
+      "metric": "max_worker_cpu_ms",
+      "unit": "ms",
+      "value": 1959.9999999999982,
+      "n": 7
+    },
+    {
+      "case": "equity-256",
+      "method": "python-csv",
+      "metric": "result_digest_matches",
+      "unit": "runs",
+      "value": 7.0,
+      "n": 7
+    },
+    {
+      "case": "equity-256",
+      "method": "duckdb",
+      "metric": "median_total_ms",
+      "unit": "ms",
+      "value": 2668.002403,
+      "n": 7
+    },
+    {
+      "case": "equity-256",
+      "method": "duckdb",
+      "metric": "min_total_ms",
+      "unit": "ms",
+      "value": 2657.55703,
+      "n": 7
+    },
+    {
+      "case": "equity-256",
+      "method": "duckdb",
+      "metric": "max_total_ms",
+      "unit": "ms",
+      "value": 2680.062629,
+      "n": 7
+    },
+    {
+      "case": "equity-256",
+      "method": "duckdb",
+      "metric": "median_prepare_ms",
+      "unit": "ms",
+      "value": 636.318424,
+      "n": 7
+    },
+    {
+      "case": "equity-256",
+      "method": "duckdb",
+      "metric": "min_prepare_ms",
+      "unit": "ms",
+      "value": 631.980751,
+      "n": 7
+    },
+    {
+      "case": "equity-256",
+      "method": "duckdb",
+      "metric": "max_prepare_ms",
+      "unit": "ms",
+      "value": 645.208827,
+      "n": 7
+    },
+    {
+      "case": "equity-256",
+      "method": "duckdb",
+      "metric": "median_worker_ms",
+      "unit": "ms",
+      "value": 2027.703698,
+      "n": 7
+    },
+    {
+      "case": "equity-256",
+      "method": "duckdb",
+      "metric": "min_worker_ms",
+      "unit": "ms",
+      "value": 2020.214965,
+      "n": 7
+    },
+    {
+      "case": "equity-256",
+      "method": "duckdb",
+      "metric": "max_worker_ms",
+      "unit": "ms",
+      "value": 2047.343102,
+      "n": 7
+    },
+    {
+      "case": "equity-256",
+      "method": "duckdb",
+      "metric": "median_prepare_cpu_ms",
+      "unit": "ms",
+      "value": 600.000000000001,
+      "n": 7
+    },
+    {
+      "case": "equity-256",
+      "method": "duckdb",
+      "metric": "min_prepare_cpu_ms",
+      "unit": "ms",
+      "value": 590.0,
+      "n": 7
+    },
+    {
+      "case": "equity-256",
+      "method": "duckdb",
+      "metric": "max_prepare_cpu_ms",
+      "unit": "ms",
+      "value": 619.9999999999994,
+      "n": 7
+    },
+    {
+      "case": "equity-256",
+      "method": "duckdb",
+      "metric": "median_worker_cpu_ms",
+      "unit": "ms",
+      "value": 1950.0000000000002,
+      "n": 7
+    },
+    {
+      "case": "equity-256",
+      "method": "duckdb",
+      "metric": "min_worker_cpu_ms",
+      "unit": "ms",
+      "value": 1939.999999999999,
+      "n": 7
+    },
+    {
+      "case": "equity-256",
+      "method": "duckdb",
+      "metric": "max_worker_cpu_ms",
+      "unit": "ms",
+      "value": 1970.0000000000011,
+      "n": 7
+    },
+    {
+      "case": "equity-256",
+      "method": "duckdb",
+      "metric": "result_digest_matches",
+      "unit": "runs",
+      "value": 7.0,
+      "n": 7
+    },
+    {
+      "case": "equity-9000",
+      "method": "python-csv",
+      "metric": "median_total_ms",
+      "unit": "ms",
+      "value": 2389.948976,
+      "n": 7
+    },
+    {
+      "case": "equity-9000",
+      "method": "python-csv",
+      "metric": "min_total_ms",
+      "unit": "ms",
+      "value": 2383.56222,
+      "n": 7
+    },
+    {
+      "case": "equity-9000",
+      "method": "python-csv",
+      "metric": "max_total_ms",
+      "unit": "ms",
+      "value": 2552.30762,
+      "n": 7
+    },
+    {
+      "case": "equity-9000",
+      "method": "python-csv",
+      "metric": "median_prepare_ms",
+      "unit": "ms",
+      "value": 185.361557,
+      "n": 7
+    },
+    {
+      "case": "equity-9000",
+      "method": "python-csv",
+      "metric": "min_prepare_ms",
+      "unit": "ms",
+      "value": 183.897589,
+      "n": 7
+    },
+    {
+      "case": "equity-9000",
+      "method": "python-csv",
+      "metric": "max_prepare_ms",
+      "unit": "ms",
+      "value": 198.681505,
+      "n": 7
+    },
+    {
+      "case": "equity-9000",
+      "method": "python-csv",
+      "metric": "median_worker_ms",
+      "unit": "ms",
+      "value": 2204.442156,
+      "n": 7
+    },
+    {
+      "case": "equity-9000",
+      "method": "python-csv",
+      "metric": "min_worker_ms",
+      "unit": "ms",
+      "value": 2192.348532,
+      "n": 7
+    },
+    {
+      "case": "equity-9000",
+      "method": "python-csv",
+      "metric": "max_worker_ms",
+      "unit": "ms",
+      "value": 2353.485389,
+      "n": 7
+    },
+    {
+      "case": "equity-9000",
+      "method": "python-csv",
+      "metric": "median_prepare_cpu_ms",
+      "unit": "ms",
+      "value": 180.00000000000327,
+      "n": 7
+    },
+    {
+      "case": "equity-9000",
+      "method": "python-csv",
+      "metric": "min_prepare_cpu_ms",
+      "unit": "ms",
+      "value": 170.0000000000026,
+      "n": 7
+    },
+    {
+      "case": "equity-9000",
+      "method": "python-csv",
+      "metric": "max_prepare_cpu_ms",
+      "unit": "ms",
+      "value": 200.00000000000372,
+      "n": 7
+    },
+    {
+      "case": "equity-9000",
+      "method": "python-csv",
+      "metric": "median_worker_cpu_ms",
+      "unit": "ms",
+      "value": 2119.9999999999905,
+      "n": 7
+    },
+    {
+      "case": "equity-9000",
+      "method": "python-csv",
+      "metric": "min_worker_cpu_ms",
+      "unit": "ms",
+      "value": 2090.0,
+      "n": 7
+    },
+    {
+      "case": "equity-9000",
+      "method": "python-csv",
+      "metric": "max_worker_cpu_ms",
+      "unit": "ms",
+      "value": 2270.0000000000014,
+      "n": 7
+    },
+    {
+      "case": "equity-9000",
+      "method": "python-csv",
+      "metric": "result_digest_matches",
+      "unit": "runs",
+      "value": 7.0,
+      "n": 7
+    },
+    {
+      "case": "equity-9000",
+      "method": "duckdb",
+      "metric": "median_total_ms",
+      "unit": "ms",
+      "value": 2901.937423,
+      "n": 7
+    },
+    {
+      "case": "equity-9000",
+      "method": "duckdb",
+      "metric": "min_total_ms",
+      "unit": "ms",
+      "value": 2867.943314,
+      "n": 7
+    },
+    {
+      "case": "equity-9000",
+      "method": "duckdb",
+      "metric": "max_total_ms",
+      "unit": "ms",
+      "value": 3231.275242,
+      "n": 7
+    },
+    {
+      "case": "equity-9000",
+      "method": "duckdb",
+      "metric": "median_prepare_ms",
+      "unit": "ms",
+      "value": 677.952578,
+      "n": 7
+    },
+    {
+      "case": "equity-9000",
+      "method": "duckdb",
+      "metric": "min_prepare_ms",
+      "unit": "ms",
+      "value": 668.583638,
+      "n": 7
+    },
+    {
+      "case": "equity-9000",
+      "method": "duckdb",
+      "metric": "max_prepare_ms",
+      "unit": "ms",
+      "value": 692.38241,
+      "n": 7
+    },
+    {
+      "case": "equity-9000",
+      "method": "duckdb",
+      "metric": "median_worker_ms",
+      "unit": "ms",
+      "value": 2209.39154,
+      "n": 7
+    },
+    {
+      "case": "equity-9000",
+      "method": "duckdb",
+      "metric": "min_worker_ms",
+      "unit": "ms",
+      "value": 2189.736473,
+      "n": 7
+    },
+    {
+      "case": "equity-9000",
+      "method": "duckdb",
+      "metric": "max_worker_ms",
+      "unit": "ms",
+      "value": 2562.494883,
+      "n": 7
+    },
+    {
+      "case": "equity-9000",
+      "method": "duckdb",
+      "metric": "median_prepare_cpu_ms",
+      "unit": "ms",
+      "value": 649.9999999999994,
+      "n": 7
+    },
+    {
+      "case": "equity-9000",
+      "method": "duckdb",
+      "metric": "min_prepare_cpu_ms",
+      "unit": "ms",
+      "value": 610.0000000000048,
+      "n": 7
+    },
+    {
+      "case": "equity-9000",
+      "method": "duckdb",
+      "metric": "max_prepare_cpu_ms",
+      "unit": "ms",
+      "value": 660.000000000001,
+      "n": 7
+    },
+    {
+      "case": "equity-9000",
+      "method": "duckdb",
+      "metric": "median_worker_cpu_ms",
+      "unit": "ms",
+      "value": 2130.000000000002,
+      "n": 7
+    },
+    {
+      "case": "equity-9000",
+      "method": "duckdb",
+      "metric": "min_worker_cpu_ms",
+      "unit": "ms",
+      "value": 2089.999999999998,
+      "n": 7
+    },
+    {
+      "case": "equity-9000",
+      "method": "duckdb",
+      "metric": "max_worker_cpu_ms",
+      "unit": "ms",
+      "value": 2469.9999999999973,
+      "n": 7
+    },
+    {
+      "case": "equity-9000",
+      "method": "duckdb",
+      "metric": "result_digest_matches",
+      "unit": "runs",
+      "value": 7.0,
+      "n": 7
+    },
+    {
+      "case": "deletion-control",
+      "method": "python-csv",
+      "metric": "expected_refusal",
+      "unit": "runs",
+      "value": 1.0,
+      "n": 1
+    },
+    {
+      "case": "deletion-control",
+      "method": "duckdb",
+      "metric": "expected_refusal",
+      "unit": "runs",
+      "value": 1.0,
+      "n": 1
+    }
+  ]
+}

@@ -1,0 +1,393 @@
+{
+  "claim_id": "C-fb3bb0359550",
+  "title": "Carbon 4 calibrated discriminator checks",
+  "revision": 1,
+  "file": "C-fb3bb0359550.json",
+  "row_count": 47,
+  "columns": [
+    "case",
+    "method",
+    "metric",
+    "unit",
+    "value",
+    "n"
+  ],
+  "rows": [
+    {
+      "case": "c4_1_freeze_hash",
+      "method": "wrapper_vs_file_hash",
+      "metric": "hashes_equal",
+      "unit": "bool_0_1",
+      "value": 0.0,
+      "n": 1
+    },
+    {
+      "case": "c4_1_freeze_hash",
+      "method": "wrapper_hash",
+      "metric": "preflight_plan_rejections",
+      "unit": "count",
+      "value": 1.0,
+      "n": 1
+    },
+    {
+      "case": "c4_1_freeze_hash",
+      "method": "file_hash",
+      "metric": "fails_strategy_registry_hash",
+      "unit": "bool_0_1",
+      "value": 1.0,
+      "n": 1
+    },
+    {
+      "case": "c4_2_stale_boundary",
+      "method": "preflight",
+      "metric": "rejected_count",
+      "unit": "count",
+      "value": 0.0,
+      "n": 27
+    },
+    {
+      "case": "c4_2_stale_boundary",
+      "method": "preflight",
+      "metric": "unmarkable_boundaries",
+      "unit": "count",
+      "value": 1.0,
+      "n": 27
+    },
+    {
+      "case": "c4_2_stale_boundary",
+      "method": "frozen_eval",
+      "metric": "void_after_admission",
+      "unit": "bool_0_1",
+      "value": 1.0,
+      "n": 27
+    },
+    {
+      "case": "c4_3_depletion",
+      "method": "cycle1_buy_100k",
+      "metric": "filled_atoms",
+      "unit": "atoms_1e-5_btc",
+      "value": 1000.0,
+      "n": 1
+    },
+    {
+      "case": "c4_3_depletion",
+      "method": "cycle2_revisit_100k",
+      "metric": "filled_atoms",
+      "unit": "atoms_1e-5_btc",
+      "value": 0.0,
+      "n": 1
+    },
+    {
+      "case": "c4_4_sub10_quote",
+      "method": "btc_evaluator_v3",
+      "metric": "filled_atoms",
+      "unit": "atoms_1e-5_btc",
+      "value": 7.0,
+      "n": 1
+    },
+    {
+      "case": "c4_4_sub10_quote",
+      "method": "paper_engine",
+      "metric": "rejected",
+      "unit": "bool_0_1",
+      "value": 1.0,
+      "n": 1
+    },
+    {
+      "case": "c4_4_exact_capital",
+      "method": "btc_evaluator_v3",
+      "metric": "filled_atoms",
+      "unit": "atoms_1e-5_btc",
+      "value": 1000.0,
+      "n": 1
+    },
+    {
+      "case": "c4_4_exact_capital",
+      "method": "paper_engine",
+      "metric": "rejected",
+      "unit": "bool_0_1",
+      "value": 1.0,
+      "n": 1
+    },
+    {
+      "case": "c4_5_depth_cap",
+      "method": "5_levels_sliced_65s",
+      "metric": "max_hours_at_azure_fps",
+      "unit": "hours",
+      "value": 57.5365,
+      "n": 96260
+    },
+    {
+      "case": "c4_6_recorder_72h_cap",
+      "method": "empirical_5yr_rate",
+      "metric": "expected_round_trips",
+      "unit": "trades",
+      "value": 0.5673,
+      "n": 43824
+    },
+    {
+      "case": "c4_6_recorder_72h_cap",
+      "method": "empirical_5yr_rate",
+      "metric": "prob_ge_30_trips",
+      "unit": "probability",
+      "value": 0.0,
+      "n": 43824
+    },
+    {
+      "case": "c4_6_ideal_plan_85h_floor",
+      "method": "empirical_5yr_rate",
+      "metric": "expected_round_trips",
+      "unit": "trades",
+      "value": 0.7243,
+      "n": 43824
+    },
+    {
+      "case": "c4_6_ideal_plan_85h_floor",
+      "method": "empirical_5yr_rate",
+      "metric": "prob_ge_30_trips",
+      "unit": "probability",
+      "value": 0.0,
+      "n": 43824
+    },
+    {
+      "case": "c4_6_continuity_verifier_744h_cap",
+      "method": "empirical_5yr_rate",
+      "metric": "expected_round_trips",
+      "unit": "trades",
+      "value": 8.6791,
+      "n": 43824
+    },
+    {
+      "case": "c4_6_continuity_verifier_744h_cap",
+      "method": "empirical_5yr_rate",
+      "metric": "prob_ge_30_trips",
+      "unit": "probability",
+      "value": 1.2646100056024068e-08,
+      "n": 43824
+    },
+    {
+      "case": "c4_6_evaluator_750h_hard_cap",
+      "method": "empirical_5yr_rate",
+      "metric": "expected_round_trips",
+      "unit": "trades",
+      "value": 8.7515,
+      "n": 43824
+    },
+    {
+      "case": "c4_6_evaluator_750h_hard_cap",
+      "method": "empirical_5yr_rate",
+      "metric": "prob_ge_30_trips",
+      "unit": "probability",
+      "value": 1.5140608322639082e-08,
+      "n": 43824
+    },
+    {
+      "case": "c4_6_30_trip_target",
+      "method": "empirical_5yr_rate",
+      "metric": "hours_for_80pct_prob",
+      "unit": "hours",
+      "value": 2882.0,
+      "n": 43824
+    },
+    {
+      "case": "c4_7_bootstrap_seed",
+      "method": "stationary_bootstrap",
+      "metric": "exact_shared_indices",
+      "unit": "bool_0_1",
+      "value": 1.0,
+      "n": 25
+    },
+    {
+      "case": "c4_7_30d_720h_bull_+60pct__genuine_skill_sharpe_1p6",
+      "method": "current_dual_raw_rule",
+      "metric": "pass_rate",
+      "unit": "probability",
+      "value": 0.0035,
+      "n": 2000
+    },
+    {
+      "case": "c4_7_30d_720h_bull_+60pct__genuine_skill_sharpe_1p6",
+      "method": "exposure_matched_rule",
+      "metric": "pass_rate",
+      "unit": "probability",
+      "value": 0.068,
+      "n": 2000
+    },
+    {
+      "case": "c4_7_30d_720h_bull_+60pct__null_zero_skill",
+      "method": "current_dual_raw_rule",
+      "metric": "pass_rate",
+      "unit": "probability",
+      "value": 0.0015,
+      "n": 2000
+    },
+    {
+      "case": "c4_7_30d_720h_bull_+60pct__null_zero_skill",
+      "method": "exposure_matched_rule",
+      "metric": "pass_rate",
+      "unit": "probability",
+      "value": 0.0245,
+      "n": 2000
+    },
+    {
+      "case": "c4_7_30d_720h_flat_0pct__genuine_skill_sharpe_1p6",
+      "method": "current_dual_raw_rule",
+      "metric": "pass_rate",
+      "unit": "probability",
+      "value": 0.002,
+      "n": 2000
+    },
+    {
+      "case": "c4_7_30d_720h_flat_0pct__genuine_skill_sharpe_1p6",
+      "method": "exposure_matched_rule",
+      "metric": "pass_rate",
+      "unit": "probability",
+      "value": 0.0675,
+      "n": 2000
+    },
+    {
+      "case": "c4_7_30d_720h_flat_0pct__null_zero_skill",
+      "method": "current_dual_raw_rule",
+      "metric": "pass_rate",
+      "unit": "probability",
+      "value": 0.0015,
+      "n": 2000
+    },
+    {
+      "case": "c4_7_30d_720h_flat_0pct__null_zero_skill",
+      "method": "exposure_matched_rule",
+      "metric": "pass_rate",
+      "unit": "probability",
+      "value": 0.025,
+      "n": 2000
+    },
+    {
+      "case": "c4_7_30d_720h_bear_-40pct__genuine_skill_sharpe_1p6",
+      "method": "current_dual_raw_rule",
+      "metric": "pass_rate",
+      "unit": "probability",
+      "value": 0.002,
+      "n": 2000
+    },
+    {
+      "case": "c4_7_30d_720h_bear_-40pct__genuine_skill_sharpe_1p6",
+      "method": "exposure_matched_rule",
+      "metric": "pass_rate",
+      "unit": "probability",
+      "value": 0.068,
+      "n": 2000
+    },
+    {
+      "case": "c4_7_30d_720h_bear_-40pct__null_zero_skill",
+      "method": "current_dual_raw_rule",
+      "metric": "pass_rate",
+      "unit": "probability",
+      "value": 0.0015,
+      "n": 2000
+    },
+    {
+      "case": "c4_7_30d_720h_bear_-40pct__null_zero_skill",
+      "method": "exposure_matched_rule",
+      "metric": "pass_rate",
+      "unit": "probability",
+      "value": 0.025,
+      "n": 2000
+    },
+    {
+      "case": "c4_7_90d_2160h_bull_+60pct__genuine_skill_sharpe_1p6",
+      "method": "current_dual_raw_rule",
+      "metric": "pass_rate",
+      "unit": "probability",
+      "value": 0.007,
+      "n": 2000
+    },
+    {
+      "case": "c4_7_90d_2160h_bull_+60pct__genuine_skill_sharpe_1p6",
+      "method": "exposure_matched_rule",
+      "metric": "pass_rate",
+      "unit": "probability",
+      "value": 0.127,
+      "n": 2000
+    },
+    {
+      "case": "c4_7_90d_2160h_bull_+60pct__null_zero_skill",
+      "method": "current_dual_raw_rule",
+      "metric": "pass_rate",
+      "unit": "probability",
+      "value": 0.0,
+      "n": 2000
+    },
+    {
+      "case": "c4_7_90d_2160h_bull_+60pct__null_zero_skill",
+      "method": "exposure_matched_rule",
+      "metric": "pass_rate",
+      "unit": "probability",
+      "value": 0.022,
+      "n": 2000
+    },
+    {
+      "case": "c4_7_90d_2160h_flat_0pct__genuine_skill_sharpe_1p6",
+      "method": "current_dual_raw_rule",
+      "metric": "pass_rate",
+      "unit": "probability",
+      "value": 0.008,
+      "n": 2000
+    },
+    {
+      "case": "c4_7_90d_2160h_flat_0pct__genuine_skill_sharpe_1p6",
+      "method": "exposure_matched_rule",
+      "metric": "pass_rate",
+      "unit": "probability",
+      "value": 0.127,
+      "n": 2000
+    },
+    {
+      "case": "c4_7_90d_2160h_flat_0pct__null_zero_skill",
+      "method": "current_dual_raw_rule",
+      "metric": "pass_rate",
+      "unit": "probability",
+      "value": 0.0,
+      "n": 2000
+    },
+    {
+      "case": "c4_7_90d_2160h_flat_0pct__null_zero_skill",
+      "method": "exposure_matched_rule",
+      "metric": "pass_rate",
+      "unit": "probability",
+      "value": 0.022,
+      "n": 2000
+    },
+    {
+      "case": "c4_7_90d_2160h_bear_-40pct__genuine_skill_sharpe_1p6",
+      "method": "current_dual_raw_rule",
+      "metric": "pass_rate",
+      "unit": "probability",
+      "value": 0.0075,
+      "n": 2000
+    },
+    {
+      "case": "c4_7_90d_2160h_bear_-40pct__genuine_skill_sharpe_1p6",
+      "method": "exposure_matched_rule",
+      "metric": "pass_rate",
+      "unit": "probability",
+      "value": 0.1265,
+      "n": 2000
+    },
+    {
+      "case": "c4_7_90d_2160h_bear_-40pct__null_zero_skill",
+      "method": "current_dual_raw_rule",
+      "metric": "pass_rate",
+      "unit": "probability",
+      "value": 0.0005,
+      "n": 2000
+    },
+    {
+      "case": "c4_7_90d_2160h_bear_-40pct__null_zero_skill",
+      "method": "exposure_matched_rule",
+      "metric": "pass_rate",
+      "unit": "probability",
+      "value": 0.022,
+      "n": 2000
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+--- a/scripts/critique-btc-plan.ts
++++ b/scripts/critique-btc-plan.ts
+@@ -17,7 +17,10 @@
+   if (!p) return { ...base, status: 'invalid-protocol', structuralErrors: checked.errors, capacity: null, findings: [] } as const;
+ 
+   const window = parseUtcWindow(p.window)!;
+-  const capacity = { ...btcHoldoutTradeCapacity((window.endMs - window.startMs) / barMs), requestedMinimumClosedRoundTrips: p.uncertainty.minimumTrades };
++  const plannedCapacity = btcHoldoutTradeCapacity((window.endMs - window.startMs) / barMs);
++  const requestedMinimumClosedRoundTrips = p.uncertainty.minimumTrades;
++  const capacity = { ...plannedCapacity, requestedMinimumClosedRoundTrips,
++    theoreticalMinimumWindowHoursForRequestedFloor: plannedCapacity.warmupHours + 1 + 2 * requestedMinimumClosedRoundTrips };
+   const findings: { code: string; detail: string }[] = [];
+   const add = (code: string, detail: string) => findings.push({ code, detail });
+   if (p.candidates.length !== 1 || p.candidates[0].strategyId !== id || Object.keys(p.candidates[0].params).length !== 0) {
+--- a/tests/research-holdouts.test.ts
++++ b/tests/research-holdouts.test.ts
+@@ -72,8 +72,11 @@
+   expect(check(26)).toMatchObject({ capacity: { executableDecisionHours: 1, theoreticalMaximumClosedRoundTrips: 0 } });
+   expect(check(27)).toMatchObject({ status: 'screened', capacity: { executableDecisionHours: 2, theoreticalMaximumClosedRoundTrips: 1 },
+     scope: { marketDataRead: false, resultsRead: false, scoring: false, holdoutAdmission: false } });
+-  expect(check(84, 30)).toMatchObject({ status: 'changes-required', capacity: { theoreticalMaximumClosedRoundTrips: 29 } });
+-  expect(check(85, 30)).toMatchObject({ status: 'screened', capacity: { theoreticalMaximumClosedRoundTrips: 30 } });
++  expect(check(27).capacity?.theoreticalMinimumWindowHoursForRequestedFloor).toBe(27);
++  expect(check(84, 30)).toMatchObject({ status: 'changes-required', capacity: { theoreticalMaximumClosedRoundTrips: 29,
++    theoreticalMinimumWindowHoursForRequestedFloor: 85 } });
++  expect(check(85, 30)).toMatchObject({ status: 'screened', capacity: { theoreticalMaximumClosedRoundTrips: 30,
++    theoreticalMinimumWindowHoursForRequestedFloor: 85 } });
+   const open = plan(85);
+   open.gates['funding-semantics'] = { status: 'open', reason: 'Account settlement is still missing.' };
+   expect(critiqueBtcPlan(bytes(open)).findings.map(f => f.code)).toContain('open-funding-semantics');
+--- a/docs/BTC_PREREGISTRATION_DRAFT.md
++++ b/docs/BTC_PREREGISTRATION_DRAFT.md
+@@ -96,4 +96,4 @@
+ bun scripts/critique-btc-plan.ts <prospective-protocol.json>
+ ```
+ 
+-The JSON report pins the exact plan bytes and returns the decision-hour and closed-trade ceilings. Exit 0 means the listed checks found no changes, exit 1 flags changes, and exit 2 means invalid input. The checker reads only the supplied JSON. Protocol declarations do not establish custody, prove statistical power, or authorize freeze, scoring, or orders. The BTC evaluator binding separately enforces the hard trade-capacity bound at freeze and preflight.
++The JSON report pins the exact plan bytes and returns the decision-hour and closed-trade ceilings, plus `theoreticalMinimumWindowHoursForRequestedFloor`. This lower bound assumes ideal alternating decisions and full fills. Compare it with the recorder's current 72-hour configuration cap before planning collection; a feasible ceiling does not establish usable coverage, likely trade count, or statistical power. Exit 0 means the listed checks found no changes, exit 1 flags changes, and exit 2 means invalid input. The checker reads only the supplied JSON. Protocol declarations do not establish custody, prove statistical power, or authorize freeze, scoring, or orders. The BTC evaluator binding separately enforces the hard trade-capacity bound at freeze and preflight.

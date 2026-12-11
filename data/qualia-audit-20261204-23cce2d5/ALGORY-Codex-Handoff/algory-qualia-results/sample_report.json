@@ -1,0 +1,10 @@
+{
+  "source": "https://api.tardis.dev/v1/data-feeds/lighter?from=2026-05-01&offset=0&filters=%5B%7B%22channel%22%3A+%22order_book%22%2C+%22symbols%22%3A+%5B%221%22%5D%7D%5D",
+  "sha256": "c73de5003e4a859686d85418315aaca52e9c48ce230f87d1a1b7b05d3fd1b981",
+  "messages": 1007,
+  "snapshots": 1,
+  "updates": 1006,
+  "sequence_breaks": 0,
+  "first_receive": "2026-05-01T00:00:00.7237582Z",
+  "last_receive": "2026-05-01T00:00:59.8656038Z"
+}

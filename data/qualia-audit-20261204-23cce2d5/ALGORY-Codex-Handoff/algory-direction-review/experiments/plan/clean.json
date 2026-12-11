@@ -1,0 +1,10 @@
+{
+  "stage": "clean",
+  "args": [
+    "bun",
+    "test",
+    "./tests/research-holdouts.test.ts"
+  ],
+  "exit_code": 0,
+  "wall_seconds": 2.2134195619983075
+}

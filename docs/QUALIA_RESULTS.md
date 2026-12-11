@@ -1,5 +1,7 @@
 # December 2 Qualia export intake
 
+See the [original Carbon 4 playbook and full Qualia review archive](QUALIA_REVIEW_ARCHIVE.md) for the detailed P0-P8 execution guidance and companion evidence.
+
 All three exports were downloaded and verified on Windows. The bundle contains descriptive research, a depth replay pilot and synthetic evaluation fixtures. The historical admission manifest arrived as a proposal. ALGORY's admitted development results are recorded below.
 
 | Export | SHA-256 | Verified contents |

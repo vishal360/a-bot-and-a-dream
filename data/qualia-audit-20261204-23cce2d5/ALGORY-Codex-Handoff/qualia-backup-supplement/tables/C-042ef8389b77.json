@@ -1,0 +1,1497 @@
+{
+  "claim_id": "C-042ef8389b77",
+  "title": "Synthetic replay and funding comparisons",
+  "revision": 1,
+  "file": "C-042ef8389b77.json",
+  "row_count": 185,
+  "columns": [
+    "case",
+    "method",
+    "metric",
+    "unit",
+    "value",
+    "n"
+  ],
+  "rows": [
+    {
+      "case": "control:during",
+      "method": "strict",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 1.0,
+      "n": 1
+    },
+    {
+      "case": "control:during",
+      "method": "gapAware",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 1.0,
+      "n": 1
+    },
+    {
+      "case": "control:during",
+      "method": "parallel",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 1.0,
+      "n": 1
+    },
+    {
+      "case": "control:during",
+      "method": "tradeDependent",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 1.0,
+      "n": 1
+    },
+    {
+      "case": "control:during",
+      "method": "releaseContinuous",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 1.0,
+      "n": 1
+    },
+    {
+      "case": "control:during",
+      "method": "markKnown",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 1.0,
+      "n": 1
+    },
+    {
+      "case": "control:after",
+      "method": "strict",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 1.0,
+      "n": 1
+    },
+    {
+      "case": "control:after",
+      "method": "gapAware",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 1.0,
+      "n": 1
+    },
+    {
+      "case": "control:after",
+      "method": "parallel",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 1.0,
+      "n": 1
+    },
+    {
+      "case": "control:after",
+      "method": "tradeDependent",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 1.0,
+      "n": 1
+    },
+    {
+      "case": "control:after",
+      "method": "releaseContinuous",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 1.0,
+      "n": 1
+    },
+    {
+      "case": "control:after",
+      "method": "markKnown",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 1.0,
+      "n": 1
+    },
+    {
+      "case": "collector_a_book_gap:during",
+      "method": "strict",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 0.0,
+      "n": 1
+    },
+    {
+      "case": "collector_a_book_gap:during",
+      "method": "gapAware",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 0.0,
+      "n": 1
+    },
+    {
+      "case": "collector_a_book_gap:during",
+      "method": "parallel",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 1.0,
+      "n": 1
+    },
+    {
+      "case": "collector_a_book_gap:during",
+      "method": "tradeDependent",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 1.0,
+      "n": 1
+    },
+    {
+      "case": "collector_a_book_gap:during",
+      "method": "releaseContinuous",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 1.0,
+      "n": 1
+    },
+    {
+      "case": "collector_a_book_gap:during",
+      "method": "markKnown",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 1.0,
+      "n": 1
+    },
+    {
+      "case": "collector_a_book_gap:after",
+      "method": "strict",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 0.0,
+      "n": 1
+    },
+    {
+      "case": "collector_a_book_gap:after",
+      "method": "gapAware",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 1.0,
+      "n": 1
+    },
+    {
+      "case": "collector_a_book_gap:after",
+      "method": "parallel",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 1.0,
+      "n": 1
+    },
+    {
+      "case": "collector_a_book_gap:after",
+      "method": "tradeDependent",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 1.0,
+      "n": 1
+    },
+    {
+      "case": "collector_a_book_gap:after",
+      "method": "releaseContinuous",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 1.0,
+      "n": 1
+    },
+    {
+      "case": "collector_a_book_gap:after",
+      "method": "markKnown",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 1.0,
+      "n": 1
+    },
+    {
+      "case": "shared_book_gap:during",
+      "method": "strict",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 0.0,
+      "n": 1
+    },
+    {
+      "case": "shared_book_gap:during",
+      "method": "gapAware",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 0.0,
+      "n": 1
+    },
+    {
+      "case": "shared_book_gap:during",
+      "method": "parallel",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 0.0,
+      "n": 1
+    },
+    {
+      "case": "shared_book_gap:during",
+      "method": "tradeDependent",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 0.0,
+      "n": 1
+    },
+    {
+      "case": "shared_book_gap:during",
+      "method": "releaseContinuous",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 0.0,
+      "n": 1
+    },
+    {
+      "case": "shared_book_gap:during",
+      "method": "markKnown",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 1.0,
+      "n": 1
+    },
+    {
+      "case": "shared_book_gap:after",
+      "method": "strict",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 0.0,
+      "n": 1
+    },
+    {
+      "case": "shared_book_gap:after",
+      "method": "gapAware",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 1.0,
+      "n": 1
+    },
+    {
+      "case": "shared_book_gap:after",
+      "method": "parallel",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 1.0,
+      "n": 1
+    },
+    {
+      "case": "shared_book_gap:after",
+      "method": "tradeDependent",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 1.0,
+      "n": 1
+    },
+    {
+      "case": "shared_book_gap:after",
+      "method": "releaseContinuous",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 0.0,
+      "n": 1
+    },
+    {
+      "case": "shared_book_gap:after",
+      "method": "markKnown",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 1.0,
+      "n": 1
+    },
+    {
+      "case": "collector_a_bad_clock:during",
+      "method": "strict",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 0.0,
+      "n": 1
+    },
+    {
+      "case": "collector_a_bad_clock:during",
+      "method": "gapAware",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 0.0,
+      "n": 1
+    },
+    {
+      "case": "collector_a_bad_clock:during",
+      "method": "parallel",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 1.0,
+      "n": 1
+    },
+    {
+      "case": "collector_a_bad_clock:during",
+      "method": "tradeDependent",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 1.0,
+      "n": 1
+    },
+    {
+      "case": "collector_a_bad_clock:during",
+      "method": "releaseContinuous",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 1.0,
+      "n": 1
+    },
+    {
+      "case": "collector_a_bad_clock:during",
+      "method": "markKnown",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 1.0,
+      "n": 1
+    },
+    {
+      "case": "collector_a_bad_clock:after",
+      "method": "strict",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 0.0,
+      "n": 1
+    },
+    {
+      "case": "collector_a_bad_clock:after",
+      "method": "gapAware",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 1.0,
+      "n": 1
+    },
+    {
+      "case": "collector_a_bad_clock:after",
+      "method": "parallel",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 1.0,
+      "n": 1
+    },
+    {
+      "case": "collector_a_bad_clock:after",
+      "method": "tradeDependent",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 1.0,
+      "n": 1
+    },
+    {
+      "case": "collector_a_bad_clock:after",
+      "method": "releaseContinuous",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 1.0,
+      "n": 1
+    },
+    {
+      "case": "collector_a_bad_clock:after",
+      "method": "markKnown",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 1.0,
+      "n": 1
+    },
+    {
+      "case": "shared_bad_clock:during",
+      "method": "strict",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 0.0,
+      "n": 1
+    },
+    {
+      "case": "shared_bad_clock:during",
+      "method": "gapAware",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 0.0,
+      "n": 1
+    },
+    {
+      "case": "shared_bad_clock:during",
+      "method": "parallel",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 0.0,
+      "n": 1
+    },
+    {
+      "case": "shared_bad_clock:during",
+      "method": "tradeDependent",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 0.0,
+      "n": 1
+    },
+    {
+      "case": "shared_bad_clock:during",
+      "method": "releaseContinuous",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 0.0,
+      "n": 1
+    },
+    {
+      "case": "shared_bad_clock:during",
+      "method": "markKnown",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 0.0,
+      "n": 1
+    },
+    {
+      "case": "shared_bad_clock:after",
+      "method": "strict",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 0.0,
+      "n": 1
+    },
+    {
+      "case": "shared_bad_clock:after",
+      "method": "gapAware",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 1.0,
+      "n": 1
+    },
+    {
+      "case": "shared_bad_clock:after",
+      "method": "parallel",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 1.0,
+      "n": 1
+    },
+    {
+      "case": "shared_bad_clock:after",
+      "method": "tradeDependent",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 1.0,
+      "n": 1
+    },
+    {
+      "case": "shared_bad_clock:after",
+      "method": "releaseContinuous",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 0.0,
+      "n": 1
+    },
+    {
+      "case": "shared_bad_clock:after",
+      "method": "markKnown",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 1.0,
+      "n": 1
+    },
+    {
+      "case": "shared_mark_missing:during",
+      "method": "strict",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 0.0,
+      "n": 1
+    },
+    {
+      "case": "shared_mark_missing:during",
+      "method": "gapAware",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 0.0,
+      "n": 1
+    },
+    {
+      "case": "shared_mark_missing:during",
+      "method": "parallel",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 0.0,
+      "n": 1
+    },
+    {
+      "case": "shared_mark_missing:during",
+      "method": "tradeDependent",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 0.0,
+      "n": 1
+    },
+    {
+      "case": "shared_mark_missing:during",
+      "method": "releaseContinuous",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 0.0,
+      "n": 1
+    },
+    {
+      "case": "shared_mark_missing:during",
+      "method": "markKnown",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 0.0,
+      "n": 1
+    },
+    {
+      "case": "shared_mark_missing:after",
+      "method": "strict",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 0.0,
+      "n": 1
+    },
+    {
+      "case": "shared_mark_missing:after",
+      "method": "gapAware",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 1.0,
+      "n": 1
+    },
+    {
+      "case": "shared_mark_missing:after",
+      "method": "parallel",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 1.0,
+      "n": 1
+    },
+    {
+      "case": "shared_mark_missing:after",
+      "method": "tradeDependent",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 1.0,
+      "n": 1
+    },
+    {
+      "case": "shared_mark_missing:after",
+      "method": "releaseContinuous",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 0.0,
+      "n": 1
+    },
+    {
+      "case": "shared_mark_missing:after",
+      "method": "markKnown",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 1.0,
+      "n": 1
+    },
+    {
+      "case": "shared_trade_missing:during",
+      "method": "strict",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 0.0,
+      "n": 1
+    },
+    {
+      "case": "shared_trade_missing:during",
+      "method": "gapAware",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 1.0,
+      "n": 1
+    },
+    {
+      "case": "shared_trade_missing:during",
+      "method": "parallel",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 1.0,
+      "n": 1
+    },
+    {
+      "case": "shared_trade_missing:during",
+      "method": "tradeDependent",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 0.0,
+      "n": 1
+    },
+    {
+      "case": "shared_trade_missing:during",
+      "method": "releaseContinuous",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 0.0,
+      "n": 1
+    },
+    {
+      "case": "shared_trade_missing:during",
+      "method": "markKnown",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 1.0,
+      "n": 1
+    },
+    {
+      "case": "shared_trade_missing:after",
+      "method": "strict",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 0.0,
+      "n": 1
+    },
+    {
+      "case": "shared_trade_missing:after",
+      "method": "gapAware",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 1.0,
+      "n": 1
+    },
+    {
+      "case": "shared_trade_missing:after",
+      "method": "parallel",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 1.0,
+      "n": 1
+    },
+    {
+      "case": "shared_trade_missing:after",
+      "method": "tradeDependent",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 0.0,
+      "n": 1
+    },
+    {
+      "case": "shared_trade_missing:after",
+      "method": "releaseContinuous",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 0.0,
+      "n": 1
+    },
+    {
+      "case": "shared_trade_missing:after",
+      "method": "markKnown",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 1.0,
+      "n": 1
+    },
+    {
+      "case": "reconciled_funding_missing:during",
+      "method": "strict",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 0.0,
+      "n": 1
+    },
+    {
+      "case": "reconciled_funding_missing:during",
+      "method": "gapAware",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 0.0,
+      "n": 1
+    },
+    {
+      "case": "reconciled_funding_missing:during",
+      "method": "parallel",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 0.0,
+      "n": 1
+    },
+    {
+      "case": "reconciled_funding_missing:during",
+      "method": "tradeDependent",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 0.0,
+      "n": 1
+    },
+    {
+      "case": "reconciled_funding_missing:during",
+      "method": "releaseContinuous",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 0.0,
+      "n": 1
+    },
+    {
+      "case": "reconciled_funding_missing:during",
+      "method": "markKnown",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 1.0,
+      "n": 1
+    },
+    {
+      "case": "reconciled_funding_missing:after",
+      "method": "strict",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 0.0,
+      "n": 1
+    },
+    {
+      "case": "reconciled_funding_missing:after",
+      "method": "gapAware",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 0.0,
+      "n": 1
+    },
+    {
+      "case": "reconciled_funding_missing:after",
+      "method": "parallel",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 0.0,
+      "n": 1
+    },
+    {
+      "case": "reconciled_funding_missing:after",
+      "method": "tradeDependent",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 0.0,
+      "n": 1
+    },
+    {
+      "case": "reconciled_funding_missing:after",
+      "method": "releaseContinuous",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 0.0,
+      "n": 1
+    },
+    {
+      "case": "reconciled_funding_missing:after",
+      "method": "markKnown",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 1.0,
+      "n": 1
+    },
+    {
+      "case": "intent_unresolved:during",
+      "method": "strict",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 0.0,
+      "n": 1
+    },
+    {
+      "case": "intent_unresolved:during",
+      "method": "gapAware",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 0.0,
+      "n": 1
+    },
+    {
+      "case": "intent_unresolved:during",
+      "method": "parallel",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 0.0,
+      "n": 1
+    },
+    {
+      "case": "intent_unresolved:during",
+      "method": "tradeDependent",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 0.0,
+      "n": 1
+    },
+    {
+      "case": "intent_unresolved:during",
+      "method": "releaseContinuous",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 0.0,
+      "n": 1
+    },
+    {
+      "case": "intent_unresolved:during",
+      "method": "markKnown",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 1.0,
+      "n": 1
+    },
+    {
+      "case": "intent_unresolved:after",
+      "method": "strict",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 0.0,
+      "n": 1
+    },
+    {
+      "case": "intent_unresolved:after",
+      "method": "gapAware",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 0.0,
+      "n": 1
+    },
+    {
+      "case": "intent_unresolved:after",
+      "method": "parallel",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 0.0,
+      "n": 1
+    },
+    {
+      "case": "intent_unresolved:after",
+      "method": "tradeDependent",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 0.0,
+      "n": 1
+    },
+    {
+      "case": "intent_unresolved:after",
+      "method": "releaseContinuous",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 0.0,
+      "n": 1
+    },
+    {
+      "case": "intent_unresolved:after",
+      "method": "markKnown",
+      "metric": "eligible",
+      "unit": "indicator",
+      "value": 1.0,
+      "n": 1
+    },
+    {
+      "case": "golden",
+      "method": "raw_level_oracle",
+      "metric": "exact_match_to_algory",
+      "unit": "indicator",
+      "value": 1.0,
+      "n": 7
+    },
+    {
+      "case": "golden",
+      "method": "available_level_oracle",
+      "metric": "exact_match_to_algory",
+      "unit": "indicator",
+      "value": 1.0,
+      "n": 7
+    },
+    {
+      "case": "golden",
+      "method": "raw_level_oracle",
+      "metric": "terminal_position",
+      "unit": "BTC atoms (1e-5)",
+      "value": 1000.0,
+      "n": 1
+    },
+    {
+      "case": "golden",
+      "method": "raw_level_oracle",
+      "metric": "terminal_cash",
+      "unit": "micro-USDC",
+      "value": 998999508.0,
+      "n": 1
+    },
+    {
+      "case": "golden",
+      "method": "available_level_oracle",
+      "metric": "terminal_position",
+      "unit": "BTC atoms (1e-5)",
+      "value": 1000.0,
+      "n": 1
+    },
+    {
+      "case": "golden",
+      "method": "available_level_oracle",
+      "metric": "terminal_cash",
+      "unit": "micro-USDC",
+      "value": 998999508.0,
+      "n": 1
+    },
+    {
+      "case": "golden",
+      "method": "algory",
+      "metric": "terminal_position",
+      "unit": "BTC atoms (1e-5)",
+      "value": 1000.0,
+      "n": 1
+    },
+    {
+      "case": "golden",
+      "method": "algory",
+      "metric": "terminal_cash",
+      "unit": "micro-USDC",
+      "value": 998999508.0,
+      "n": 1
+    },
+    {
+      "case": "fresh_terminal",
+      "method": "raw_level_oracle",
+      "metric": "exact_match_to_algory",
+      "unit": "indicator",
+      "value": 1.0,
+      "n": 7
+    },
+    {
+      "case": "fresh_terminal",
+      "method": "available_level_oracle",
+      "metric": "exact_match_to_algory",
+      "unit": "indicator",
+      "value": 1.0,
+      "n": 7
+    },
+    {
+      "case": "fresh_terminal",
+      "method": "raw_level_oracle",
+      "metric": "terminal_position",
+      "unit": "BTC atoms (1e-5)",
+      "value": 1000.0,
+      "n": 1
+    },
+    {
+      "case": "fresh_terminal",
+      "method": "raw_level_oracle",
+      "metric": "terminal_cash",
+      "unit": "micro-USDC",
+      "value": 998999508.0,
+      "n": 1
+    },
+    {
+      "case": "fresh_terminal",
+      "method": "available_level_oracle",
+      "metric": "terminal_position",
+      "unit": "BTC atoms (1e-5)",
+      "value": 1000.0,
+      "n": 1
+    },
+    {
+      "case": "fresh_terminal",
+      "method": "available_level_oracle",
+      "metric": "terminal_cash",
+      "unit": "micro-USDC",
+      "value": 998999508.0,
+      "n": 1
+    },
+    {
+      "case": "fresh_terminal",
+      "method": "algory",
+      "metric": "terminal_position",
+      "unit": "BTC atoms (1e-5)",
+      "value": 1000.0,
+      "n": 1
+    },
+    {
+      "case": "fresh_terminal",
+      "method": "algory",
+      "metric": "terminal_cash",
+      "unit": "micro-USDC",
+      "value": 998999508.0,
+      "n": 1
+    },
+    {
+      "case": "insufficient_cash",
+      "method": "raw_level_oracle",
+      "metric": "exact_match_to_algory",
+      "unit": "indicator",
+      "value": 1.0,
+      "n": 7
+    },
+    {
+      "case": "insufficient_cash",
+      "method": "available_level_oracle",
+      "metric": "exact_match_to_algory",
+      "unit": "indicator",
+      "value": 1.0,
+      "n": 7
+    },
+    {
+      "case": "insufficient_cash",
+      "method": "raw_level_oracle",
+      "metric": "terminal_position",
+      "unit": "BTC atoms (1e-5)",
+      "value": 0.0,
+      "n": 1
+    },
+    {
+      "case": "insufficient_cash",
+      "method": "raw_level_oracle",
+      "metric": "terminal_cash",
+      "unit": "micro-USDC",
+      "value": 500000.0,
+      "n": 1
+    },
+    {
+      "case": "insufficient_cash",
+      "method": "available_level_oracle",
+      "metric": "terminal_position",
+      "unit": "BTC atoms (1e-5)",
+      "value": 0.0,
+      "n": 1
+    },
+    {
+      "case": "insufficient_cash",
+      "method": "available_level_oracle",
+      "metric": "terminal_cash",
+      "unit": "micro-USDC",
+      "value": 500000.0,
+      "n": 1
+    },
+    {
+      "case": "insufficient_cash",
+      "method": "algory",
+      "metric": "terminal_position",
+      "unit": "BTC atoms (1e-5)",
+      "value": 0.0,
+      "n": 1
+    },
+    {
+      "case": "insufficient_cash",
+      "method": "algory",
+      "metric": "terminal_cash",
+      "unit": "micro-USDC",
+      "value": 500000.0,
+      "n": 1
+    },
+    {
+      "case": "no_observations",
+      "method": "raw_level_oracle",
+      "metric": "exact_match_to_algory",
+      "unit": "indicator",
+      "value": 1.0,
+      "n": 2
+    },
+    {
+      "case": "no_observations",
+      "method": "available_level_oracle",
+      "metric": "exact_match_to_algory",
+      "unit": "indicator",
+      "value": 1.0,
+      "n": 2
+    },
+    {
+      "case": "no_observations",
+      "method": "raw_level_oracle",
+      "metric": "terminal_position",
+      "unit": "BTC atoms (1e-5)",
+      "value": 0.0,
+      "n": 1
+    },
+    {
+      "case": "no_observations",
+      "method": "raw_level_oracle",
+      "metric": "terminal_cash",
+      "unit": "micro-USDC",
+      "value": 1000000000.0,
+      "n": 1
+    },
+    {
+      "case": "no_observations",
+      "method": "available_level_oracle",
+      "metric": "terminal_position",
+      "unit": "BTC atoms (1e-5)",
+      "value": 0.0,
+      "n": 1
+    },
+    {
+      "case": "no_observations",
+      "method": "available_level_oracle",
+      "metric": "terminal_cash",
+      "unit": "micro-USDC",
+      "value": 1000000000.0,
+      "n": 1
+    },
+    {
+      "case": "no_observations",
+      "method": "algory",
+      "metric": "terminal_position",
+      "unit": "BTC atoms (1e-5)",
+      "value": 0.0,
+      "n": 1
+    },
+    {
+      "case": "no_observations",
+      "method": "algory",
+      "metric": "terminal_cash",
+      "unit": "micro-USDC",
+      "value": 1000000000.0,
+      "n": 1
+    },
+    {
+      "case": "interruption_prefix",
+      "method": "raw_level_oracle",
+      "metric": "exact_match_to_algory",
+      "unit": "indicator",
+      "value": 1.0,
+      "n": 5
+    },
+    {
+      "case": "interruption_prefix",
+      "method": "available_level_oracle",
+      "metric": "exact_match_to_algory",
+      "unit": "indicator",
+      "value": 1.0,
+      "n": 5
+    },
+    {
+      "case": "interruption_prefix",
+      "method": "raw_level_oracle",
+      "metric": "terminal_position",
+      "unit": "BTC atoms (1e-5)",
+      "value": 600.0,
+      "n": 1
+    },
+    {
+      "case": "interruption_prefix",
+      "method": "raw_level_oracle",
+      "metric": "terminal_cash",
+      "unit": "micro-USDC",
+      "value": 999399625.0,
+      "n": 1
+    },
+    {
+      "case": "interruption_prefix",
+      "method": "available_level_oracle",
+      "metric": "terminal_position",
+      "unit": "BTC atoms (1e-5)",
+      "value": 600.0,
+      "n": 1
+    },
+    {
+      "case": "interruption_prefix",
+      "method": "available_level_oracle",
+      "metric": "terminal_cash",
+      "unit": "micro-USDC",
+      "value": 999399625.0,
+      "n": 1
+    },
+    {
+      "case": "interruption_prefix",
+      "method": "algory",
+      "metric": "terminal_position",
+      "unit": "BTC atoms (1e-5)",
+      "value": 600.0,
+      "n": 1
+    },
+    {
+      "case": "interruption_prefix",
+      "method": "algory",
+      "metric": "terminal_cash",
+      "unit": "micro-USDC",
+      "value": 999399625.0,
+      "n": 1
+    },
+    {
+      "case": "depth_cap_discriminator",
+      "method": "raw_level_oracle",
+      "metric": "exact_match_to_algory",
+      "unit": "indicator",
+      "value": 0.0,
+      "n": 6
+    },
+    {
+      "case": "depth_cap_discriminator",
+      "method": "available_level_oracle",
+      "metric": "exact_match_to_algory",
+      "unit": "indicator",
+      "value": 1.0,
+      "n": 6
+    },
+    {
+      "case": "depth_cap_discriminator",
+      "method": "raw_level_oracle",
+      "metric": "terminal_position",
+      "unit": "BTC atoms (1e-5)",
+      "value": 600.0,
+      "n": 1
+    },
+    {
+      "case": "depth_cap_discriminator",
+      "method": "raw_level_oracle",
+      "metric": "terminal_cash",
+      "unit": "micro-USDC",
+      "value": 999399625.0,
+      "n": 1
+    },
+    {
+      "case": "depth_cap_discriminator",
+      "method": "available_level_oracle",
+      "metric": "terminal_position",
+      "unit": "BTC atoms (1e-5)",
+      "value": 1000.0,
+      "n": 1
+    },
+    {
+      "case": "depth_cap_discriminator",
+      "method": "available_level_oracle",
+      "metric": "terminal_cash",
+      "unit": "micro-USDC",
+      "value": 998999358.0,
+      "n": 1
+    },
+    {
+      "case": "depth_cap_discriminator",
+      "method": "algory",
+      "metric": "terminal_position",
+      "unit": "BTC atoms (1e-5)",
+      "value": 1000.0,
+      "n": 1
+    },
+    {
+      "case": "depth_cap_discriminator",
+      "method": "algory",
+      "metric": "terminal_cash",
+      "unit": "micro-USDC",
+      "value": 998999358.0,
+      "n": 1
+    },
+    {
+      "case": "complete",
+      "method": "funding_history_validator",
+      "metric": "accepted",
+      "unit": "indicator",
+      "value": 1.0,
+      "n": 1
+    },
+    {
+      "case": "missing",
+      "method": "funding_history_validator",
+      "metric": "accepted",
+      "unit": "indicator",
+      "value": 0.0,
+      "n": 1
+    },
+    {
+      "case": "duplicate",
+      "method": "funding_history_validator",
+      "metric": "accepted",
+      "unit": "indicator",
+      "value": 0.0,
+      "n": 1
+    },
+    {
+      "case": "nonfinal",
+      "method": "funding_history_validator",
+      "metric": "accepted",
+      "unit": "indicator",
+      "value": 0.0,
+      "n": 1
+    },
+    {
+      "case": "wrong_market",
+      "method": "funding_history_validator",
+      "metric": "accepted",
+      "unit": "indicator",
+      "value": 0.0,
+      "n": 1
+    },
+    {
+      "case": "excess_precision",
+      "method": "funding_history_validator",
+      "metric": "accepted",
+      "unit": "indicator",
+      "value": 0.0,
+      "n": 1
+    },
+    {
+      "case": "explicit_zero",
+      "method": "funding_history_validator",
+      "metric": "accepted",
+      "unit": "indicator",
+      "value": 1.0,
+      "n": 1
+    },
+    {
+      "case": "bad_digest",
+      "method": "funding_history_validator",
+      "metric": "accepted",
+      "unit": "indicator",
+      "value": 0.0,
+      "n": 1
+    },
+    {
+      "case": "fill_offset_ms:-1",
+      "method": "paper_ledger",
+      "metric": "funding_payment",
+      "unit": "micro-USDC",
+      "value": -334.0,
+      "n": 1
+    },
+    {
+      "case": "fill_offset_ms:-1",
+      "method": "paper_ledger",
+      "metric": "free_cash",
+      "unit": "micro-USDC",
+      "value": 588112.0,
+      "n": 1
+    },
+    {
+      "case": "fill_offset_ms:0",
+      "method": "paper_ledger",
+      "metric": "funding_payment",
+      "unit": "micro-USDC",
+      "value": 0.0,
+      "n": 1
+    },
+    {
+      "case": "fill_offset_ms:0",
+      "method": "paper_ledger",
+      "metric": "free_cash",
+      "unit": "micro-USDC",
+      "value": 588446.0,
+      "n": 1
+    },
+    {
+      "case": "fill_offset_ms:1",
+      "method": "paper_ledger",
+      "metric": "funding_payment",
+      "unit": "micro-USDC",
+      "value": 0.0,
+      "n": 1
+    },
+    {
+      "case": "fill_offset_ms:1",
+      "method": "paper_ledger",
+      "metric": "free_cash",
+      "unit": "micro-USDC",
+      "value": 588446.0,
+      "n": 1
+    },
+    {
+      "case": "long:1000000",
+      "method": "paper_ledger",
+      "metric": "funding_payment",
+      "unit": "micro-USDC",
+      "value": -334.0,
+      "n": 1
+    },
+    {
+      "case": "long:-1000000",
+      "method": "paper_ledger",
+      "metric": "funding_payment",
+      "unit": "micro-USDC",
+      "value": 333.0,
+      "n": 1
+    },
+    {
+      "case": "long:0",
+      "method": "paper_ledger",
+      "metric": "funding_payment",
+      "unit": "micro-USDC",
+      "value": 0.0,
+      "n": 1
+    },
+    {
+      "case": "short:1000000",
+      "method": "paper_ledger",
+      "metric": "funding_payment",
+      "unit": "micro-USDC",
+      "value": 333.0,
+      "n": 1
+    },
+    {
+      "case": "short:-1000000",
+      "method": "paper_ledger",
+      "metric": "funding_payment",
+      "unit": "micro-USDC",
+      "value": -334.0,
+      "n": 1
+    },
+    {
+      "case": "short:0",
+      "method": "paper_ledger",
+      "metric": "funding_payment",
+      "unit": "micro-USDC",
+      "value": 0.0,
+      "n": 1
+    },
+    {
+      "case": "negative_control",
+      "method": "candle_close_minus_mark",
+      "metric": "valuation_error",
+      "unit": "micro-USDC",
+      "value": 0.0,
+      "n": 1
+    },
+    {
+      "case": "negative_control",
+      "method": "candle_close_minus_mark",
+      "metric": "funding_error",
+      "unit": "micro-USDC",
+      "value": 0.0,
+      "n": 1
+    },
+    {
+      "case": "negative_control",
+      "method": "candle_close_minus_mark",
+      "metric": "price_proxy_error",
+      "unit": "basis points",
+      "value": 0.0,
+      "n": 1
+    },
+    {
+      "case": "proxy_above_mark",
+      "method": "candle_close_minus_mark",
+      "metric": "valuation_error",
+      "unit": "micro-USDC",
+      "value": 2500000.0,
+      "n": 1
+    },
+    {
+      "case": "proxy_above_mark",
+      "method": "candle_close_minus_mark",
+      "metric": "funding_error",
+      "unit": "micro-USDC",
+      "value": -2500.0,
+      "n": 1
+    },
+    {
+      "case": "proxy_above_mark",
+      "method": "candle_close_minus_mark",
+      "metric": "price_proxy_error",
+      "unit": "basis points",
+      "value": 25.0,
+      "n": 1
+    },
+    {
+      "case": "proxy_below_mark",
+      "method": "candle_close_minus_mark",
+      "metric": "valuation_error",
+      "unit": "micro-USDC",
+      "value": -5000000.0,
+      "n": 1
+    },
+    {
+      "case": "proxy_below_mark",
+      "method": "candle_close_minus_mark",
+      "metric": "funding_error",
+      "unit": "micro-USDC",
+      "value": 5000.0,
+      "n": 1
+    },
+    {
+      "case": "proxy_below_mark",
+      "method": "candle_close_minus_mark",
+      "metric": "price_proxy_error",
+      "unit": "basis points",
+      "value": -50.0,
+      "n": 1
+    }
+  ]
+}

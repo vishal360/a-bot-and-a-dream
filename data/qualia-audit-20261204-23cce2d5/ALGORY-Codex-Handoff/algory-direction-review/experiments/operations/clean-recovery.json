@@ -1,0 +1,44 @@
+[
+  {
+    "label": "clean-bench",
+    "command": [
+      "bun",
+      "test",
+      "test/jobs.test.ts",
+      "test/jobs-cancellation.test.ts",
+      "test/sqlite-saver.test.ts",
+      "--timeout",
+      "30000"
+    ],
+    "exit_code": 0,
+    "seconds": 15.164881597000203,
+    "log_sha256": "b911edf75c887959ab924b2675bd0eea87fc4d2e3d58d7c804d2ef7cf9271ed1"
+  },
+  {
+    "label": "clean-restore",
+    "command": [
+      "bun",
+      "test",
+      "tests/verify-terminal-restore.test.ts",
+      "tests/backup-verification.test.ts"
+    ],
+    "exit_code": 0,
+    "seconds": 0.13484694399812724,
+    "log_sha256": "950d149c70510de28cc097129dd2d1ff759751743bcf02880a1eaf20712496bd"
+  },
+  {
+    "label": "clean-browser",
+    "command": [
+      "bun",
+      "node_modules/@playwright/test/cli.js",
+      "test",
+      "-c",
+      "playwright.chromium.ts",
+      "--output",
+      "/tmp/algory-ops-build.fCDZiE/test-results"
+    ],
+    "exit_code": 0,
+    "seconds": 12.525321933000669,
+    "log_sha256": "ea351db090ea21c814aea48d22c8c8ceafc6ee49b544c0d8617be6dcb7f67dc4"
+  }
+]

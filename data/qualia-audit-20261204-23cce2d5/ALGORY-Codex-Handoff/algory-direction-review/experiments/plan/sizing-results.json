@@ -1,0 +1,27 @@
+{
+  "scope": "one published exact UTC hour; linear storage scenario excludes buffers and overhead",
+  "exact_hour_observation_bytes": 221158160,
+  "cap_hours": 72,
+  "cap_at_observed_rate_hours": "38.8407",
+  "cases": [
+    {
+      "hours": 25,
+      "ideal_closed_round_trips": 0,
+      "extrapolated_archive_bytes": 5528954000,
+      "archive_cap_bytes": 8589934592
+    },
+    {
+      "hours": 72,
+      "ideal_closed_round_trips": 23,
+      "extrapolated_archive_bytes": 15923387520,
+      "archive_cap_bytes": 8589934592
+    },
+    {
+      "hours": 85,
+      "ideal_closed_round_trips": 30,
+      "extrapolated_archive_bytes": 18798443600,
+      "archive_cap_bytes": 8589934592
+    }
+  ],
+  "roadmap_open_items": 42
+}

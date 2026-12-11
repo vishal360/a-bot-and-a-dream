@@ -1,0 +1,42 @@
+bun test v1.4.5 (a7733435c)
+
+test/jobs-cancellation.test.ts:
+(pass) every cancellation passes through a recorded intent; the transition table has no direct path to cancelled [0.11ms]
+(pass) the cancellation intent wins atomically against a worker claim; a claim that won first turns the cancel cooperative [518.82ms]
+(pass) the cancellation intent wins atomically against a retry, and finalization seals the open trial [468.27ms]
+(pass) a stale reconciler cannot settle a newer attempt with the same running state [15.81ms]
+(pass) a canceller that dies after recording its intent (before sealing) is finished by reconcile [447.98ms]
+(pass) a canceller that dies after sealing the trial (before recording cancelled) is finished by a repeated cancel [446.46ms]
+(pass) finalization never stops a live run: with the run lease held it stays pending, then completes once the holder is gone [266.95ms]
+(pass) a worker that dies after durable completion is reconciled to succeeded from completion evidence, not interrupted [549.06ms]
+(pass) reconcile distinguishes a lost cancellation race (late: succeeded) from a cancellation the worker took (cancelled) [862.61ms]
+(pass) reconcile never treats tampered or forged completion evidence as success [530.85ms]
+(pass) SqliteSaver recovers a completed job after a late cancel and worker exit [305.90ms]
+(pass) racing a worker and a canceller on fresh jobs always ends in one truthful settled state [1490.10ms]
+
+test/jobs.test.ts:
+(pass) commands are typed and bounded; unknown or oversized fields are refused [0.52ms]
+(pass) submission is immutable and deduplicated; identities are deterministic; status and list never create the job store [31.89ms]
+(pass) the job store is never adopted: foreign, tampered and other-workspace stores are refused unchanged [115.28ms]
+(pass) job commands refuse a redirected SQLite sidecar before opening the store [16.04ms]
+(pass) state transitions follow the table; retry and cancel refuse illegal states [105.08ms]
+(pass) cancelling a queued job is immediate and scores nothing; a cancelled job is final [32.22ms]
+(pass) a failed job retries deterministically on the same run, trial and artifacts [111.86ms]
+(pass) a crashed worker is shown as interrupted-unreconciled, reconciled to interrupted, and a retry resumes without duplicates [872.70ms]
+(pass) cooperative cancellation stops only at safe boundaries and records exactly where [1394.37ms]
+(pass) a cancel requested before the worker died is completed by reconcile, sealing the admitted trial [274.39ms]
+(pass) pending and live leases: a live run holder defers the job and blocks cancel; a dead holder is taken over [275.12ms]
+(pass) concurrent workers: every queued job runs exactly once; concurrent submits deduplicate [655.48ms]
+(pass) jobs CLI: typed argv and stdin commands, JSON output, usage exits; holdouts and the existing CLI unchanged [596.97ms]
+(pass) SqliteSaver job path: CLI work completes; a crashed worker retries from the durable checkpoint [690.63ms]
+
+test/sqlite-saver.test.ts:
+(pass) SqliteSaver availability is reported from the pinned install, not assumed [0.39ms]
+(pass) CLI end to end with SqliteSaver: init, run, rerun, resume and inspect; checkpoints verified from a fresh connection [769.74ms]
+(pass) process crash at every point with SqliteSaver: CLI resume continues from the durable checkpoint without duplicates [2551.82ms]
+(pass) a CLI run is refused while another worker holds the lease; checkpoint writes never race [551.47ms]
+
+ 30 pass
+ 0 fail
+ 405 expect() calls
+Ran 30 tests across 3 files. [15.12s]

@@ -1,0 +1,76 @@
+{
+  "c4_1": {
+    "wrapperArtifactHash": "cc6c4e07f3c7442984f27e3954320b3685b8c40c0f645596d077804150ab9c60",
+    "ruleFileSha": "d269982242699b8cdbdd6ecea5b4cc6a77f262a64dcfa709795030fdde3684ad",
+    "hashesEqual": false,
+    "withWrapperHash_preflightPlanIssues": [
+      {
+        "field": "protocol.candidates[0].artifactHash",
+        "value": "cc6c4e07f3c7442984f27e3954320b3685b8c40c0f645596d077804150ab9c60",
+        "reason": "must equal the sha256 of src/btc-hourly-breakout.ts in the locked engine closure"
+      }
+    ],
+    "withRuleFileHash_preflightPlanIssues": [],
+    "withRuleFileHash_failsRegistryCheck": true
+  },
+  "c4_2": {
+    "preflightStatus": "structure-checked",
+    "preflightRejectedCount": 0,
+    "unmarkableBoundaries": 1,
+    "snapshotVerified": true,
+    "combinedVerdictAfterHoldoutAdmission": {
+      "verdict": "void",
+      "reason": "invalid-scenario",
+      "scenarios": [
+        "standard",
+        "plus-fee",
+        "top-level-depth"
+      ]
+    },
+    "standardScenarioMissingMarks": 1
+  },
+  "c4_3": {
+    "strategyDecisionsWithIntents": 4,
+    "attemptOutcomes": [
+      {
+        "t": 1798855200400,
+        "side": "buy",
+        "outcome": "filled",
+        "filledAtoms": "1000"
+      },
+      {
+        "t": 1798909200400,
+        "side": "sell",
+        "outcome": "filled",
+        "filledAtoms": "1000"
+      },
+      {
+        "t": 1798977600400,
+        "side": "buy",
+        "outcome": "no-eligible-depth",
+        "filledAtoms": "0"
+      }
+    ],
+    "fundedLongFilledCount": 1,
+    "fundedLongNoDepthCount": 0
+  },
+  "c4_4": {
+    "sub10DollarOrder_0_00007_BTC_at_100k": {
+      "evaluatorOutcome": "filled",
+      "evaluatorFilledAtoms": "7",
+      "paperRejectedError": "Quantity violates venue minimum quote amount: order must be worth at least $10. Increase BTC quantity using the current ask price."
+    },
+    "exactCapitalOrder_1000_USD_at_0_fee": {
+      "evaluatorOutcome": "filled",
+      "evaluatorFilledAtoms": "1000",
+      "paperRejectedError": "Paper risk limit: initial margin plus fees exceeds $1000.00 available cash."
+    }
+  },
+  "c4_5": {
+    "levels5_maxObservations100001_rejected": "Invalid BTC depth window, precision or output bounds",
+    "maxFramesAt5Levels": 100000,
+    "azureObservedFramesPerHour": 96260,
+    "unslicedMaxHoursAt5Levels": 1.0389,
+    "sliced65SecPerHourMaxHoursAt5Levels": 57.5365
+  }
+}

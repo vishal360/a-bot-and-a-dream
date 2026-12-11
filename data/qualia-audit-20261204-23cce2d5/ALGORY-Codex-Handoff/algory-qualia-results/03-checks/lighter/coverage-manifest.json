@@ -1,0 +1,399 @@
+{
+  "retrieved_at_utc": "2026-12-02T08:20:10.432304+00:00",
+  "query": {
+    "market_id": 1,
+    "resolution": "1h",
+    "start_inclusive": "2021-01-01T00:00:00+00:00",
+    "end_exclusive": "2026-01-01T00:00:00+00:00",
+    "window_days": 29,
+    "boundary_overlap_hours": 1
+  },
+  "pilot_only": false,
+  "source_reference": "https://docs.lighter.xyz/api/funding/fundings.md",
+  "funding_rules": "https://docs.lighter.xyz/trading/funding",
+  "unresolved_semantics": "The official endpoint does not specify rate units, direction meaning, value units, or whether timestamps are actual settlement instants rather than chart labels. The SDK issue https://github.com/elliottech/lighter-python/issues/182 requests clarification; no official response was found. Raw records must not be treated as verified settlements or used in scoring.",
+  "coverage_limitations": "API responses are not an authoritative market inception or complete availability guarantee. Empty windows do not prove no settlements existed. Cap is 750 records per request; windows span at most 698 hours and cap-sized responses are rejected. Intersections are deduplicated by raw timestamp and must agree.",
+  "candidate_distinct_rows": 8368,
+  "candidate_first_timestamp_utc": "2025-01-17T08:00:00Z",
+  "candidate_last_timestamp_utc": "2025-12-31T23:00:00Z",
+  "files": [
+    {
+      "url": "https://mainnet.zklighter.elliot.ai/api/v1/fundings?market_id=1&resolution=1h&start_timestamp=1609459200&end_timestamp=1611968400&count_back=0",
+      "path": "algory-qualia-results/03-checks/lighter/raw/1609459200_1611968400.json",
+      "sha256": "0b86a4443979193b57cd25793381fd07f7e88e221b35c34a8648e0153647d551",
+      "response_rows": 0
+    },
+    {
+      "url": "https://mainnet.zklighter.elliot.ai/api/v1/fundings?market_id=1&resolution=1h&start_timestamp=1611961200&end_timestamp=1614474000&count_back=0",
+      "path": "algory-qualia-results/03-checks/lighter/raw/1611961200_1614474000.json",
+      "sha256": "0b86a4443979193b57cd25793381fd07f7e88e221b35c34a8648e0153647d551",
+      "response_rows": 0
+    },
+    {
+      "url": "https://mainnet.zklighter.elliot.ai/api/v1/fundings?market_id=1&resolution=1h&start_timestamp=1614466800&end_timestamp=1616979600&count_back=0",
+      "path": "algory-qualia-results/03-checks/lighter/raw/1614466800_1616979600.json",
+      "sha256": "0b86a4443979193b57cd25793381fd07f7e88e221b35c34a8648e0153647d551",
+      "response_rows": 0
+    },
+    {
+      "url": "https://mainnet.zklighter.elliot.ai/api/v1/fundings?market_id=1&resolution=1h&start_timestamp=1616972400&end_timestamp=1619485200&count_back=0",
+      "path": "algory-qualia-results/03-checks/lighter/raw/1616972400_1619485200.json",
+      "sha256": "0b86a4443979193b57cd25793381fd07f7e88e221b35c34a8648e0153647d551",
+      "response_rows": 0
+    },
+    {
+      "url": "https://mainnet.zklighter.elliot.ai/api/v1/fundings?market_id=1&resolution=1h&start_timestamp=1619478000&end_timestamp=1621990800&count_back=0",
+      "path": "algory-qualia-results/03-checks/lighter/raw/1619478000_1621990800.json",
+      "sha256": "0b86a4443979193b57cd25793381fd07f7e88e221b35c34a8648e0153647d551",
+      "response_rows": 0
+    },
+    {
+      "url": "https://mainnet.zklighter.elliot.ai/api/v1/fundings?market_id=1&resolution=1h&start_timestamp=1621983600&end_timestamp=1624496400&count_back=0",
+      "path": "algory-qualia-results/03-checks/lighter/raw/1621983600_1624496400.json",
+      "sha256": "0b86a4443979193b57cd25793381fd07f7e88e221b35c34a8648e0153647d551",
+      "response_rows": 0
+    },
+    {
+      "url": "https://mainnet.zklighter.elliot.ai/api/v1/fundings?market_id=1&resolution=1h&start_timestamp=1624489200&end_timestamp=1627002000&count_back=0",
+      "path": "algory-qualia-results/03-checks/lighter/raw/1624489200_1627002000.json",
+      "sha256": "0b86a4443979193b57cd25793381fd07f7e88e221b35c34a8648e0153647d551",
+      "response_rows": 0
+    },
+    {
+      "url": "https://mainnet.zklighter.elliot.ai/api/v1/fundings?market_id=1&resolution=1h&start_timestamp=1626994800&end_timestamp=1629507600&count_back=0",
+      "path": "algory-qualia-results/03-checks/lighter/raw/1626994800_1629507600.json",
+      "sha256": "0b86a4443979193b57cd25793381fd07f7e88e221b35c34a8648e0153647d551",
+      "response_rows": 0
+    },
+    {
+      "url": "https://mainnet.zklighter.elliot.ai/api/v1/fundings?market_id=1&resolution=1h&start_timestamp=1629500400&end_timestamp=1632013200&count_back=0",
+      "path": "algory-qualia-results/03-checks/lighter/raw/1629500400_1632013200.json",
+      "sha256": "0b86a4443979193b57cd25793381fd07f7e88e221b35c34a8648e0153647d551",
+      "response_rows": 0
+    },
+    {
+      "url": "https://mainnet.zklighter.elliot.ai/api/v1/fundings?market_id=1&resolution=1h&start_timestamp=1632006000&end_timestamp=1634518800&count_back=0",
+      "path": "algory-qualia-results/03-checks/lighter/raw/1632006000_1634518800.json",
+      "sha256": "0b86a4443979193b57cd25793381fd07f7e88e221b35c34a8648e0153647d551",
+      "response_rows": 0
+    },
+    {
+      "url": "https://mainnet.zklighter.elliot.ai/api/v1/fundings?market_id=1&resolution=1h&start_timestamp=1634511600&end_timestamp=1637024400&count_back=0",
+      "path": "algory-qualia-results/03-checks/lighter/raw/1634511600_1637024400.json",
+      "sha256": "0b86a4443979193b57cd25793381fd07f7e88e221b35c34a8648e0153647d551",
+      "response_rows": 0
+    },
+    {
+      "url": "https://mainnet.zklighter.elliot.ai/api/v1/fundings?market_id=1&resolution=1h&start_timestamp=1637017200&end_timestamp=1639530000&count_back=0",
+      "path": "algory-qualia-results/03-checks/lighter/raw/1637017200_1639530000.json",
+      "sha256": "0b86a4443979193b57cd25793381fd07f7e88e221b35c34a8648e0153647d551",
+      "response_rows": 0
+    },
+    {
+      "url": "https://mainnet.zklighter.elliot.ai/api/v1/fundings?market_id=1&resolution=1h&start_timestamp=1639522800&end_timestamp=1642035600&count_back=0",
+      "path": "algory-qualia-results/03-checks/lighter/raw/1639522800_1642035600.json",
+      "sha256": "0b86a4443979193b57cd25793381fd07f7e88e221b35c34a8648e0153647d551",
+      "response_rows": 0
+    },
+    {
+      "url": "https://mainnet.zklighter.elliot.ai/api/v1/fundings?market_id=1&resolution=1h&start_timestamp=1642028400&end_timestamp=1644541200&count_back=0",
+      "path": "algory-qualia-results/03-checks/lighter/raw/1642028400_1644541200.json",
+      "sha256": "0b86a4443979193b57cd25793381fd07f7e88e221b35c34a8648e0153647d551",
+      "response_rows": 0
+    },
+    {
+      "url": "https://mainnet.zklighter.elliot.ai/api/v1/fundings?market_id=1&resolution=1h&start_timestamp=1644534000&end_timestamp=1647046800&count_back=0",
+      "path": "algory-qualia-results/03-checks/lighter/raw/1644534000_1647046800.json",
+      "sha256": "0b86a4443979193b57cd25793381fd07f7e88e221b35c34a8648e0153647d551",
+      "response_rows": 0
+    },
+    {
+      "url": "https://mainnet.zklighter.elliot.ai/api/v1/fundings?market_id=1&resolution=1h&start_timestamp=1647039600&end_timestamp=1649552400&count_back=0",
+      "path": "algory-qualia-results/03-checks/lighter/raw/1647039600_1649552400.json",
+      "sha256": "0b86a4443979193b57cd25793381fd07f7e88e221b35c34a8648e0153647d551",
+      "response_rows": 0
+    },
+    {
+      "url": "https://mainnet.zklighter.elliot.ai/api/v1/fundings?market_id=1&resolution=1h&start_timestamp=1649545200&end_timestamp=1652058000&count_back=0",
+      "path": "algory-qualia-results/03-checks/lighter/raw/1649545200_1652058000.json",
+      "sha256": "0b86a4443979193b57cd25793381fd07f7e88e221b35c34a8648e0153647d551",
+      "response_rows": 0
+    },
+    {
+      "url": "https://mainnet.zklighter.elliot.ai/api/v1/fundings?market_id=1&resolution=1h&start_timestamp=1652050800&end_timestamp=1654563600&count_back=0",
+      "path": "algory-qualia-results/03-checks/lighter/raw/1652050800_1654563600.json",
+      "sha256": "0b86a4443979193b57cd25793381fd07f7e88e221b35c34a8648e0153647d551",
+      "response_rows": 0
+    },
+    {
+      "url": "https://mainnet.zklighter.elliot.ai/api/v1/fundings?market_id=1&resolution=1h&start_timestamp=1654556400&end_timestamp=1657069200&count_back=0",
+      "path": "algory-qualia-results/03-checks/lighter/raw/1654556400_1657069200.json",
+      "sha256": "0b86a4443979193b57cd25793381fd07f7e88e221b35c34a8648e0153647d551",
+      "response_rows": 0
+    },
+    {
+      "url": "https://mainnet.zklighter.elliot.ai/api/v1/fundings?market_id=1&resolution=1h&start_timestamp=1657062000&end_timestamp=1659574800&count_back=0",
+      "path": "algory-qualia-results/03-checks/lighter/raw/1657062000_1659574800.json",
+      "sha256": "0b86a4443979193b57cd25793381fd07f7e88e221b35c34a8648e0153647d551",
+      "response_rows": 0
+    },
+    {
+      "url": "https://mainnet.zklighter.elliot.ai/api/v1/fundings?market_id=1&resolution=1h&start_timestamp=1659567600&end_timestamp=1662080400&count_back=0",
+      "path": "algory-qualia-results/03-checks/lighter/raw/1659567600_1662080400.json",
+      "sha256": "0b86a4443979193b57cd25793381fd07f7e88e221b35c34a8648e0153647d551",
+      "response_rows": 0
+    },
+    {
+      "url": "https://mainnet.zklighter.elliot.ai/api/v1/fundings?market_id=1&resolution=1h&start_timestamp=1662073200&end_timestamp=1664586000&count_back=0",
+      "path": "algory-qualia-results/03-checks/lighter/raw/1662073200_1664586000.json",
+      "sha256": "0b86a4443979193b57cd25793381fd07f7e88e221b35c34a8648e0153647d551",
+      "response_rows": 0
+    },
+    {
+      "url": "https://mainnet.zklighter.elliot.ai/api/v1/fundings?market_id=1&resolution=1h&start_timestamp=1664578800&end_timestamp=1667091600&count_back=0",
+      "path": "algory-qualia-results/03-checks/lighter/raw/1664578800_1667091600.json",
+      "sha256": "0b86a4443979193b57cd25793381fd07f7e88e221b35c34a8648e0153647d551",
+      "response_rows": 0
+    },
+    {
+      "url": "https://mainnet.zklighter.elliot.ai/api/v1/fundings?market_id=1&resolution=1h&start_timestamp=1667084400&end_timestamp=1669597200&count_back=0",
+      "path": "algory-qualia-results/03-checks/lighter/raw/1667084400_1669597200.json",
+      "sha256": "0b86a4443979193b57cd25793381fd07f7e88e221b35c34a8648e0153647d551",
+      "response_rows": 0
+    },
+    {
+      "url": "https://mainnet.zklighter.elliot.ai/api/v1/fundings?market_id=1&resolution=1h&start_timestamp=1669590000&end_timestamp=1672102800&count_back=0",
+      "path": "algory-qualia-results/03-checks/lighter/raw/1669590000_1672102800.json",
+      "sha256": "0b86a4443979193b57cd25793381fd07f7e88e221b35c34a8648e0153647d551",
+      "response_rows": 0
+    },
+    {
+      "url": "https://mainnet.zklighter.elliot.ai/api/v1/fundings?market_id=1&resolution=1h&start_timestamp=1672095600&end_timestamp=1674608400&count_back=0",
+      "path": "algory-qualia-results/03-checks/lighter/raw/1672095600_1674608400.json",
+      "sha256": "0b86a4443979193b57cd25793381fd07f7e88e221b35c34a8648e0153647d551",
+      "response_rows": 0
+    },
+    {
+      "url": "https://mainnet.zklighter.elliot.ai/api/v1/fundings?market_id=1&resolution=1h&start_timestamp=1674601200&end_timestamp=1677114000&count_back=0",
+      "path": "algory-qualia-results/03-checks/lighter/raw/1674601200_1677114000.json",
+      "sha256": "0b86a4443979193b57cd25793381fd07f7e88e221b35c34a8648e0153647d551",
+      "response_rows": 0
+    },
+    {
+      "url": "https://mainnet.zklighter.elliot.ai/api/v1/fundings?market_id=1&resolution=1h&start_timestamp=1677106800&end_timestamp=1679619600&count_back=0",
+      "path": "algory-qualia-results/03-checks/lighter/raw/1677106800_1679619600.json",
+      "sha256": "0b86a4443979193b57cd25793381fd07f7e88e221b35c34a8648e0153647d551",
+      "response_rows": 0
+    },
+    {
+      "url": "https://mainnet.zklighter.elliot.ai/api/v1/fundings?market_id=1&resolution=1h&start_timestamp=1679612400&end_timestamp=1682125200&count_back=0",
+      "path": "algory-qualia-results/03-checks/lighter/raw/1679612400_1682125200.json",
+      "sha256": "0b86a4443979193b57cd25793381fd07f7e88e221b35c34a8648e0153647d551",
+      "response_rows": 0
+    },
+    {
+      "url": "https://mainnet.zklighter.elliot.ai/api/v1/fundings?market_id=1&resolution=1h&start_timestamp=1682118000&end_timestamp=1684630800&count_back=0",
+      "path": "algory-qualia-results/03-checks/lighter/raw/1682118000_1684630800.json",
+      "sha256": "0b86a4443979193b57cd25793381fd07f7e88e221b35c34a8648e0153647d551",
+      "response_rows": 0
+    },
+    {
+      "url": "https://mainnet.zklighter.elliot.ai/api/v1/fundings?market_id=1&resolution=1h&start_timestamp=1684623600&end_timestamp=1687136400&count_back=0",
+      "path": "algory-qualia-results/03-checks/lighter/raw/1684623600_1687136400.json",
+      "sha256": "0b86a4443979193b57cd25793381fd07f7e88e221b35c34a8648e0153647d551",
+      "response_rows": 0
+    },
+    {
+      "url": "https://mainnet.zklighter.elliot.ai/api/v1/fundings?market_id=1&resolution=1h&start_timestamp=1687129200&end_timestamp=1689642000&count_back=0",
+      "path": "algory-qualia-results/03-checks/lighter/raw/1687129200_1689642000.json",
+      "sha256": "0b86a4443979193b57cd25793381fd07f7e88e221b35c34a8648e0153647d551",
+      "response_rows": 0
+    },
+    {
+      "url": "https://mainnet.zklighter.elliot.ai/api/v1/fundings?market_id=1&resolution=1h&start_timestamp=1689634800&end_timestamp=1692147600&count_back=0",
+      "path": "algory-qualia-results/03-checks/lighter/raw/1689634800_1692147600.json",
+      "sha256": "0b86a4443979193b57cd25793381fd07f7e88e221b35c34a8648e0153647d551",
+      "response_rows": 0
+    },
+    {
+      "url": "https://mainnet.zklighter.elliot.ai/api/v1/fundings?market_id=1&resolution=1h&start_timestamp=1692140400&end_timestamp=1694653200&count_back=0",
+      "path": "algory-qualia-results/03-checks/lighter/raw/1692140400_1694653200.json",
+      "sha256": "0b86a4443979193b57cd25793381fd07f7e88e221b35c34a8648e0153647d551",
+      "response_rows": 0
+    },
+    {
+      "url": "https://mainnet.zklighter.elliot.ai/api/v1/fundings?market_id=1&resolution=1h&start_timestamp=1694646000&end_timestamp=1697158800&count_back=0",
+      "path": "algory-qualia-results/03-checks/lighter/raw/1694646000_1697158800.json",
+      "sha256": "0b86a4443979193b57cd25793381fd07f7e88e221b35c34a8648e0153647d551",
+      "response_rows": 0
+    },
+    {
+      "url": "https://mainnet.zklighter.elliot.ai/api/v1/fundings?market_id=1&resolution=1h&start_timestamp=1697151600&end_timestamp=1699664400&count_back=0",
+      "path": "algory-qualia-results/03-checks/lighter/raw/1697151600_1699664400.json",
+      "sha256": "0b86a4443979193b57cd25793381fd07f7e88e221b35c34a8648e0153647d551",
+      "response_rows": 0
+    },
+    {
+      "url": "https://mainnet.zklighter.elliot.ai/api/v1/fundings?market_id=1&resolution=1h&start_timestamp=1699657200&end_timestamp=1702170000&count_back=0",
+      "path": "algory-qualia-results/03-checks/lighter/raw/1699657200_1702170000.json",
+      "sha256": "0b86a4443979193b57cd25793381fd07f7e88e221b35c34a8648e0153647d551",
+      "response_rows": 0
+    },
+    {
+      "url": "https://mainnet.zklighter.elliot.ai/api/v1/fundings?market_id=1&resolution=1h&start_timestamp=1702162800&end_timestamp=1704675600&count_back=0",
+      "path": "algory-qualia-results/03-checks/lighter/raw/1702162800_1704675600.json",
+      "sha256": "0b86a4443979193b57cd25793381fd07f7e88e221b35c34a8648e0153647d551",
+      "response_rows": 0
+    },
+    {
+      "url": "https://mainnet.zklighter.elliot.ai/api/v1/fundings?market_id=1&resolution=1h&start_timestamp=1704668400&end_timestamp=1707181200&count_back=0",
+      "path": "algory-qualia-results/03-checks/lighter/raw/1704668400_1707181200.json",
+      "sha256": "0b86a4443979193b57cd25793381fd07f7e88e221b35c34a8648e0153647d551",
+      "response_rows": 0
+    },
+    {
+      "url": "https://mainnet.zklighter.elliot.ai/api/v1/fundings?market_id=1&resolution=1h&start_timestamp=1707174000&end_timestamp=1709686800&count_back=0",
+      "path": "algory-qualia-results/03-checks/lighter/raw/1707174000_1709686800.json",
+      "sha256": "0b86a4443979193b57cd25793381fd07f7e88e221b35c34a8648e0153647d551",
+      "response_rows": 0
+    },
+    {
+      "url": "https://mainnet.zklighter.elliot.ai/api/v1/fundings?market_id=1&resolution=1h&start_timestamp=1709679600&end_timestamp=1712192400&count_back=0",
+      "path": "algory-qualia-results/03-checks/lighter/raw/1709679600_1712192400.json",
+      "sha256": "0b86a4443979193b57cd25793381fd07f7e88e221b35c34a8648e0153647d551",
+      "response_rows": 0
+    },
+    {
+      "url": "https://mainnet.zklighter.elliot.ai/api/v1/fundings?market_id=1&resolution=1h&start_timestamp=1712185200&end_timestamp=1714698000&count_back=0",
+      "path": "algory-qualia-results/03-checks/lighter/raw/1712185200_1714698000.json",
+      "sha256": "0b86a4443979193b57cd25793381fd07f7e88e221b35c34a8648e0153647d551",
+      "response_rows": 0
+    },
+    {
+      "url": "https://mainnet.zklighter.elliot.ai/api/v1/fundings?market_id=1&resolution=1h&start_timestamp=1714690800&end_timestamp=1717203600&count_back=0",
+      "path": "algory-qualia-results/03-checks/lighter/raw/1714690800_1717203600.json",
+      "sha256": "0b86a4443979193b57cd25793381fd07f7e88e221b35c34a8648e0153647d551",
+      "response_rows": 0
+    },
+    {
+      "url": "https://mainnet.zklighter.elliot.ai/api/v1/fundings?market_id=1&resolution=1h&start_timestamp=1717196400&end_timestamp=1719709200&count_back=0",
+      "path": "algory-qualia-results/03-checks/lighter/raw/1717196400_1719709200.json",
+      "sha256": "0b86a4443979193b57cd25793381fd07f7e88e221b35c34a8648e0153647d551",
+      "response_rows": 0
+    },
+    {
+      "url": "https://mainnet.zklighter.elliot.ai/api/v1/fundings?market_id=1&resolution=1h&start_timestamp=1719702000&end_timestamp=1722214800&count_back=0",
+      "path": "algory-qualia-results/03-checks/lighter/raw/1719702000_1722214800.json",
+      "sha256": "0b86a4443979193b57cd25793381fd07f7e88e221b35c34a8648e0153647d551",
+      "response_rows": 0
+    },
+    {
+      "url": "https://mainnet.zklighter.elliot.ai/api/v1/fundings?market_id=1&resolution=1h&start_timestamp=1722207600&end_timestamp=1724720400&count_back=0",
+      "path": "algory-qualia-results/03-checks/lighter/raw/1722207600_1724720400.json",
+      "sha256": "0b86a4443979193b57cd25793381fd07f7e88e221b35c34a8648e0153647d551",
+      "response_rows": 0
+    },
+    {
+      "url": "https://mainnet.zklighter.elliot.ai/api/v1/fundings?market_id=1&resolution=1h&start_timestamp=1724713200&end_timestamp=1727226000&count_back=0",
+      "path": "algory-qualia-results/03-checks/lighter/raw/1724713200_1727226000.json",
+      "sha256": "0b86a4443979193b57cd25793381fd07f7e88e221b35c34a8648e0153647d551",
+      "response_rows": 0
+    },
+    {
+      "url": "https://mainnet.zklighter.elliot.ai/api/v1/fundings?market_id=1&resolution=1h&start_timestamp=1727218800&end_timestamp=1729731600&count_back=0",
+      "path": "algory-qualia-results/03-checks/lighter/raw/1727218800_1729731600.json",
+      "sha256": "0b86a4443979193b57cd25793381fd07f7e88e221b35c34a8648e0153647d551",
+      "response_rows": 0
+    },
+    {
+      "url": "https://mainnet.zklighter.elliot.ai/api/v1/fundings?market_id=1&resolution=1h&start_timestamp=1729724400&end_timestamp=1732237200&count_back=0",
+      "path": "algory-qualia-results/03-checks/lighter/raw/1729724400_1732237200.json",
+      "sha256": "0b86a4443979193b57cd25793381fd07f7e88e221b35c34a8648e0153647d551",
+      "response_rows": 0
+    },
+    {
+      "url": "https://mainnet.zklighter.elliot.ai/api/v1/fundings?market_id=1&resolution=1h&start_timestamp=1732230000&end_timestamp=1734742800&count_back=0",
+      "path": "algory-qualia-results/03-checks/lighter/raw/1732230000_1734742800.json",
+      "sha256": "0b86a4443979193b57cd25793381fd07f7e88e221b35c34a8648e0153647d551",
+      "response_rows": 0
+    },
+    {
+      "url": "https://mainnet.zklighter.elliot.ai/api/v1/fundings?market_id=1&resolution=1h&start_timestamp=1734735600&end_timestamp=1737248400&count_back=0",
+      "path": "algory-qualia-results/03-checks/lighter/raw/1734735600_1737248400.json",
+      "sha256": "4cf7f6d14539c6832aca4743ad15554530aebe16c8f68e7fdb445ef37a7eb12a",
+      "response_rows": 41
+    },
+    {
+      "url": "https://mainnet.zklighter.elliot.ai/api/v1/fundings?market_id=1&resolution=1h&start_timestamp=1737241200&end_timestamp=1739754000&count_back=0",
+      "path": "algory-qualia-results/03-checks/lighter/raw/1737241200_1739754000.json",
+      "sha256": "0cdaebdc971d3b94c5e1dd333b7c871c5e5733240857cea2da6d616b78d05721",
+      "response_rows": 697
+    },
+    {
+      "url": "https://mainnet.zklighter.elliot.ai/api/v1/fundings?market_id=1&resolution=1h&start_timestamp=1739746800&end_timestamp=1742259600&count_back=0",
+      "path": "algory-qualia-results/03-checks/lighter/raw/1739746800_1742259600.json",
+      "sha256": "bec04dfe3a77cf48499b107477f91a339868fb964c272c5da7b1ad3e3e916160",
+      "response_rows": 697
+    },
+    {
+      "url": "https://mainnet.zklighter.elliot.ai/api/v1/fundings?market_id=1&resolution=1h&start_timestamp=1742252400&end_timestamp=1744765200&count_back=0",
+      "path": "algory-qualia-results/03-checks/lighter/raw/1742252400_1744765200.json",
+      "sha256": "3112dc73f403a4a557724073870af5da9a87abae5f2f0551d0b7cbfcf112279a",
+      "response_rows": 697
+    },
+    {
+      "url": "https://mainnet.zklighter.elliot.ai/api/v1/fundings?market_id=1&resolution=1h&start_timestamp=1744758000&end_timestamp=1747270800&count_back=0",
+      "path": "algory-qualia-results/03-checks/lighter/raw/1744758000_1747270800.json",
+      "sha256": "f32ae404edf48c6967d97e216dba6a0c9ebceabbc26ca7f47447e61714785c01",
+      "response_rows": 697
+    },
+    {
+      "url": "https://mainnet.zklighter.elliot.ai/api/v1/fundings?market_id=1&resolution=1h&start_timestamp=1747263600&end_timestamp=1749776400&count_back=0",
+      "path": "algory-qualia-results/03-checks/lighter/raw/1747263600_1749776400.json",
+      "sha256": "757e57a7b324bea23336bd618dca0327032b48016cf0fd9e65b7e52757e30a2c",
+      "response_rows": 697
+    },
+    {
+      "url": "https://mainnet.zklighter.elliot.ai/api/v1/fundings?market_id=1&resolution=1h&start_timestamp=1749769200&end_timestamp=1752282000&count_back=0",
+      "path": "algory-qualia-results/03-checks/lighter/raw/1749769200_1752282000.json",
+      "sha256": "98e23f3365b85a9f21887ada39ef1dd4b5fddf45be2a40cd7d7fea9d1d1fc72b",
+      "response_rows": 697
+    },
+    {
+      "url": "https://mainnet.zklighter.elliot.ai/api/v1/fundings?market_id=1&resolution=1h&start_timestamp=1752274800&end_timestamp=1754787600&count_back=0",
+      "path": "algory-qualia-results/03-checks/lighter/raw/1752274800_1754787600.json",
+      "sha256": "c3ec7f0c8d41e28a89f75eead6e3762bda1d4a347f64cf14c90b4369363efdb5",
+      "response_rows": 697
+    },
+    {
+      "url": "https://mainnet.zklighter.elliot.ai/api/v1/fundings?market_id=1&resolution=1h&start_timestamp=1754780400&end_timestamp=1757293200&count_back=0",
+      "path": "algory-qualia-results/03-checks/lighter/raw/1754780400_1757293200.json",
+      "sha256": "33e92e6bc9fd869b612acec06e20014a31491d0ec244d4fd344e37f30540a3eb",
+      "response_rows": 697
+    },
+    {
+      "url": "https://mainnet.zklighter.elliot.ai/api/v1/fundings?market_id=1&resolution=1h&start_timestamp=1757286000&end_timestamp=1759798800&count_back=0",
+      "path": "algory-qualia-results/03-checks/lighter/raw/1757286000_1759798800.json",
+      "sha256": "537b25a1d8b9192e4186feab24f03d512f14e0ed129671a1eed9b93dc2789535",
+      "response_rows": 697
+    },
+    {
+      "url": "https://mainnet.zklighter.elliot.ai/api/v1/fundings?market_id=1&resolution=1h&start_timestamp=1759791600&end_timestamp=1762304400&count_back=0",
+      "path": "algory-qualia-results/03-checks/lighter/raw/1759791600_1762304400.json",
+      "sha256": "a663f9c56974c4b0441f9583b0f5681517d7eb317aa2891918f4268b857b141d",
+      "response_rows": 698
+    },
+    {
+      "url": "https://mainnet.zklighter.elliot.ai/api/v1/fundings?market_id=1&resolution=1h&start_timestamp=1762297200&end_timestamp=1764810000&count_back=0",
+      "path": "algory-qualia-results/03-checks/lighter/raw/1762297200_1764810000.json",
+      "sha256": "c6c2e75636f9668c86514a7b5ada5d03fde4039f208824fe00a2f0a8b4b32b62",
+      "response_rows": 697
+    },
+    {
+      "url": "https://mainnet.zklighter.elliot.ai/api/v1/fundings?market_id=1&resolution=1h&start_timestamp=1764802800&end_timestamp=1767225600&count_back=0",
+      "path": "algory-qualia-results/03-checks/lighter/raw/1764802800_1767225600.json",
+      "sha256": "bc4d74f724780429b35629b4472e1d651846efc6114ca407a106d6b656211e32",
+      "response_rows": 672
+    }
+  ]
+}

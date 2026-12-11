@@ -1,0 +1,19 @@
+# Multi-year BTC strategy discovery in Qualia
+
+Use this assignment alongside [trial calibration](QUALIA_EXPERIMENT.md). The five-year archive supplies historical strategy ideas and descriptive inputs to the calibration. The prospective Lighter trial has a separate purpose.
+
+## Assignment for Qualia
+
+Use a CPU notebook and public Binance USD-M BTCUSDT perpetual hourly bars for January 2021 through December 2025. Run the standalone [archive collector](../research/qualia_history_inventory.py) or fetch the same monthly archives directly from [Binance public data](https://github.com/binance/binance-public-data). Record and verify every exchange checksum, UTC timestamp, gap and duplicate. Save the manifest and export the notebook. Do not upload any private repo, registry or acceptance artifacts.
+
+Create three causal long/flat rule specifications and synthetic tests. Lock these initial configurations before inspecting returns. (1) Enter when a completed hour closes strictly above the preceding 24 hourly highs, exit below the preceding 12 lows. (2) On completed UTC daily bars, hold long when the trailing 20-day simple moving average exceeds the trailing 100-day average. Otherwise hold cash. (3) During a daily uptrend (last completed daily close above its 100-day average), enter when an hourly close falls below the previous 24 closes' mean minus two population standard deviations. Exit on the first completed hourly close back at or above its prior 24-close mean, or on loss of the uptrend. Use no leverage, shorting or extra parameter variants in the first batch. Specify initialization, boundaries, gap recovery and how the daily decision becomes available to the hourly engine.
+
+Before scoring, produce golden fixtures for warmup, look-ahead, next-bar open proxy, terminal mark, turnover costs and funding. Change future rows and verify earlier decisions stay identical. Export signal and exposure summaries by calendar year. Preserve all failures. Return candidate rules, source, input digests and the planned scoring manifest to ALGORY for admission. The current local registry must bind the actual engine, data and all variants before any scored run. Until then the cloud job is limited to design, descriptive signal counts and fixture tests.
+
+For an admitted historical development screen, compare with flat cash and holding the same perpetual. Make decisions at bar close and apply position changes no earlier than the next open. Predeclare position sizing, assumed one-way costs, funding at the venue's actual timestamps, annualization and end valuation. Report price-only results explicitly if funding is unavailable. Show net excess return, maximum drawdown, turnover, exposure, closed trades and dependence on individual years. Use chronological development (2021–2023) and locked historical validation (2024–2025); signal counts for all five years are already known. Preserve every attempted rule and configuration for multiplicity accounting. A history-based choice of strategy spends the validation sample for that choice. Preserve the prospective Lighter holdout for independent testing. No cross-venue substitution of fills or funding.
+
+## Local inventory
+
+The 60 monthly archives contained 43,824 hourly bars with zero missing timestamps. The existing ALGORY draft breakout produced 529 entry signals. Per calendar year, the counts were 116, 89, 99, 108 and 117. The signal remained continuous across year boundaries. These counts describe decisions before execution. This inventory evaluated no strategy returns.
+
+From the repository root run `python -B research/qualia_history_inventory.py` and `bun research/qualia_signal_inventory.ts`. The data and monthly SHA-256 manifest are under `data/qualia-btc-history/`. The collector fixtures run with `python -B -m unittest discover -s research -p test_qualia_history_inventory.py`.

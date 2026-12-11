@@ -1,0 +1,210 @@
+{
+  "cadence": {
+    "days_for_80pct_prob_of_30_trips": 120.08,
+    "hours_for_80pct_prob_of_30_trips": 2882,
+    "mean_entries_per_day": 0.289704,
+    "min_year_entries_per_day": 0.243836,
+    "ratio_to_evaluator_750h_cap": 3.843,
+    "total_entries_5yr": 529,
+    "total_hours_verified": 43824,
+    "windows": {
+      "continuity_verifier_744h_cap": {
+        "executable_hours": 719,
+        "expected_round_trips_mean_rate": 8.6791,
+        "poisson_prob_ge_30_trips": 1.2646100056024068e-08,
+        "window_hours": 744
+      },
+      "evaluator_750h_hard_cap": {
+        "executable_hours": 725,
+        "expected_round_trips_mean_rate": 8.7515,
+        "poisson_prob_ge_30_trips": 1.5140608322639082e-08,
+        "window_hours": 750
+      },
+      "ideal_plan_85h_floor": {
+        "executable_hours": 60,
+        "expected_round_trips_mean_rate": 0.7243,
+        "poisson_prob_ge_30_trips": 0.0,
+        "window_hours": 85
+      },
+      "recorder_72h_cap": {
+        "executable_hours": 47,
+        "expected_round_trips_mean_rate": 0.5673,
+        "poisson_prob_ge_30_trips": 0.0,
+        "window_hours": 72
+      }
+    }
+  },
+  "code": {
+    "c4_1": {
+      "hashesEqual": false,
+      "ruleFileSha": "d269982242699b8cdbdd6ecea5b4cc6a77f262a64dcfa709795030fdde3684ad",
+      "withRuleFileHash_failsRegistryCheck": true,
+      "withRuleFileHash_preflightPlanIssues": [],
+      "withWrapperHash_preflightPlanIssues": [
+        {
+          "field": "protocol.candidates[0].artifactHash",
+          "reason": "must equal the sha256 of src/btc-hourly-breakout.ts in the locked engine closure",
+          "value": "cc6c4e07f3c7442984f27e3954320b3685b8c40c0f645596d077804150ab9c60"
+        }
+      ],
+      "wrapperArtifactHash": "cc6c4e07f3c7442984f27e3954320b3685b8c40c0f645596d077804150ab9c60"
+    },
+    "c4_2": {
+      "combinedVerdictAfterHoldoutAdmission": {
+        "reason": "invalid-scenario",
+        "scenarios": [
+          "standard",
+          "plus-fee",
+          "top-level-depth"
+        ],
+        "verdict": "void"
+      },
+      "preflightRejectedCount": 0,
+      "preflightStatus": "structure-checked",
+      "snapshotVerified": true,
+      "standardScenarioMissingMarks": 1,
+      "unmarkableBoundaries": 1
+    },
+    "c4_3": {
+      "attemptOutcomes": [
+        {
+          "filledAtoms": "1000",
+          "outcome": "filled",
+          "side": "buy",
+          "t": 1798855200400
+        },
+        {
+          "filledAtoms": "1000",
+          "outcome": "filled",
+          "side": "sell",
+          "t": 1798909200400
+        },
+        {
+          "filledAtoms": "0",
+          "outcome": "no-eligible-depth",
+          "side": "buy",
+          "t": 1798977600400
+        }
+      ],
+      "fundedLongFilledCount": 1,
+      "fundedLongNoDepthCount": 0,
+      "strategyDecisionsWithIntents": 4
+    },
+    "c4_4": {
+      "exactCapitalOrder_1000_USD_at_0_fee": {
+        "evaluatorFilledAtoms": "1000",
+        "evaluatorOutcome": "filled",
+        "paperRejectedError": "Paper risk limit: initial margin plus fees exceeds $1000.00 available cash."
+      },
+      "sub10DollarOrder_0_00007_BTC_at_100k": {
+        "evaluatorFilledAtoms": "7",
+        "evaluatorOutcome": "filled",
+        "paperRejectedError": "Quantity violates venue minimum quote amount: order must be worth at least $10. Increase BTC quantity using the current ask price."
+      }
+    },
+    "c4_5": {
+      "azureObservedFramesPerHour": 96260,
+      "levels5_maxObservations100001_rejected": "Invalid BTC depth window, precision or output bounds",
+      "maxFramesAt5Levels": 100000,
+      "sliced65SecPerHourMaxHoursAt5Levels": 57.5365,
+      "unslicedMaxHoursAt5Levels": 1.0389
+    }
+  },
+  "dual_benchmark": {
+    "n_paths": 2000,
+    "regimes": {
+      "30d_720h": {
+        "bear_-40pct__genuine_skill_sharpe_1p6": {
+          "pass_current_dual_raw_rule_rate": 0.002,
+          "pass_exposure_matched_rule_rate": 0.068,
+          "pass_flat_only_rate": 0.0405,
+          "pass_funded_hold_only_rate": 0.0725,
+          "realized_excess_sharpe_vs_exp_matched": 1.643
+        },
+        "bear_-40pct__null_zero_skill": {
+          "pass_current_dual_raw_rule_rate": 0.0015,
+          "pass_exposure_matched_rule_rate": 0.025,
+          "pass_flat_only_rate": 0.017,
+          "pass_funded_hold_only_rate": 0.0345,
+          "realized_excess_sharpe_vs_exp_matched": -0.157
+        },
+        "bull_+60pct__genuine_skill_sharpe_1p6": {
+          "pass_current_dual_raw_rule_rate": 0.0035,
+          "pass_exposure_matched_rule_rate": 0.068,
+          "pass_flat_only_rate": 0.0805,
+          "pass_funded_hold_only_rate": 0.0345,
+          "realized_excess_sharpe_vs_exp_matched": 1.643
+        },
+        "bull_+60pct__null_zero_skill": {
+          "pass_current_dual_raw_rule_rate": 0.0015,
+          "pass_exposure_matched_rule_rate": 0.0245,
+          "pass_flat_only_rate": 0.0365,
+          "pass_funded_hold_only_rate": 0.017,
+          "realized_excess_sharpe_vs_exp_matched": -0.157
+        },
+        "flat_0pct__genuine_skill_sharpe_1p6": {
+          "pass_current_dual_raw_rule_rate": 0.002,
+          "pass_exposure_matched_rule_rate": 0.0675,
+          "pass_flat_only_rate": 0.056,
+          "pass_funded_hold_only_rate": 0.055,
+          "realized_excess_sharpe_vs_exp_matched": 1.643
+        },
+        "flat_0pct__null_zero_skill": {
+          "pass_current_dual_raw_rule_rate": 0.0015,
+          "pass_exposure_matched_rule_rate": 0.025,
+          "pass_flat_only_rate": 0.0225,
+          "pass_funded_hold_only_rate": 0.027,
+          "realized_excess_sharpe_vs_exp_matched": -0.157
+        }
+      },
+      "90d_2160h": {
+        "bear_-40pct__genuine_skill_sharpe_1p6": {
+          "pass_current_dual_raw_rule_rate": 0.0075,
+          "pass_exposure_matched_rule_rate": 0.1265,
+          "pass_flat_only_rate": 0.0585,
+          "pass_funded_hold_only_rate": 0.1195,
+          "realized_excess_sharpe_vs_exp_matched": 1.674
+        },
+        "bear_-40pct__null_zero_skill": {
+          "pass_current_dual_raw_rule_rate": 0.0005,
+          "pass_exposure_matched_rule_rate": 0.022,
+          "pass_flat_only_rate": 0.01,
+          "pass_funded_hold_only_rate": 0.0335,
+          "realized_excess_sharpe_vs_exp_matched": -0.16
+        },
+        "bull_+60pct__genuine_skill_sharpe_1p6": {
+          "pass_current_dual_raw_rule_rate": 0.007,
+          "pass_exposure_matched_rule_rate": 0.127,
+          "pass_flat_only_rate": 0.161,
+          "pass_funded_hold_only_rate": 0.0335,
+          "realized_excess_sharpe_vs_exp_matched": 1.674
+        },
+        "bull_+60pct__null_zero_skill": {
+          "pass_current_dual_raw_rule_rate": 0.0,
+          "pass_exposure_matched_rule_rate": 0.022,
+          "pass_flat_only_rate": 0.042,
+          "pass_funded_hold_only_rate": 0.0095,
+          "realized_excess_sharpe_vs_exp_matched": -0.16
+        },
+        "flat_0pct__genuine_skill_sharpe_1p6": {
+          "pass_current_dual_raw_rule_rate": 0.008,
+          "pass_exposure_matched_rule_rate": 0.127,
+          "pass_flat_only_rate": 0.0905,
+          "pass_funded_hold_only_rate": 0.0725,
+          "realized_excess_sharpe_vs_exp_matched": 1.674
+        },
+        "flat_0pct__null_zero_skill": {
+          "pass_current_dual_raw_rule_rate": 0.0,
+          "pass_exposure_matched_rule_rate": 0.022,
+          "pass_flat_only_rate": 0.019,
+          "pass_funded_hold_only_rate": 0.017,
+          "realized_excess_sharpe_vs_exp_matched": -0.16
+        }
+      }
+    },
+    "stationary_bootstrap_shares_exact_block_indices_across_scenarios": true
+  },
+  "schema": "algory-carbon4-discriminators-v1",
+  "seed": 2026120404,
+  "upstream_commit": "1429675713a9afb08bd8ed291252715b0875d5ca"
+}

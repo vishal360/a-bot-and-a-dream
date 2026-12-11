@@ -1,0 +1,5 @@
+{
+  "description": "Synthetic integer-price fixture definitions, independent of market data.",
+  "breakout": {"warmup_hours": 24, "warmup_price": "100", "entry_close": "101", "exit_close": "90", "expected_entry_index": 24, "expected_exit_index": 25},
+  "daily_pullback": {"complete_days": 100, "first_day_close": "101", "last_day_close": "200", "pullback_close": "190", "recovery_close": "210", "expected_daily_ready_hour_index": 2399, "expected_pullback_entry_hour_index": 2400, "expected_pullback_exit_hour_index": 2401}
+}

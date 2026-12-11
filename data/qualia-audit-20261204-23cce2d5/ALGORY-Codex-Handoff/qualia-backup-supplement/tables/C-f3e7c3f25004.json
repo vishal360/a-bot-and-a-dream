@@ -1,0 +1,57 @@
+{
+  "claim_id": "C-f3e7c3f25004",
+  "title": "Funding settlement coverage",
+  "revision": 2,
+  "file": "C-f3e7c3f25004.json",
+  "row_count": 2,
+  "columns": [
+    "venue",
+    "instrument",
+    "requested_start",
+    "requested_end_exclusive",
+    "status",
+    "records",
+    "first_settlement",
+    "last_settlement",
+    "cadence_hours",
+    "interior_missing_intervals",
+    "positive_count",
+    "negative_count",
+    "zero_count",
+    "coverage_scope"
+  ],
+  "rows": [
+    {
+      "venue": "Binance USD-M",
+      "instrument": "BTCUSDT perpetual",
+      "requested_start": "2021-01-01T00:00:00.000Z",
+      "requested_end_exclusive": "2026-01-01T00:00:00.000Z",
+      "status": "complete",
+      "records": 5478,
+      "first_settlement": "2021-01-01T00:00:00.002Z",
+      "last_settlement": "2025-12-31T16:00:00.001Z",
+      "cadence_hours": "8",
+      "interior_missing_intervals": 0,
+      "positive_count": 4812,
+      "negative_count": 666,
+      "zero_count": 0,
+      "coverage_scope": "Archive completeness inferred from verified monthly files, constant declared interval, endpoints and adjacent-event spacing within 60 seconds; calc_time is preserved exactly, mark price is absent; no inferred value substitutes for a missing rate. A -1 interior_missing_intervals means unknown, not zero; cadence changes or irregular spacing make coverage partial."
+    },
+    {
+      "venue": "Lighter",
+      "instrument": "BTC perpetual market 1",
+      "requested_start": "2021-01-01T00:00:00+00:00",
+      "requested_end_exclusive": "2026-01-01T00:00:00+00:00",
+      "status": "unverified_settlement_semantics",
+      "records": -1,
+      "first_settlement": "unknown",
+      "last_settlement": "unknown",
+      "cadence_hours": "unknown",
+      "interior_missing_intervals": -1,
+      "positive_count": -1,
+      "negative_count": -1,
+      "zero_count": -1,
+      "coverage_scope": "8368 unique API history timestamps returned across overlapping 29-day windows; raw only. Settlement status, time semantics, sign and units unverified; -1 indicates unknown; empty windows do not prove absence."
+    }
+  ]
+}

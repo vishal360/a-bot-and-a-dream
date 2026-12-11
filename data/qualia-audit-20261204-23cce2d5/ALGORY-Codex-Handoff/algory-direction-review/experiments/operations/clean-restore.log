@@ -1,0 +1,18 @@
+bun test v1.4.5 (a7733435c)
+
+tests/backup-verification.test.ts:
+(pass) manifest records SHA256 bytes integrity and unimplemented encryption; offline restore to new target [9.21ms]
+(pass) restore rejects corrupt hash and incorrect byte counts before creating target [2.76ms]
+(pass) integrity_check independently rejects non-SQLite bytes even with valid SHA256 [1.63ms]
+(pass) copy checksum mismatch never removes local source and mounted metadata is not receipt authority [3.85ms]
+(pass) independent verification cannot authorize pruning if local bytes change during callback [2.66ms]
+(pass) traversal and symlink roots/descendants are refused without touching external files [2.61ms]
+
+tests/verify-terminal-restore.test.ts:
+(pass) an isolated restored terminal preserves the pinned audit, paper ledger and halt state without starting the terminal [27.47ms]
+(pass) restore refuses a mismatched independent hash, a mismatched ledger, and a live journal before creating the destination [13.05ms]
+
+ 8 pass
+ 0 fail
+ 38 expect() calls
+Ran 8 tests across 2 files. [94.00ms]

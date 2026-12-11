@@ -1,0 +1,15 @@
+{
+  "scope": "Pre-admission descriptive signals only; no strategy P&L.",
+  "source_brief": "../../QUALIA_STRATEGY_RESEARCH.md",
+  "bar_times": "Binance hourly open_time is UTC bar start; decision time is start + 1 hour, after that bar completes. A changed position applies at the immediately following hourly open, if available.",
+  "daily_timing": "A UTC day uses its 00:00 through 23:00 hourly bars; its final close is available only at the following 00:00 boundary. A decision at that boundary may use the newly completed day. Earlier decisions use the previous completed day.",
+  "initialization": "All rules start flat. Rolling indicators have no pre-2021 history. Daily SMA decisions remain flat until 100 complete UTC days exist; hourly entry rules remain flat until the required preceding 24 hours exist.",
+  "gaps": "Reject the entire calculation if any input hour is missing, duplicated, out of order, or unaligned; no forward fill, inferred prices, trading across gaps, or automatic gap recovery. Resume only by re-establishing verified contiguous input and recomputing the complete history.",
+  "position_carry": "Positions persist across calendar-year and development/validation boundaries. A decision on the last observed hour has no synthetic next open and is not executed.",
+  "strategies": [
+    {"id": "breakout", "entry": "Completed hourly close strictly above the maximum of the preceding 24 hourly highs, excluding current hour.", "exit": "Completed hourly close strictly below the minimum of the preceding 12 hourly lows, excluding current hour."},
+    {"id": "daily_sma", "position": "Long when the latest completed UTC daily trailing 20-close SMA is strictly greater than the corresponding trailing 100-close SMA; flat otherwise. Both windows include that completed day."},
+    {"id": "pullback", "filter": "Most recent completed UTC daily close strictly exceeds the trailing 100-day SMA, including that day.", "entry": "In the uptrend, completed hourly close strictly below previous 24 completed hourly closes' mean minus two population standard deviations; current close excluded.", "exit": "First completed hourly close at or above its previous 24-close mean, or first completed hour when the uptrend no longer holds."}
+  ],
+  "placebos": {"population": "2021-01-01T00:00:00Z through 2023-12-31T23:00:00Z bar opens only", "seeds": [20261001,20261002,20261003,20261004,20261005,20261006,20261007,20261008,20261009,20261010], "matching": "Exactly preserve breakout long hours, count and multiset of consecutive long-run durations, plus initial and terminal state and lengths of boundary-censored runs; randomize eligible run order and flat-gap allocation using Python random.Random. Each schedule is a descriptive matched comparator, not a strategy variant.", "validation": "No 2024–2025 placebo schedules are generated in this batch; registry must predeclare a validation placebo protocol before making any placebo comparison there."}
+}

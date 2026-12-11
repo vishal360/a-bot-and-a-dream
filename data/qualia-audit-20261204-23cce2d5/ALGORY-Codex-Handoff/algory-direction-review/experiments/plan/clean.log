@@ -1,0 +1,22 @@
+bun test v1.4.2 (744846f84)
+
+tests/research-holdouts.test.ts:
+(pass) plan-only critic bounds trade capacity without treating warmup, the closing boundary or pending gates as evidence [8.03ms]
+(pass) plan-only CLI reads the supplied JSON without creating state or accepting extra evidence inputs [90.46ms]
+(pass) protocol validation requires every field, BTC market 1, a closed later UTC window, positive size and both benchmarks [8.13ms]
+(pass) a protocol with any open gate is a draft that reports remaining gate work and can never be registered [7.60ms]
+(pass) registration is immutable, unique, bound to its freeze time and refused once the window is not strictly later [9.05ms]
+(pass) admission consumes the holdout and admits exactly its trial together; early, mismatched or ill-fitting provenance writes nothing [25.08ms]
+(pass) concurrent admissions of one holdout: exactly one consumes it; a crashed admitted trial stays consumed and reconciles to interrupted [155.14ms]
+(pass) overlapping BTC holdout windows are refused under the write lock, including consumed ones; adjacent windows are allowed [93.99ms]
+(pass) v1 registries keep working for trials, have no holdout book, and migrate only explicitly to the exact v2 layout with a verified backup [31.00ms]
+(pass) migration publishes its backup by exclusive hard link: an existing or racing empty sentinel is never replaced and only the temporary is removed [10.94ms]
+(pass) migration refuses tampered v1 byte-identically and refuses when another writer commits after the backup [19.25ms]
+(pass) concurrent migrations of one v1 file: exactly one succeeds and the result is exact v2 [71.38ms]
+(pass) freeze material checks bind candidates, engine closure, BTC-only current-source acceptance report bytes and evidence bytes [660.81ms]
+(pass) holdout CLI: drafts report remaining gate work, freeze never registers drafts or unverifiable evidence, and there is no scoring command [916.88ms]
+
+ 14 pass
+ 0 fail
+ 219 expect() calls
+Ran 14 tests across 1 file. [2.20s]

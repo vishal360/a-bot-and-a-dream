@@ -1,0 +1,12 @@
+{
+  "stage": "negative",
+  "args": [
+    "bun",
+    "test",
+    "./tests/research-holdouts.test.ts",
+    "--test-name-pattern",
+    "plan-only critic"
+  ],
+  "exit_code": 1,
+  "wall_seconds": 0.5689718930007075
+}

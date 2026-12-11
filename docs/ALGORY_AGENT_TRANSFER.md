@@ -1,5 +1,7 @@
 # ALGORY engineering transfer and P0–P8 execution plan
 
+See the [original Carbon 4 playbook and full Qualia review archive](QUALIA_REVIEW_ARCHIVE.md) for the detailed P0-P8 execution guidance and companion evidence.
+
 **December 12, 2026 checkpoint:** [current disposition, evidence and complete change inventory](ALGORY_CHECKPOINT_20261212.md). The canonical [BTC checklist](BTC_ROADMAP.md#backlog) is **44/83 (53.0%), 39 open**.
 
 Handoff snapshot taken **9 December 2026 IST**. Read the [canonical BTC roadmap](BTC_ROADMAP.md), the [continuation record](CONTINUE_ALGORY.md), and the [latest direction decision](ALGORY_DIRECTION_REVIEW.md) with this guide. The roadmap owns checklist status. This guide tells the next engineer what each item means, what already exists, and what evidence finishes it.

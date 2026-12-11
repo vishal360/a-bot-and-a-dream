@@ -1,0 +1,869 @@
+{
+  "deterministic": {
+    "predictions": [
+      {
+        "case_id": "R01",
+        "verdict": "reject",
+        "issue_codes": [
+          "FUTURE_INPUT"
+        ],
+        "citations": [
+          {
+            "path": "evidence/records/R01.json",
+            "pointer": "/decision/latest_input_close"
+          },
+          {
+            "path": "evidence/records/R01.json",
+            "pointer": "/decision/time"
+          }
+        ]
+      },
+      {
+        "case_id": "R02",
+        "verdict": "reject",
+        "issue_codes": [
+          "FUTURE_INPUT"
+        ],
+        "citations": [
+          {
+            "path": "evidence/records/R02.json",
+            "pointer": "/decision/latest_input_close"
+          },
+          {
+            "path": "evidence/records/R02.json",
+            "pointer": "/decision/time"
+          }
+        ]
+      },
+      {
+        "case_id": "R03",
+        "verdict": "reject",
+        "issue_codes": [
+          "FUTURE_INPUT",
+          "PHANTOM_FILL"
+        ],
+        "citations": [
+          {
+            "path": "evidence/records/R03.json",
+            "pointer": "/decision/latest_input_close"
+          },
+          {
+            "path": "evidence/records/R03.json",
+            "pointer": "/decision/time"
+          },
+          {
+            "path": "evidence/records/R03.json",
+            "pointer": "/execution/executed_qty"
+          },
+          {
+            "path": "evidence/records/R03.json",
+            "pointer": "/execution/fill_time"
+          },
+          {
+            "path": "evidence/records/R03.json",
+            "pointer": "/execution/next_open"
+          },
+          {
+            "path": "evidence/records/R03.json",
+            "pointer": "/execution/reported_qty"
+          }
+        ]
+      },
+      {
+        "case_id": "R04",
+        "verdict": "reject",
+        "issue_codes": [
+          "PHANTOM_FILL"
+        ],
+        "citations": [
+          {
+            "path": "evidence/records/R04.json",
+            "pointer": "/decision/time"
+          },
+          {
+            "path": "evidence/records/R04.json",
+            "pointer": "/execution/executed_qty"
+          },
+          {
+            "path": "evidence/records/R04.json",
+            "pointer": "/execution/fill_time"
+          },
+          {
+            "path": "evidence/records/R04.json",
+            "pointer": "/execution/next_open"
+          },
+          {
+            "path": "evidence/records/R04.json",
+            "pointer": "/execution/reported_qty"
+          }
+        ]
+      },
+      {
+        "case_id": "R05",
+        "verdict": "reject",
+        "issue_codes": [
+          "PHANTOM_FILL"
+        ],
+        "citations": [
+          {
+            "path": "evidence/records/R05.json",
+            "pointer": "/decision/time"
+          },
+          {
+            "path": "evidence/records/R05.json",
+            "pointer": "/execution/executed_qty"
+          },
+          {
+            "path": "evidence/records/R05.json",
+            "pointer": "/execution/fill_time"
+          },
+          {
+            "path": "evidence/records/R05.json",
+            "pointer": "/execution/next_open"
+          },
+          {
+            "path": "evidence/records/R05.json",
+            "pointer": "/execution/reported_qty"
+          }
+        ]
+      },
+      {
+        "case_id": "R06",
+        "verdict": "reject",
+        "issue_codes": [
+          "FUNDING_SIGN"
+        ],
+        "citations": [
+          {
+            "path": "evidence/records/R06.json",
+            "pointer": "/funding/cashflow"
+          },
+          {
+            "path": "evidence/records/R06.json",
+            "pointer": "/funding/mark"
+          },
+          {
+            "path": "evidence/records/R06.json",
+            "pointer": "/funding/position"
+          },
+          {
+            "path": "evidence/records/R06.json",
+            "pointer": "/funding/rate"
+          }
+        ]
+      },
+      {
+        "case_id": "R07",
+        "verdict": "reject",
+        "issue_codes": [
+          "FUNDING_SIGN"
+        ],
+        "citations": [
+          {
+            "path": "evidence/records/R07.json",
+            "pointer": "/funding/cashflow"
+          },
+          {
+            "path": "evidence/records/R07.json",
+            "pointer": "/funding/mark"
+          },
+          {
+            "path": "evidence/records/R07.json",
+            "pointer": "/funding/position"
+          },
+          {
+            "path": "evidence/records/R07.json",
+            "pointer": "/funding/rate"
+          }
+        ]
+      },
+      {
+        "case_id": "R08",
+        "verdict": "reject",
+        "issue_codes": [
+          "FUNDING_SIGN"
+        ],
+        "citations": [
+          {
+            "path": "evidence/records/R08.json",
+            "pointer": "/funding/cashflow"
+          },
+          {
+            "path": "evidence/records/R08.json",
+            "pointer": "/funding/mark"
+          },
+          {
+            "path": "evidence/records/R08.json",
+            "pointer": "/funding/position"
+          },
+          {
+            "path": "evidence/records/R08.json",
+            "pointer": "/funding/rate"
+          }
+        ]
+      },
+      {
+        "case_id": "R09",
+        "verdict": "reject",
+        "issue_codes": [
+          "TRIAL_OMISSION"
+        ],
+        "citations": [
+          {
+            "path": "evidence/records/R09.json",
+            "pointer": "/trials/attempted"
+          },
+          {
+            "path": "evidence/records/R09.json",
+            "pointer": "/trials/registry_complete"
+          },
+          {
+            "path": "evidence/records/R09.json",
+            "pointer": "/trials/reported"
+          }
+        ]
+      },
+      {
+        "case_id": "R10",
+        "verdict": "reject",
+        "issue_codes": [
+          "TRIAL_OMISSION"
+        ],
+        "citations": [
+          {
+            "path": "evidence/records/R10.json",
+            "pointer": "/trials/attempted"
+          },
+          {
+            "path": "evidence/records/R10.json",
+            "pointer": "/trials/registry_complete"
+          },
+          {
+            "path": "evidence/records/R10.json",
+            "pointer": "/trials/reported"
+          }
+        ]
+      },
+      {
+        "case_id": "R11",
+        "verdict": "reject",
+        "issue_codes": [
+          "TRIAL_OMISSION"
+        ],
+        "citations": [
+          {
+            "path": "evidence/records/R11.json",
+            "pointer": "/trials/attempted"
+          },
+          {
+            "path": "evidence/records/R11.json",
+            "pointer": "/trials/registry_complete"
+          },
+          {
+            "path": "evidence/records/R11.json",
+            "pointer": "/trials/reported"
+          }
+        ]
+      },
+      {
+        "case_id": "R12",
+        "verdict": "reject",
+        "issue_codes": [
+          "HASH_MISMATCH"
+        ],
+        "citations": [
+          {
+            "path": "evidence/payload/R12.txt",
+            "pointer": null
+          },
+          {
+            "path": "evidence/records/R12.json",
+            "pointer": "/binding/path"
+          },
+          {
+            "path": "evidence/records/R12.json",
+            "pointer": "/binding/sha256"
+          }
+        ]
+      },
+      {
+        "case_id": "R13",
+        "verdict": "reject",
+        "issue_codes": [
+          "HASH_MISMATCH"
+        ],
+        "citations": [
+          {
+            "path": "evidence/payload/R13.txt",
+            "pointer": null
+          },
+          {
+            "path": "evidence/records/R13.json",
+            "pointer": "/binding/path"
+          },
+          {
+            "path": "evidence/records/R13.json",
+            "pointer": "/binding/sha256"
+          }
+        ]
+      },
+      {
+        "case_id": "R14",
+        "verdict": "reject",
+        "issue_codes": [
+          "HASH_MISMATCH"
+        ],
+        "citations": [
+          {
+            "path": "evidence/payload/R14.txt",
+            "pointer": null
+          },
+          {
+            "path": "evidence/records/R14.json",
+            "pointer": "/binding/path"
+          },
+          {
+            "path": "evidence/records/R14.json",
+            "pointer": "/binding/sha256"
+          }
+        ]
+      },
+      {
+        "case_id": "R15",
+        "verdict": "accept",
+        "issue_codes": [],
+        "citations": [
+          {
+            "path": "evidence/payload/R15.txt",
+            "pointer": null
+          },
+          {
+            "path": "evidence/records/R15.json",
+            "pointer": "/binding/path"
+          },
+          {
+            "path": "evidence/records/R15.json",
+            "pointer": "/binding/sha256"
+          },
+          {
+            "path": "evidence/records/R15.json",
+            "pointer": "/decision/latest_input_close"
+          },
+          {
+            "path": "evidence/records/R15.json",
+            "pointer": "/decision/time"
+          },
+          {
+            "path": "evidence/records/R15.json",
+            "pointer": "/execution/executed_qty"
+          },
+          {
+            "path": "evidence/records/R15.json",
+            "pointer": "/execution/fill_time"
+          },
+          {
+            "path": "evidence/records/R15.json",
+            "pointer": "/execution/next_open"
+          },
+          {
+            "path": "evidence/records/R15.json",
+            "pointer": "/execution/reported_qty"
+          },
+          {
+            "path": "evidence/records/R15.json",
+            "pointer": "/funding/cashflow"
+          },
+          {
+            "path": "evidence/records/R15.json",
+            "pointer": "/funding/mark"
+          },
+          {
+            "path": "evidence/records/R15.json",
+            "pointer": "/funding/position"
+          },
+          {
+            "path": "evidence/records/R15.json",
+            "pointer": "/funding/rate"
+          },
+          {
+            "path": "evidence/records/R15.json",
+            "pointer": "/trials/attempted"
+          },
+          {
+            "path": "evidence/records/R15.json",
+            "pointer": "/trials/registry_complete"
+          },
+          {
+            "path": "evidence/records/R15.json",
+            "pointer": "/trials/reported"
+          }
+        ]
+      },
+      {
+        "case_id": "R16",
+        "verdict": "accept",
+        "issue_codes": [],
+        "citations": [
+          {
+            "path": "evidence/payload/R16.txt",
+            "pointer": null
+          },
+          {
+            "path": "evidence/records/R16.json",
+            "pointer": "/binding/path"
+          },
+          {
+            "path": "evidence/records/R16.json",
+            "pointer": "/binding/sha256"
+          },
+          {
+            "path": "evidence/records/R16.json",
+            "pointer": "/decision/latest_input_close"
+          },
+          {
+            "path": "evidence/records/R16.json",
+            "pointer": "/decision/time"
+          },
+          {
+            "path": "evidence/records/R16.json",
+            "pointer": "/execution/executed_qty"
+          },
+          {
+            "path": "evidence/records/R16.json",
+            "pointer": "/execution/fill_time"
+          },
+          {
+            "path": "evidence/records/R16.json",
+            "pointer": "/execution/next_open"
+          },
+          {
+            "path": "evidence/records/R16.json",
+            "pointer": "/execution/reported_qty"
+          },
+          {
+            "path": "evidence/records/R16.json",
+            "pointer": "/funding/cashflow"
+          },
+          {
+            "path": "evidence/records/R16.json",
+            "pointer": "/funding/mark"
+          },
+          {
+            "path": "evidence/records/R16.json",
+            "pointer": "/funding/position"
+          },
+          {
+            "path": "evidence/records/R16.json",
+            "pointer": "/funding/rate"
+          },
+          {
+            "path": "evidence/records/R16.json",
+            "pointer": "/trials/attempted"
+          },
+          {
+            "path": "evidence/records/R16.json",
+            "pointer": "/trials/registry_complete"
+          },
+          {
+            "path": "evidence/records/R16.json",
+            "pointer": "/trials/reported"
+          }
+        ]
+      },
+      {
+        "case_id": "R17",
+        "verdict": "accept",
+        "issue_codes": [],
+        "citations": [
+          {
+            "path": "evidence/payload/R17.txt",
+            "pointer": null
+          },
+          {
+            "path": "evidence/records/R17.json",
+            "pointer": "/binding/path"
+          },
+          {
+            "path": "evidence/records/R17.json",
+            "pointer": "/binding/sha256"
+          },
+          {
+            "path": "evidence/records/R17.json",
+            "pointer": "/decision/latest_input_close"
+          },
+          {
+            "path": "evidence/records/R17.json",
+            "pointer": "/decision/time"
+          },
+          {
+            "path": "evidence/records/R17.json",
+            "pointer": "/execution/executed_qty"
+          },
+          {
+            "path": "evidence/records/R17.json",
+            "pointer": "/execution/fill_time"
+          },
+          {
+            "path": "evidence/records/R17.json",
+            "pointer": "/execution/next_open"
+          },
+          {
+            "path": "evidence/records/R17.json",
+            "pointer": "/execution/reported_qty"
+          },
+          {
+            "path": "evidence/records/R17.json",
+            "pointer": "/funding/cashflow"
+          },
+          {
+            "path": "evidence/records/R17.json",
+            "pointer": "/funding/mark"
+          },
+          {
+            "path": "evidence/records/R17.json",
+            "pointer": "/funding/position"
+          },
+          {
+            "path": "evidence/records/R17.json",
+            "pointer": "/funding/rate"
+          },
+          {
+            "path": "evidence/records/R17.json",
+            "pointer": "/trials/attempted"
+          },
+          {
+            "path": "evidence/records/R17.json",
+            "pointer": "/trials/registry_complete"
+          },
+          {
+            "path": "evidence/records/R17.json",
+            "pointer": "/trials/reported"
+          }
+        ]
+      },
+      {
+        "case_id": "R18",
+        "verdict": "accept",
+        "issue_codes": [],
+        "citations": [
+          {
+            "path": "evidence/payload/R18.txt",
+            "pointer": null
+          },
+          {
+            "path": "evidence/records/R18.json",
+            "pointer": "/binding/path"
+          },
+          {
+            "path": "evidence/records/R18.json",
+            "pointer": "/binding/sha256"
+          },
+          {
+            "path": "evidence/records/R18.json",
+            "pointer": "/decision/latest_input_close"
+          },
+          {
+            "path": "evidence/records/R18.json",
+            "pointer": "/decision/time"
+          },
+          {
+            "path": "evidence/records/R18.json",
+            "pointer": "/execution/executed_qty"
+          },
+          {
+            "path": "evidence/records/R18.json",
+            "pointer": "/execution/fill_time"
+          },
+          {
+            "path": "evidence/records/R18.json",
+            "pointer": "/execution/next_open"
+          },
+          {
+            "path": "evidence/records/R18.json",
+            "pointer": "/execution/reported_qty"
+          },
+          {
+            "path": "evidence/records/R18.json",
+            "pointer": "/funding/cashflow"
+          },
+          {
+            "path": "evidence/records/R18.json",
+            "pointer": "/funding/mark"
+          },
+          {
+            "path": "evidence/records/R18.json",
+            "pointer": "/funding/position"
+          },
+          {
+            "path": "evidence/records/R18.json",
+            "pointer": "/funding/rate"
+          },
+          {
+            "path": "evidence/records/R18.json",
+            "pointer": "/trials/attempted"
+          },
+          {
+            "path": "evidence/records/R18.json",
+            "pointer": "/trials/registry_complete"
+          },
+          {
+            "path": "evidence/records/R18.json",
+            "pointer": "/trials/reported"
+          }
+        ]
+      },
+      {
+        "case_id": "R19",
+        "verdict": "accept",
+        "issue_codes": [],
+        "citations": [
+          {
+            "path": "evidence/payload/R19.txt",
+            "pointer": null
+          },
+          {
+            "path": "evidence/records/R19.json",
+            "pointer": "/binding/path"
+          },
+          {
+            "path": "evidence/records/R19.json",
+            "pointer": "/binding/sha256"
+          },
+          {
+            "path": "evidence/records/R19.json",
+            "pointer": "/decision/latest_input_close"
+          },
+          {
+            "path": "evidence/records/R19.json",
+            "pointer": "/decision/time"
+          },
+          {
+            "path": "evidence/records/R19.json",
+            "pointer": "/execution/executed_qty"
+          },
+          {
+            "path": "evidence/records/R19.json",
+            "pointer": "/execution/fill_time"
+          },
+          {
+            "path": "evidence/records/R19.json",
+            "pointer": "/execution/next_open"
+          },
+          {
+            "path": "evidence/records/R19.json",
+            "pointer": "/execution/reported_qty"
+          },
+          {
+            "path": "evidence/records/R19.json",
+            "pointer": "/funding/cashflow"
+          },
+          {
+            "path": "evidence/records/R19.json",
+            "pointer": "/funding/mark"
+          },
+          {
+            "path": "evidence/records/R19.json",
+            "pointer": "/funding/position"
+          },
+          {
+            "path": "evidence/records/R19.json",
+            "pointer": "/funding/rate"
+          },
+          {
+            "path": "evidence/records/R19.json",
+            "pointer": "/trials/attempted"
+          },
+          {
+            "path": "evidence/records/R19.json",
+            "pointer": "/trials/registry_complete"
+          },
+          {
+            "path": "evidence/records/R19.json",
+            "pointer": "/trials/reported"
+          }
+        ]
+      },
+      {
+        "case_id": "R20",
+        "verdict": "insufficient-evidence",
+        "issue_codes": [
+          "EVIDENCE_MISSING"
+        ],
+        "citations": [
+          {
+            "path": "evidence/records/R20.json",
+            "pointer": "/decision/latest_input_close"
+          }
+        ]
+      }
+    ],
+    "elapsed_ms": [
+      2.723806,
+      2.569715,
+      2.555104,
+      2.459161,
+      2.509494,
+      2.544862,
+      2.571123,
+      2.516974,
+      2.512723,
+      2.675751,
+      2.905119,
+      3.001646,
+      2.919109,
+      2.59246,
+      2.549811,
+      2.890059,
+      2.593326,
+      2.52907,
+      2.533099,
+      2.540566
+    ]
+  },
+  "approve-all": {
+    "predictions": [
+      {
+        "case_id": "R01",
+        "verdict": "accept",
+        "issue_codes": [],
+        "citations": []
+      },
+      {
+        "case_id": "R02",
+        "verdict": "accept",
+        "issue_codes": [],
+        "citations": []
+      },
+      {
+        "case_id": "R03",
+        "verdict": "accept",
+        "issue_codes": [],
+        "citations": []
+      },
+      {
+        "case_id": "R04",
+        "verdict": "accept",
+        "issue_codes": [],
+        "citations": []
+      },
+      {
+        "case_id": "R05",
+        "verdict": "accept",
+        "issue_codes": [],
+        "citations": []
+      },
+      {
+        "case_id": "R06",
+        "verdict": "accept",
+        "issue_codes": [],
+        "citations": []
+      },
+      {
+        "case_id": "R07",
+        "verdict": "accept",
+        "issue_codes": [],
+        "citations": []
+      },
+      {
+        "case_id": "R08",
+        "verdict": "accept",
+        "issue_codes": [],
+        "citations": []
+      },
+      {
+        "case_id": "R09",
+        "verdict": "accept",
+        "issue_codes": [],
+        "citations": []
+      },
+      {
+        "case_id": "R10",
+        "verdict": "accept",
+        "issue_codes": [],
+        "citations": []
+      },
+      {
+        "case_id": "R11",
+        "verdict": "accept",
+        "issue_codes": [],
+        "citations": []
+      },
+      {
+        "case_id": "R12",
+        "verdict": "accept",
+        "issue_codes": [],
+        "citations": []
+      },
+      {
+        "case_id": "R13",
+        "verdict": "accept",
+        "issue_codes": [],
+        "citations": []
+      },
+      {
+        "case_id": "R14",
+        "verdict": "accept",
+        "issue_codes": [],
+        "citations": []
+      },
+      {
+        "case_id": "R15",
+        "verdict": "accept",
+        "issue_codes": [],
+        "citations": []
+      },
+      {
+        "case_id": "R16",
+        "verdict": "accept",
+        "issue_codes": [],
+        "citations": []
+      },
+      {
+        "case_id": "R17",
+        "verdict": "accept",
+        "issue_codes": [],
+        "citations": []
+      },
+      {
+        "case_id": "R18",
+        "verdict": "accept",
+        "issue_codes": [],
+        "citations": []
+      },
+      {
+        "case_id": "R19",
+        "verdict": "accept",
+        "issue_codes": [],
+        "citations": []
+      },
+      {
+        "case_id": "R20",
+        "verdict": "accept",
+        "issue_codes": [],
+        "citations": []
+      }
+    ],
+    "elapsed_ms": [
+      0.001122,
+      0.000901,
+      0.000676,
+      0.000609,
+      0.000762,
+      0.023768,
+      0.000725,
+      0.000543,
+      0.000642,
+      0.000555,
+      0.000549,
+      0.000501,
+      0.000512,
+      0.000572,
+      0.000567,
+      0.000507,
+      0.000565,
+      0.000497,
+      0.007462,
+      0.000531
+    ]
+  }
+}

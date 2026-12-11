@@ -1,0 +1,69 @@
+{
+  "claim_id": "C-857cf0523871",
+  "title": "Carbon 4 horizon trade expectations and power",
+  "revision": 1,
+  "file": "C-857cf0523871.json",
+  "row_count": 5,
+  "columns": [
+    "window_label",
+    "total_hours",
+    "executable_hours",
+    "expected_breakout_entries",
+    "power_sr_0_5",
+    "power_sr_1_0",
+    "power_sr_1_5",
+    "sr_needed_for_80pct_power"
+  ],
+  "rows": [
+    {
+      "window_label": "72h single-run recorder max",
+      "total_hours": 72,
+      "executable_hours": 47,
+      "expected_breakout_entries": 0.57,
+      "power_sr_0_5": 0.0272,
+      "power_sr_1_0": 0.0296,
+      "power_sr_1_5": 0.0322,
+      "sr_needed_for_80pct_power": 38.25
+    },
+    {
+      "window_label": "744h (31d) protocol ceiling",
+      "total_hours": 744,
+      "executable_hours": 719,
+      "expected_breakout_entries": 8.68,
+      "power_sr_0_5": 0.0346,
+      "power_sr_1_0": 0.0471,
+      "power_sr_1_5": 0.063,
+      "sr_needed_for_80pct_power": 9.78
+    },
+    {
+      "window_label": "2160h (90d) venue candle screen",
+      "total_hours": 2160,
+      "executable_hours": 2135,
+      "expected_breakout_entries": 25.77,
+      "power_sr_0_5": 0.0433,
+      "power_sr_1_0": 0.0713,
+      "power_sr_1_5": 0.1113,
+      "sr_needed_for_80pct_power": 5.67
+    },
+    {
+      "window_label": "17520h (2y) historical validation",
+      "total_hours": 17520,
+      "executable_hours": 17495,
+      "expected_breakout_entries": 211.18,
+      "power_sr_0_5": 0.105,
+      "power_sr_1_0": 0.2923,
+      "power_sr_1_5": 0.5635,
+      "sr_needed_for_80pct_power": 1.98
+    },
+    {
+      "window_label": "43824h (5y) full archive",
+      "total_hours": 43824,
+      "executable_hours": 43799,
+      "expected_breakout_entries": 528.7,
+      "power_sr_0_5": 0.1999,
+      "power_sr_1_0": 0.6088,
+      "power_sr_1_5": 0.9184,
+      "sr_needed_for_80pct_power": 1.25
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+bun test v1.4.2 (744846f84)
+
+tests/research-holdouts.test.ts:
+(pass) plan-only critic bounds trade capacity without treating warmup, the closing boundary or pending gates as evidence [9.65ms]
+(pass) plan-only CLI reads the supplied JSON without creating state or accepting extra evidence inputs [95.19ms]
+(pass) protocol validation requires every field, BTC market 1, a closed later UTC window, positive size and both benchmarks [8.14ms]
+(pass) a protocol with any open gate is a draft that reports remaining gate work and can never be registered [11.61ms]
+(pass) registration is immutable, unique, bound to its freeze time and refused once the window is not strictly later [9.51ms]
+(pass) admission consumes the holdout and admits exactly its trial together; early, mismatched or ill-fitting provenance writes nothing [23.62ms]
+(pass) concurrent admissions of one holdout: exactly one consumes it; a crashed admitted trial stays consumed and reconciles to interrupted [157.17ms]
+(pass) overlapping BTC holdout windows are refused under the write lock, including consumed ones; adjacent windows are allowed [95.31ms]
+(pass) v1 registries keep working for trials, have no holdout book, and migrate only explicitly to the exact v2 layout with a verified backup [26.55ms]
+(pass) migration publishes its backup by exclusive hard link: an existing or racing empty sentinel is never replaced and only the temporary is removed [11.47ms]
+(pass) migration refuses tampered v1 byte-identically and refuses when another writer commits after the backup [17.76ms]
+(pass) concurrent migrations of one v1 file: exactly one succeeds and the result is exact v2 [73.40ms]
+383 | 
+384 | test('freeze material checks bind candidates, engine closure, BTC-only current-source acceptance report bytes and evidence bytes', async () => {
+385 |   const dir = temp(), runId = '11111111-1111-1111-1111-111111111111', runDir = join(dir, runId);
+386 |   try {
+387 |     mkdirSync(runDir);
+388 |     const fileHash = (ref: string) => sha256Hex(readFileSync(resolve(root, ref)));
+                                                      ^
+ENOENT: no such file or directory, open '/jfs/workspaces/workspace-6d3ad190-e589-4763-97a1-7243fdc703f0/algory-direction-review/.plan-scratch/research/funding-semantics.json'
+    path: "/jfs/workspaces/workspace-6d3ad190-e589-4763-97a1-7243fdc703f0/algory-direction-review/.plan-scratch/research/funding-semantics.json",
+ syscall: "open",
+   errno: -2,
+    code: "ENOENT"
+
+      at fileHash (/jfs/workspaces/workspace-6d3ad190-e589-4763-97a1-7243fdc703f0/algory-direction-review/.plan-scratch/tests/research-holdouts.test.ts:388:49)
+      at <anonymous> (/jfs/workspaces/workspace-6d3ad190-e589-4763-97a1-7243fdc703f0/algory-direction-review/.plan-scratch/tests/research-holdouts.test.ts:401:112)
+(fail) freeze material checks bind candidates, engine closure, BTC-only current-source acceptance report bytes and evidence bytes [11.48ms]
+(pass) holdout CLI: drafts report remaining gate work, freeze never registers drafts or unverifiable evidence, and there is no scoring command [896.20ms]
+
+ 13 pass
+ 1 fail
+ 200 expect() calls
+Ran 14 tests across 1 file. [1.56s]

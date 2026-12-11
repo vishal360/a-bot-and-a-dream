@@ -1,5 +1,7 @@
 # ALGORY direction review
 
+See the [original Carbon 4 playbook and full Qualia review archive](QUALIA_REVIEW_ARCHIVE.md) for the detailed P0-P8 execution guidance and companion evidence.
+
 December 4, 2026. Review base `1429675713a9afb08bd8ed291252715b0875d5ca`. This records the independent local experiments prepared for the [Quadrillion assignment](QUALIA_ALGORY_DIRECTION_BRIEF.md). The operator later provided the six reviewer conversations and the Carbon 4 playbook offline. The [BTC roadmap](BTC_ROADMAP.md#p1--trial-protocol-and-one-fixed-btc-rule) records the integrated changes.
 
 After the review, ALGORY sealed the price-only development campaign on 2021–2023. All three rules lagged matched exposure even at the lowest tested cost of 2 bps each way. Park that batch and keep its locked validation unopened. Use the next development budget to find out whether a distinct Lighter BTC hypothesis has a feasible observation rate and enough margin after costs to justify confirmation. A valid feasibility result specifies the required executable fills, observation horizon, storage and coverage cost, and the effects the test can credibly distinguish. [Development evidence](BTC_HISTORY_SCREEN.md#frozen-20212023-development-campaign)

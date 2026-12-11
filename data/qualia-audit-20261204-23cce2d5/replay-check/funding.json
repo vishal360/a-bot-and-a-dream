@@ -1,0 +1,122 @@
+{
+  "admission": {
+    "complete": null,
+    "missing": "Missing funding hours (zero hours must be explicit)",
+    "duplicate": "Invalid or duplicate funding hour",
+    "nonfinal": "Nonfinal funding hour under one-hour observation policy",
+    "wrong_market": "Invalid funding history envelope/market/coverage",
+    "excess_precision": "Invalid funding value: nonnegative USDC per base unit, at most 8 decimals required",
+    "explicit_zero": null,
+    "bad_digest": "Funding source digest mismatch"
+  },
+  "fundingUnknown": {
+    "status": "unknown",
+    "requiredHours": [
+      1767229200
+    ],
+    "missingHours": [
+      1767229200
+    ],
+    "sourceDigest": null,
+    "economicModelComplete": false,
+    "independentlyCorroborated": false,
+    "venueValidated": false,
+    "liveApproved": false
+  },
+  "directionCases": [
+    {
+      "quantityAtoms": "1000000",
+      "payer": "long",
+      "paymentMicros": "-334"
+    },
+    {
+      "quantityAtoms": "-1000000",
+      "payer": "long",
+      "paymentMicros": "333"
+    },
+    {
+      "quantityAtoms": "0",
+      "payer": "long",
+      "paymentMicros": "0"
+    },
+    {
+      "quantityAtoms": "1000000",
+      "payer": "short",
+      "paymentMicros": "333"
+    },
+    {
+      "quantityAtoms": "-1000000",
+      "payer": "short",
+      "paymentMicros": "-334"
+    },
+    {
+      "quantityAtoms": "0",
+      "payer": "short",
+      "paymentMicros": "0"
+    }
+  ],
+  "boundaryCases": [
+    {
+      "offsetMs": -1,
+      "positionAtFundingAtoms": "1000000",
+      "paymentMicros": "-334",
+      "marginMicros": "411523",
+      "cashMicros": "588112"
+    },
+    {
+      "offsetMs": 0,
+      "positionAtFundingAtoms": "0",
+      "paymentMicros": "0",
+      "marginMicros": "411523",
+      "cashMicros": "588446"
+    },
+    {
+      "offsetMs": 1,
+      "positionAtFundingAtoms": "0",
+      "paymentMicros": "0",
+      "marginMicros": "411523",
+      "cashMicros": "588446"
+    }
+  ],
+  "cashRefusal": "Paper ledger negative cash",
+  "exactCash": {
+    "offsetMs": -1,
+    "positionAtFundingAtoms": "1000000",
+    "paymentMicros": "-334",
+    "marginMicros": "411523",
+    "cashMicros": "-334"
+  },
+  "settlementClockStress": {
+    "offsetMs": 125,
+    "openedAfterNominalMs": 100,
+    "closedAfterNominalMs": 150,
+    "nominalPaymentMicros": "0",
+    "receiptTimePaymentMicros": "-334"
+  },
+  "proxyCases": [
+    {
+      "name": "negative_control",
+      "mark": 100000,
+      "candleClose": 100000,
+      "valuationErrorMicros": "0",
+      "hypotheticalMarkScaledFundingErrorMicros": "0",
+      "basisErrorBps": 0
+    },
+    {
+      "name": "proxy_above_mark",
+      "mark": 100000,
+      "candleClose": 100250,
+      "valuationErrorMicros": "2500000",
+      "hypotheticalMarkScaledFundingErrorMicros": "-2500",
+      "basisErrorBps": 25
+    },
+    {
+      "name": "proxy_below_mark",
+      "mark": 100000,
+      "candleClose": 99500,
+      "valuationErrorMicros": "-5000000",
+      "hypotheticalMarkScaledFundingErrorMicros": "5000",
+      "basisErrorBps": -50
+    }
+  ]
+}

@@ -1,0 +1,589 @@
+[
+  {
+    "project": "NautilusTrader",
+    "repository": "https://github.com/nautechsystems/nautilus_trader",
+    "requested_ref": "refs/tags/v2.0.0rc9",
+    "commit": "da6b57aefdd62b44f675e434ffcfefca7f4025dd",
+    "resolved_ref": "refs/tags/v2.0.0rc9^{}",
+    "license": "LGPL-3.0",
+    "license_path": "LICENSE",
+    "license_url": "https://github.com/nautechsystems/nautilus_trader/blob/da6b57aefdd62b44f675e434ffcfefca7f4025dd/LICENSE",
+    "source_probes": [
+      {
+        "path": "nautilus_trader/adapters/lighter/__init__.py",
+        "error": "CalledProcessError: b'curl: (22) The requested URL returned error: 404\\n'"
+      },
+      {
+        "path": "crates/adapters/lighter/src/lib.rs",
+        "sha256": "7dbde506209352a06a428a2e79b07e7f26ba4899f2df3073c901d3a5d28a2e34",
+        "bytes": 3840,
+        "url": "https://github.com/nautechsystems/nautilus_trader/blob/da6b57aefdd62b44f675e434ffcfefca7f4025dd/crates/adapters/lighter/src/lib.rs",
+        "declaration_lines": [
+          71,
+          72,
+          73,
+          74,
+          75,
+          76,
+          77,
+          78,
+          83
+        ]
+      },
+      {
+        "path": "pyproject.toml",
+        "error": "CalledProcessError: b'curl: (22) The requested URL returned error: 404\\n'"
+      }
+    ]
+  },
+  {
+    "project": "Hummingbot",
+    "repository": "https://github.com/hummingbot/hummingbot",
+    "requested_ref": "HEAD",
+    "commit": "3351adad0a09f6a57a202219d3e52fe794672421",
+    "resolved_ref": "HEAD",
+    "license": "Apache-2.0",
+    "license_path": "LICENSE",
+    "license_url": "https://github.com/hummingbot/hummingbot/blob/3351adad0a09f6a57a202219d3e52fe794672421/LICENSE",
+    "source_probes": [
+      {
+        "path": "hummingbot/connector/derivative/lighter_perpetual/lighter_perpetual_derivative.py",
+        "sha256": "0bc4bdeb9b0b26eeecec5418c957e0e8ca809008d42caf9151f5e6bc37bdacf8",
+        "bytes": 39533,
+        "url": "https://github.com/hummingbot/hummingbot/blob/3351adad0a09f6a57a202219d3e52fe794672421/hummingbot/connector/derivative/lighter_perpetual/lighter_perpetual_derivative.py",
+        "declaration_lines": [
+          48,
+          54,
+          94,
+          98,
+          102,
+          108,
+          112,
+          116,
+          120,
+          124,
+          128,
+          132,
+          136,
+          140,
+          144,
+          148,
+          151,
+          154,
+          159,
+          162
+        ]
+      },
+      {
+        "path": "test/hummingbot/connector/derivative/lighter_perpetual/test_lighter_perpetual_derivative.py",
+        "sha256": "fa60a06c28eec1251e7da2ac5e40358e9c7011eee708892d07d0452058e67176",
+        "bytes": 55486,
+        "url": "https://github.com/hummingbot/hummingbot/blob/3351adad0a09f6a57a202219d3e52fe794672421/test/hummingbot/connector/derivative/lighter_perpetual/test_lighter_perpetual_derivative.py",
+        "declaration_lines": [
+          26,
+          32,
+          39,
+          44,
+          53,
+          60,
+          86,
+          97,
+          103,
+          108,
+          113,
+          118,
+          123,
+          127,
+          131,
+          136,
+          143,
+          147,
+          151,
+          155
+        ]
+      }
+    ]
+  },
+  {
+    "project": "Freqtrade",
+    "repository": "https://github.com/freqtrade/freqtrade",
+    "requested_ref": "HEAD",
+    "commit": "fffb57865e6030b7f5154dbea1f35ac2d2d23b98",
+    "resolved_ref": "HEAD",
+    "license": "GPL-3.0",
+    "license_path": "LICENSE",
+    "license_url": "https://github.com/freqtrade/freqtrade/blob/fffb57865e6030b7f5154dbea1f35ac2d2d23b98/LICENSE",
+    "source_probes": [
+      {
+        "path": "freqtrade/optimize/analysis/lookahead.py",
+        "sha256": "25b02b2d4f6e4317d8855b01976a3fef112e56280b7a33954634ed4dc51e2cca",
+        "bytes": 12470,
+        "url": "https://github.com/freqtrade/freqtrade/blob/fffb57865e6030b7f5154dbea1f35ac2d2d23b98/freqtrade/optimize/analysis/lookahead.py",
+        "declaration_lines": [
+          24,
+          25,
+          33,
+          34,
+          45,
+          54,
+          66,
+          97,
+          139,
+          163,
+          203
+        ]
+      }
+    ]
+  },
+  {
+    "project": "Vibe-Trading",
+    "repository": "https://github.com/HKUDS/Vibe-Trading",
+    "requested_ref": "HEAD",
+    "commit": "b997a1db38aa11f0311c6ee8ede6cf4ca4a8efed",
+    "resolved_ref": "HEAD",
+    "license": "MIT",
+    "license_path": "LICENSE",
+    "license_url": "https://github.com/HKUDS/Vibe-Trading/blob/b997a1db38aa11f0311c6ee8ede6cf4ca4a8efed/LICENSE",
+    "source_probes": [
+      {
+        "path": "agent/src/swarm/task_store.py",
+        "sha256": "548bb627a1cbd97c410bf50fb6e5712340067bc8b09b0849731bdff1fef8f8bc",
+        "bytes": 8282,
+        "url": "https://github.com/HKUDS/Vibe-Trading/blob/b997a1db38aa11f0311c6ee8ede6cf4ca4a8efed/agent/src/swarm/task_store.py",
+        "declaration_lines": [
+          13,
+          20,
+          27,
+          31,
+          44,
+          61,
+          74,
+          99,
+          132,
+          160,
+          200
+        ]
+      }
+    ]
+  },
+  {
+    "project": "Fincept",
+    "repository": "https://github.com/Fincept-Corporation/FinceptTerminal",
+    "requested_ref": "HEAD",
+    "commit": "914134de5fd227fe66969c4591ac9ca7e461cdf4",
+    "resolved_ref": "HEAD",
+    "license": "AGPL-3.0",
+    "license_path": "LICENSE",
+    "license_url": "https://github.com/Fincept-Corporation/FinceptTerminal/blob/914134de5fd227fe66969c4591ac9ca7e461cdf4/LICENSE",
+    "source_probes": [
+      {
+        "path": "fincept-qt/scripts/agents/README.md",
+        "sha256": "c773f639c3be12ec9439eaa2f9e5ae81128f209d235798df21a886b7497ee9f6",
+        "bytes": 2551,
+        "url": "https://github.com/Fincept-Corporation/FinceptTerminal/blob/914134de5fd227fe66969c4591ac9ca7e461cdf4/fincept-qt/scripts/agents/README.md",
+        "declaration_lines": []
+      },
+      {
+        "path": "fincept-qt/CMakeLists.txt",
+        "sha256": "3033f092c34c91e3997c5b7ea83e23b6f1ee2069774eeb332df431e42defdffb",
+        "bytes": 271989,
+        "url": "https://github.com/Fincept-Corporation/FinceptTerminal/blob/914134de5fd227fe66969c4591ac9ca7e461cdf4/fincept-qt/CMakeLists.txt",
+        "declaration_lines": [
+          36
+        ]
+      }
+    ]
+  },
+  {
+    "project": "OpenBB",
+    "repository": "https://github.com/OpenBB-finance/OpenBB",
+    "requested_ref": "HEAD",
+    "commit": "97d575ea360144bafb71e986040f27f9df5d6cef",
+    "resolved_ref": "HEAD",
+    "license": "NOASSERTION",
+    "license_path": "LICENSE",
+    "license_url": "https://github.com/OpenBB-finance/OpenBB/blob/97d575ea360144bafb71e986040f27f9df5d6cef/LICENSE",
+    "source_probes": [
+      {
+        "path": "openbb_platform/core/openbb_core/provider/abstract/provider.py",
+        "sha256": "9ce396ebbef86ffe5167ce09acb4ad9cc8c534fa1bd2167cbab53fbe0f6a537f",
+        "bytes": 1951,
+        "url": "https://github.com/OpenBB-finance/OpenBB/blob/97d575ea360144bafb71e986040f27f9df5d6cef/openbb_platform/core/openbb_core/provider/abstract/provider.py",
+        "declaration_lines": [
+          6,
+          9
+        ]
+      },
+      {
+        "path": "openbb_platform/core/pyproject.toml",
+        "sha256": "8afef5828ee8dda24aac471a4ffc81be2ff20986c2141be5c739955789b6c2a4",
+        "bytes": 3024,
+        "url": "https://github.com/OpenBB-finance/OpenBB/blob/97d575ea360144bafb71e986040f27f9df5d6cef/openbb_platform/core/pyproject.toml",
+        "declaration_lines": [
+          6
+        ]
+      }
+    ]
+  },
+  {
+    "project": "Jesse",
+    "repository": "https://github.com/jesse-ai/jesse",
+    "requested_ref": "HEAD",
+    "commit": "58ff14ff58ba691b0733601f26a9b0e1f4f0e7d8",
+    "resolved_ref": "HEAD",
+    "license": "MIT",
+    "license_path": "LICENSE",
+    "license_url": "https://github.com/jesse-ai/jesse/blob/58ff14ff58ba691b0733601f26a9b0e1f4f0e7d8/LICENSE",
+    "source_probes": [
+      {
+        "path": "jesse/modes/backtest_mode.py",
+        "sha256": "54fe46f48fdf71ee903ee637a325ca899bd2e647d777792f1044457f4e6f1bbc",
+        "bytes": 93664,
+        "url": "https://github.com/jesse-ai/jesse/blob/58ff14ff58ba691b0733601f26a9b0e1f4f0e7d8/jesse/modes/backtest_mode.py",
+        "declaration_lines": [
+          33,
+          39,
+          72,
+          301,
+          357,
+          385,
+          397,
+          409,
+          421,
+          433,
+          451,
+          475,
+          500,
+          550,
+          579,
+          593,
+          612,
+          616,
+          632,
+          657
+        ]
+      },
+      {
+        "path": "jesse/modes/backtest_mode/__init__.py",
+        "error": "CalledProcessError: b'curl: (22) The requested URL returned error: 404\\n'"
+      },
+      {
+        "path": "pyproject.toml",
+        "error": "CalledProcessError: b'curl: (22) The requested URL returned error: 404\\n'"
+      }
+    ]
+  },
+  {
+    "project": "TradingAgents",
+    "repository": "https://github.com/TauricResearch/TradingAgents",
+    "requested_ref": "refs/tags/v0.7.1",
+    "commit": "c4544913a14ed3df5f1ed7b9e8483270ce20682a",
+    "resolved_ref": "refs/tags/v0.7.1",
+    "license": "Apache-2.0",
+    "license_path": "LICENSE",
+    "license_url": "https://github.com/TauricResearch/TradingAgents/blob/c4544913a14ed3df5f1ed7b9e8483270ce20682a/LICENSE",
+    "source_probes": [
+      {
+        "path": "tradingagents/graph/setup.py",
+        "sha256": "a2790ebd549ff082e114b43201997ac29b7e58d00e643536d4ced8e949c855be",
+        "bytes": 7969,
+        "url": "https://github.com/TauricResearch/TradingAgents/blob/c4544913a14ed3df5f1ed7b9e8483270ce20682a/tradingagents/graph/setup.py",
+        "declaration_lines": [
+          48,
+          53,
+          70,
+          73,
+          76,
+          79,
+          93,
+          96,
+          109
+        ]
+      }
+    ]
+  },
+  {
+    "project": "Bijective TRA",
+    "repository": "https://github.com/BijectiveLabs/bitra",
+    "requested_ref": "HEAD",
+    "commit": "a50be857c574af1eb14c6b22dee6bdad2d0a2a59",
+    "resolved_ref": "HEAD",
+    "license": "MIT",
+    "license_path": "LICENSE",
+    "license_url": "https://github.com/BijectiveLabs/bitra/blob/a50be857c574af1eb14c6b22dee6bdad2d0a2a59/LICENSE",
+    "source_probes": [
+      {
+        "path": "src/trading_research_agents/evaluation/baselines.py",
+        "sha256": "7ee46ac41ba5430730a210a5877222a0494d541a07a24c4eaa95f3a3c4fcdd1a",
+        "bytes": 4911,
+        "url": "https://github.com/BijectiveLabs/bitra/blob/a50be857c574af1eb14c6b22dee6bdad2d0a2a59/src/trading_research_agents/evaluation/baselines.py",
+        "declaration_lines": [
+          30,
+          35,
+          45,
+          62,
+          66,
+          69,
+          76,
+          80,
+          83,
+          90,
+          94,
+          97,
+          105,
+          110,
+          114,
+          119,
+          132,
+          136,
+          141
+        ]
+      }
+    ]
+  },
+  {
+    "project": "TimesFM",
+    "repository": "https://github.com/google-research/timesfm",
+    "requested_ref": "HEAD",
+    "commit": "918df02c9d366b2145bc5876135fa2131d3ed2a6",
+    "resolved_ref": "HEAD",
+    "license": "Apache-2.0",
+    "license_path": "LICENSE",
+    "license_url": "https://github.com/google-research/timesfm/blob/918df02c9d366b2145bc5876135fa2131d3ed2a6/LICENSE",
+    "source_probes": [
+      {
+        "path": "README.md",
+        "sha256": "4312675e2c65ce105cb9006e3caba3d3648fc9269b6bc297e3e94e37f76563d8",
+        "bytes": 11586,
+        "url": "https://github.com/google-research/timesfm/blob/918df02c9d366b2145bc5876135fa2131d3ed2a6/README.md",
+        "declaration_lines": []
+      },
+      {
+        "path": "src/timesfm/timesfm_2p5/timesfm_2p5_torch.py",
+        "sha256": "63b93aed9fb5af7c3f676f3f27351adf401011afc152fe084ac384e51abce2dc",
+        "bytes": 19051,
+        "url": "https://github.com/google-research/timesfm/blob/918df02c9d366b2145bc5876135fa2131d3ed2a6/src/timesfm/timesfm_2p5/timesfm_2p5_torch.py",
+        "declaration_lines": [
+          38,
+          43,
+          81,
+          88,
+          117,
+          223,
+          261,
+          268,
+          278,
+          289,
+          307,
+          368,
+          379,
+          435,
+          470
+        ]
+      }
+    ]
+  },
+  {
+    "project": "ML4T book",
+    "repository": "https://github.com/stefan-jansen/machine-learning-for-trading",
+    "requested_ref": "HEAD",
+    "commit": "4a52be4eca383fc51dd8b375deb54eaeb9c5ede3",
+    "resolved_ref": "HEAD",
+    "license": "MIT",
+    "license_path": "LICENSE",
+    "license_url": "https://github.com/stefan-jansen/machine-learning-for-trading/blob/4a52be4eca383fc51dd8b375deb54eaeb9c5ede3/LICENSE",
+    "source_probes": [
+      {
+        "path": "18_transaction_costs/README.md",
+        "sha256": "e2b6ea738405168abb7685d85d82f9418196f8f7c0b9e8023388251b716d3230",
+        "bytes": 16198,
+        "url": "https://github.com/stefan-jansen/machine-learning-for-trading/blob/4a52be4eca383fc51dd8b375deb54eaeb9c5ede3/18_transaction_costs/README.md",
+        "declaration_lines": []
+      }
+    ]
+  },
+  {
+    "project": "ML4T diagnostics",
+    "repository": "https://github.com/ml4t/diagnostic",
+    "requested_ref": "HEAD",
+    "commit": "429d95c18a693c8117e32203582cfecf7609b3e0",
+    "resolved_ref": "HEAD",
+    "license": "MIT",
+    "license_path": "LICENSE",
+    "license_url": "https://github.com/ml4t/diagnostic/blob/429d95c18a693c8117e32203582cfecf7609b3e0/LICENSE",
+    "source_probes": [
+      {
+        "path": "pyproject.toml",
+        "sha256": "92364dec5177a9b73da1430cebcca739de4b28a20acad20115666a62e47cd776",
+        "bytes": 12303,
+        "url": "https://github.com/ml4t/diagnostic/blob/429d95c18a693c8117e32203582cfecf7609b3e0/pyproject.toml",
+        "declaration_lines": [
+          43,
+          65
+        ]
+      }
+    ]
+  },
+  {
+    "project": "Awesome Quant",
+    "repository": "https://github.com/wilsonfreitas/awesome-quant",
+    "requested_ref": "HEAD",
+    "commit": "c285428fce3da53b9a3b0c5ef3594310046a2b52",
+    "resolved_ref": "HEAD",
+    "license_probe_error": "CalledProcessError: b'curl: (22) The requested URL returned error: 404\\n'",
+    "source_probes": [
+      {
+        "path": "README.md",
+        "sha256": "97d8750bca52d7d80ec2d9905938bbe098184bc338c081ecb8be61f7248b0269",
+        "bytes": 158441,
+        "url": "https://github.com/wilsonfreitas/awesome-quant/blob/c285428fce3da53b9a3b0c5ef3594310046a2b52/README.md",
+        "declaration_lines": []
+      }
+    ]
+  },
+  {
+    "project": "Qlib",
+    "repository": "https://github.com/microsoft/qlib",
+    "requested_ref": "HEAD",
+    "commit": "54355232463878d2eebb91fe0ee5fa7fa1f5976c",
+    "resolved_ref": "HEAD",
+    "license": "MIT",
+    "license_path": "LICENSE",
+    "license_url": "https://github.com/microsoft/qlib/blob/54355232463878d2eebb91fe0ee5fa7fa1f5976c/LICENSE",
+    "source_probes": [
+      {
+        "path": "qlib/backtest/executor.py",
+        "sha256": "83c2596f569906663c18df6dc48033e57f0a365f706f963d47f6e6301c53ea1c",
+        "bytes": 26612,
+        "url": "https://github.com/microsoft/qlib/blob/54355232463878d2eebb91fe0ee5fa7fa1f5976c/qlib/backtest/executor.py",
+        "declaration_lines": [
+          22,
+          25,
+          127,
+          152,
+          157,
+          164,
+          177,
+          180,
+          183,
+          206,
+          227,
+          305,
+          310,
+          317,
+          375,
+          389,
+          396,
+          406,
+          485,
+          496
+        ]
+      }
+    ]
+  },
+  {
+    "project": "RD-Agent",
+    "repository": "https://github.com/microsoft/RD-Agent",
+    "requested_ref": "HEAD",
+    "commit": "484776c211e4fbbeef03e0ec00d6bbee7362a4f4",
+    "resolved_ref": "HEAD",
+    "license": "MIT",
+    "license_path": "LICENSE",
+    "license_url": "https://github.com/microsoft/RD-Agent/blob/484776c211e4fbbeef03e0ec00d6bbee7362a4f4/LICENSE",
+    "source_probes": [
+      {
+        "path": "rdagent/scenarios/qlib/experiment/factor_experiment.py",
+        "sha256": "451bc9a4b01c73f5d8d30d071c0e54f27f87d001898dbed853e7264b5332af79",
+        "bytes": 3884,
+        "url": "https://github.com/microsoft/RD-Agent/blob/484776c211e4fbbeef03e0ec00d6bbee7362a4f4/rdagent/scenarios/qlib/experiment/factor_experiment.py",
+        "declaration_lines": [
+          19,
+          20,
+          30,
+          31,
+          56,
+          59,
+          63,
+          67,
+          71,
+          75,
+          79,
+          82,
+          101
+        ]
+      },
+      {
+        "path": "rdagent/scenarios/qlib/README.md",
+        "error": "CalledProcessError: b'curl: (22) The requested URL returned error: 404\\n'"
+      },
+      {
+        "path": "pyproject.toml",
+        "sha256": "e77338c6f024c70adfeab8518227774fa5ecd14b421eba139d2c20f6148b3352",
+        "bytes": 2651,
+        "url": "https://github.com/microsoft/RD-Agent/blob/484776c211e4fbbeef03e0ec00d6bbee7362a4f4/pyproject.toml",
+        "declaration_lines": [
+          12
+        ]
+      }
+    ]
+  },
+  {
+    "project": "Lighter Python SDK",
+    "repository": "https://github.com/elliottech/lighter-python",
+    "requested_ref": "HEAD",
+    "commit": "262d2f8e316060fc79287f70ff977bc03330d619",
+    "resolved_ref": "HEAD",
+    "license": "Apache-2.0",
+    "license_path": "LICENSE",
+    "license_url": "https://github.com/elliottech/lighter-python/blob/262d2f8e316060fc79287f70ff977bc03330d619/LICENSE",
+    "source_probes": [
+      {
+        "path": "lighter/signer_client.py",
+        "sha256": "59731a651fad030103de1881c17031d7cbe08325776a853edfcee8077d25b253",
+        "bytes": 80424,
+        "url": "https://github.com/elliottech/lighter-python/blob/262d2f8e316060fc79287f70ff977bc03330d619/lighter/signer_client.py",
+        "declaration_lines": [
+          28,
+          32,
+          47,
+          68,
+          84,
+          93,
+          97,
+          110,
+          137,
+          153,
+          250,
+          264,
+          273,
+          281,
+          285,
+          289,
+          293,
+          297,
+          327,
+          329
+        ]
+      }
+    ]
+  },
+  {
+    "project": "Lighter Agent Kit",
+    "repository": "https://github.com/elliottech/lighter-agent-kit",
+    "requested_ref": "HEAD",
+    "commit": "9798b37230d631b4a09a5a28d2436f5405a00992",
+    "resolved_ref": "HEAD",
+    "license": "MIT",
+    "license_path": "LICENSE",
+    "license_url": "https://github.com/elliottech/lighter-agent-kit/blob/9798b37230d631b4a09a5a28d2436f5405a00992/LICENSE",
+    "source_probes": [
+      {
+        "path": "references/schemas-read.md",
+        "sha256": "fcb26ad9a70d4377398d4035d1d98e03c80e5daf715d08dfb090b7431c1f4a16",
+        "bytes": 8868,
+        "url": "https://github.com/elliottech/lighter-agent-kit/blob/9798b37230d631b4a09a5a28d2436f5405a00992/references/schemas-read.md",
+        "declaration_lines": []
+      }
+    ]
+  }
+]

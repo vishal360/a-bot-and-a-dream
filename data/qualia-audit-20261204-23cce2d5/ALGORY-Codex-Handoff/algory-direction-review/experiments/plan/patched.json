@@ -1,0 +1,10 @@
+{
+  "stage": "patched",
+  "args": [
+    "bun",
+    "test",
+    "./tests/research-holdouts.test.ts"
+  ],
+  "exit_code": 1,
+  "wall_seconds": 1.5741122719991836
+}

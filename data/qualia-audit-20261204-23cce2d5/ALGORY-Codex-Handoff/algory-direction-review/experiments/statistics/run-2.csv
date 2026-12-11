@@ -1,0 +1,1385 @@
+case,method,metric,unit,value,n
+calendar,72h,hard_round_trip_ceiling,round trips,23.0,72
+calendar,85h,hard_round_trip_ceiling,round trips,30.0,85
+calendar,168h,hard_round_trip_ceiling,round trips,71.0,168
+calendar,720h,hard_round_trip_ceiling,round trips,347.0,720
+calendar,2160h,hard_round_trip_ceiling,round trips,1067.0,2160
+calendar,4320h,hard_round_trip_ceiling,round trips,2147.0,4320
+calendar,8760h,hard_round_trip_ceiling,round trips,4367.0,8760
+calendar_72h,0.25_per_day_constant,mean_count,round trips,0.4885,8000
+calendar_72h,0.25_per_day_constant,reach_30,fraction,0.0,8000
+calendar_72h,0.25_per_day_constant,reach_30_lo95,fraction,2.710505431213761e-20,8000
+calendar_72h,0.25_per_day_constant,reach_30_hi95,fraction,0.0004799518881599805,8000
+calendar_72h,0.25_per_day_constant,reach_200,fraction,0.0,8000
+calendar_72h,0.25_per_day_constant,reach_200_lo95,fraction,2.710505431213761e-20,8000
+calendar_72h,0.25_per_day_constant,reach_200_hi95,fraction,0.0004799518881599805,8000
+calendar_85h,0.25_per_day_constant,mean_count,round trips,0.6385,8000
+calendar_85h,0.25_per_day_constant,reach_30,fraction,0.0,8000
+calendar_85h,0.25_per_day_constant,reach_30_lo95,fraction,2.710505431213761e-20,8000
+calendar_85h,0.25_per_day_constant,reach_30_hi95,fraction,0.0004799518881599805,8000
+calendar_85h,0.25_per_day_constant,reach_200,fraction,0.0,8000
+calendar_85h,0.25_per_day_constant,reach_200_lo95,fraction,2.710505431213761e-20,8000
+calendar_85h,0.25_per_day_constant,reach_200_hi95,fraction,0.0004799518881599805,8000
+calendar_168h,0.25_per_day_constant,mean_count,round trips,1.488,8000
+calendar_168h,0.25_per_day_constant,reach_30,fraction,0.0,8000
+calendar_168h,0.25_per_day_constant,reach_30_lo95,fraction,2.710505431213761e-20,8000
+calendar_168h,0.25_per_day_constant,reach_30_hi95,fraction,0.0004799518881599805,8000
+calendar_168h,0.25_per_day_constant,reach_200,fraction,0.0,8000
+calendar_168h,0.25_per_day_constant,reach_200_lo95,fraction,2.710505431213761e-20,8000
+calendar_168h,0.25_per_day_constant,reach_200_hi95,fraction,0.0004799518881599805,8000
+calendar_720h,0.25_per_day_constant,mean_count,round trips,7.228125,8000
+calendar_720h,0.25_per_day_constant,reach_30,fraction,0.0,8000
+calendar_720h,0.25_per_day_constant,reach_30_lo95,fraction,2.710505431213761e-20,8000
+calendar_720h,0.25_per_day_constant,reach_30_hi95,fraction,0.0004799518881599805,8000
+calendar_720h,0.25_per_day_constant,reach_200,fraction,0.0,8000
+calendar_720h,0.25_per_day_constant,reach_200_lo95,fraction,2.710505431213761e-20,8000
+calendar_720h,0.25_per_day_constant,reach_200_hi95,fraction,0.0004799518881599805,8000
+calendar_2160h,0.25_per_day_constant,mean_count,round trips,22.227875,8000
+calendar_2160h,0.25_per_day_constant,reach_30,fraction,0.065125,8000
+calendar_2160h,0.25_per_day_constant,reach_30_lo95,fraction,0.05992402158815334,8000
+calendar_2160h,0.25_per_day_constant,reach_30_hi95,fraction,0.0707434165665738,8000
+calendar_2160h,0.25_per_day_constant,reach_200,fraction,0.0,8000
+calendar_2160h,0.25_per_day_constant,reach_200_lo95,fraction,2.710505431213761e-20,8000
+calendar_2160h,0.25_per_day_constant,reach_200_hi95,fraction,0.0004799518881599805,8000
+calendar_4320h,0.25_per_day_constant,mean_count,round trips,44.77425,8000
+calendar_4320h,0.25_per_day_constant,reach_30,fraction,0.993125,8000
+calendar_4320h,0.25_per_day_constant,reach_30_lo95,fraction,0.9910626732481396,8000
+calendar_4320h,0.25_per_day_constant,reach_30_hi95,fraction,0.9947139742021627,8000
+calendar_4320h,0.25_per_day_constant,reach_200,fraction,0.0,8000
+calendar_4320h,0.25_per_day_constant,reach_200_lo95,fraction,2.710505431213761e-20,8000
+calendar_4320h,0.25_per_day_constant,reach_200_hi95,fraction,0.0004799518881599805,8000
+calendar_8760h,0.25_per_day_constant,mean_count,round trips,90.984,8000
+calendar_8760h,0.25_per_day_constant,reach_30,fraction,1.0,8000
+calendar_8760h,0.25_per_day_constant,reach_30_lo95,fraction,0.99952004811184,8000
+calendar_8760h,0.25_per_day_constant,reach_30_hi95,fraction,1.0,8000
+calendar_8760h,0.25_per_day_constant,reach_200,fraction,0.0,8000
+calendar_8760h,0.25_per_day_constant,reach_200_lo95,fraction,2.710505431213761e-20,8000
+calendar_8760h,0.25_per_day_constant,reach_200_hi95,fraction,0.0004799518881599805,8000
+calendar_72h,0.25_per_day_clustered,mean_count,round trips,0.488625,8000
+calendar_72h,0.25_per_day_clustered,reach_30,fraction,0.0,8000
+calendar_72h,0.25_per_day_clustered,reach_30_lo95,fraction,2.710505431213761e-20,8000
+calendar_72h,0.25_per_day_clustered,reach_30_hi95,fraction,0.0004799518881599805,8000
+calendar_72h,0.25_per_day_clustered,reach_200,fraction,0.0,8000
+calendar_72h,0.25_per_day_clustered,reach_200_lo95,fraction,2.710505431213761e-20,8000
+calendar_72h,0.25_per_day_clustered,reach_200_hi95,fraction,0.0004799518881599805,8000
+calendar_85h,0.25_per_day_clustered,mean_count,round trips,0.64,8000
+calendar_85h,0.25_per_day_clustered,reach_30,fraction,0.0,8000
+calendar_85h,0.25_per_day_clustered,reach_30_lo95,fraction,2.710505431213761e-20,8000
+calendar_85h,0.25_per_day_clustered,reach_30_hi95,fraction,0.0004799518881599805,8000
+calendar_85h,0.25_per_day_clustered,reach_200,fraction,0.0,8000
+calendar_85h,0.25_per_day_clustered,reach_200_lo95,fraction,2.710505431213761e-20,8000
+calendar_85h,0.25_per_day_clustered,reach_200_hi95,fraction,0.0004799518881599805,8000
+calendar_168h,0.25_per_day_clustered,mean_count,round trips,1.5015,8000
+calendar_168h,0.25_per_day_clustered,reach_30,fraction,0.0,8000
+calendar_168h,0.25_per_day_clustered,reach_30_lo95,fraction,2.710505431213761e-20,8000
+calendar_168h,0.25_per_day_clustered,reach_30_hi95,fraction,0.0004799518881599805,8000
+calendar_168h,0.25_per_day_clustered,reach_200,fraction,0.0,8000
+calendar_168h,0.25_per_day_clustered,reach_200_lo95,fraction,2.710505431213761e-20,8000
+calendar_168h,0.25_per_day_clustered,reach_200_hi95,fraction,0.0004799518881599805,8000
+calendar_720h,0.25_per_day_clustered,mean_count,round trips,7.20275,8000
+calendar_720h,0.25_per_day_clustered,reach_30,fraction,0.0,8000
+calendar_720h,0.25_per_day_clustered,reach_30_lo95,fraction,2.710505431213761e-20,8000
+calendar_720h,0.25_per_day_clustered,reach_30_hi95,fraction,0.0004799518881599805,8000
+calendar_720h,0.25_per_day_clustered,reach_200,fraction,0.0,8000
+calendar_720h,0.25_per_day_clustered,reach_200_lo95,fraction,2.710505431213761e-20,8000
+calendar_720h,0.25_per_day_clustered,reach_200_hi95,fraction,0.0004799518881599805,8000
+calendar_2160h,0.25_per_day_clustered,mean_count,round trips,22.148125,8000
+calendar_2160h,0.25_per_day_clustered,reach_30,fraction,0.182125,8000
+calendar_2160h,0.25_per_day_clustered,reach_30_lo95,fraction,0.17382092577793715,8000
+calendar_2160h,0.25_per_day_clustered,reach_30_hi95,fraction,0.19073420363496055,8000
+calendar_2160h,0.25_per_day_clustered,reach_200,fraction,0.0,8000
+calendar_2160h,0.25_per_day_clustered,reach_200_lo95,fraction,2.710505431213761e-20,8000
+calendar_2160h,0.25_per_day_clustered,reach_200_hi95,fraction,0.0004799518881599805,8000
+calendar_4320h,0.25_per_day_clustered,mean_count,round trips,44.713625,8000
+calendar_4320h,0.25_per_day_clustered,reach_30,fraction,0.91275,8000
+calendar_4320h,0.25_per_day_clustered,reach_30_lo95,fraction,0.906366321294879,8000
+calendar_4320h,0.25_per_day_clustered,reach_30_hi95,fraction,0.9187374784214447,8000
+calendar_4320h,0.25_per_day_clustered,reach_200,fraction,0.0,8000
+calendar_4320h,0.25_per_day_clustered,reach_200_lo95,fraction,2.710505431213761e-20,8000
+calendar_4320h,0.25_per_day_clustered,reach_200_hi95,fraction,0.0004799518881599805,8000
+calendar_8760h,0.25_per_day_clustered,mean_count,round trips,90.797125,8000
+calendar_8760h,0.25_per_day_clustered,reach_30,fraction,1.0,8000
+calendar_8760h,0.25_per_day_clustered,reach_30_lo95,fraction,0.99952004811184,8000
+calendar_8760h,0.25_per_day_clustered,reach_30_hi95,fraction,1.0,8000
+calendar_8760h,0.25_per_day_clustered,reach_200,fraction,0.0,8000
+calendar_8760h,0.25_per_day_clustered,reach_200_lo95,fraction,2.710505431213761e-20,8000
+calendar_8760h,0.25_per_day_clustered,reach_200_hi95,fraction,0.0004799518881599805,8000
+calendar_72h,1_per_day_constant,mean_count,round trips,1.918125,8000
+calendar_72h,1_per_day_constant,reach_30,fraction,0.0,8000
+calendar_72h,1_per_day_constant,reach_30_lo95,fraction,2.710505431213761e-20,8000
+calendar_72h,1_per_day_constant,reach_30_hi95,fraction,0.0004799518881599805,8000
+calendar_72h,1_per_day_constant,reach_200,fraction,0.0,8000
+calendar_72h,1_per_day_constant,reach_200_lo95,fraction,2.710505431213761e-20,8000
+calendar_72h,1_per_day_constant,reach_200_hi95,fraction,0.0004799518881599805,8000
+calendar_85h,1_per_day_constant,mean_count,round trips,2.51675,8000
+calendar_85h,1_per_day_constant,reach_30,fraction,0.0,8000
+calendar_85h,1_per_day_constant,reach_30_lo95,fraction,2.710505431213761e-20,8000
+calendar_85h,1_per_day_constant,reach_30_hi95,fraction,0.0004799518881599805,8000
+calendar_85h,1_per_day_constant,reach_200,fraction,0.0,8000
+calendar_85h,1_per_day_constant,reach_200_lo95,fraction,2.710505431213761e-20,8000
+calendar_85h,1_per_day_constant,reach_200_hi95,fraction,0.0004799518881599805,8000
+calendar_168h,1_per_day_constant,mean_count,round trips,5.94175,8000
+calendar_168h,1_per_day_constant,reach_30,fraction,0.0,8000
+calendar_168h,1_per_day_constant,reach_30_lo95,fraction,2.710505431213761e-20,8000
+calendar_168h,1_per_day_constant,reach_30_hi95,fraction,0.0004799518881599805,8000
+calendar_168h,1_per_day_constant,reach_200,fraction,0.0,8000
+calendar_168h,1_per_day_constant,reach_200_lo95,fraction,2.710505431213761e-20,8000
+calendar_168h,1_per_day_constant,reach_200_hi95,fraction,0.0004799518881599805,8000
+calendar_720h,1_per_day_constant,mean_count,round trips,28.96475,8000
+calendar_720h,1_per_day_constant,reach_30,fraction,0.451375,8000
+calendar_720h,1_per_day_constant,reach_30_lo95,fraction,0.4404963322055283,8000
+calendar_720h,1_per_day_constant,reach_30_hi95,fraction,0.4623003431155952,8000
+calendar_720h,1_per_day_constant,reach_200,fraction,0.0,8000
+calendar_720h,1_per_day_constant,reach_200_lo95,fraction,2.710505431213761e-20,8000
+calendar_720h,1_per_day_constant,reach_200_hi95,fraction,0.0004799518881599805,8000
+calendar_2160h,1_per_day_constant,mean_count,round trips,89.000625,8000
+calendar_2160h,1_per_day_constant,reach_30,fraction,1.0,8000
+calendar_2160h,1_per_day_constant,reach_30_lo95,fraction,0.99952004811184,8000
+calendar_2160h,1_per_day_constant,reach_30_hi95,fraction,1.0,8000
+calendar_2160h,1_per_day_constant,reach_200,fraction,0.0,8000
+calendar_2160h,1_per_day_constant,reach_200_lo95,fraction,2.710505431213761e-20,8000
+calendar_2160h,1_per_day_constant,reach_200_hi95,fraction,0.0004799518881599805,8000
+calendar_4320h,1_per_day_constant,mean_count,round trips,179.176625,8000
+calendar_4320h,1_per_day_constant,reach_30,fraction,1.0,8000
+calendar_4320h,1_per_day_constant,reach_30_lo95,fraction,0.99952004811184,8000
+calendar_4320h,1_per_day_constant,reach_30_hi95,fraction,1.0,8000
+calendar_4320h,1_per_day_constant,reach_200,fraction,0.0585,8000
+calendar_4320h,1_per_day_constant,reach_200_lo95,fraction,0.05356606829192348,8000
+calendar_4320h,1_per_day_constant,reach_200_hi95,fraction,0.06385772922532178,8000
+calendar_8760h,1_per_day_constant,mean_count,round trips,364.21025,8000
+calendar_8760h,1_per_day_constant,reach_30,fraction,1.0,8000
+calendar_8760h,1_per_day_constant,reach_30_lo95,fraction,0.99952004811184,8000
+calendar_8760h,1_per_day_constant,reach_30_hi95,fraction,1.0,8000
+calendar_8760h,1_per_day_constant,reach_200,fraction,1.0,8000
+calendar_8760h,1_per_day_constant,reach_200_lo95,fraction,0.99952004811184,8000
+calendar_8760h,1_per_day_constant,reach_200_hi95,fraction,1.0,8000
+calendar_72h,1_per_day_clustered,mean_count,round trips,1.9115,8000
+calendar_72h,1_per_day_clustered,reach_30,fraction,0.0,8000
+calendar_72h,1_per_day_clustered,reach_30_lo95,fraction,2.710505431213761e-20,8000
+calendar_72h,1_per_day_clustered,reach_30_hi95,fraction,0.0004799518881599805,8000
+calendar_72h,1_per_day_clustered,reach_200,fraction,0.0,8000
+calendar_72h,1_per_day_clustered,reach_200_lo95,fraction,2.710505431213761e-20,8000
+calendar_72h,1_per_day_clustered,reach_200_hi95,fraction,0.0004799518881599805,8000
+calendar_85h,1_per_day_clustered,mean_count,round trips,2.508375,8000
+calendar_85h,1_per_day_clustered,reach_30,fraction,0.0,8000
+calendar_85h,1_per_day_clustered,reach_30_lo95,fraction,2.710505431213761e-20,8000
+calendar_85h,1_per_day_clustered,reach_30_hi95,fraction,0.0004799518881599805,8000
+calendar_85h,1_per_day_clustered,reach_200,fraction,0.0,8000
+calendar_85h,1_per_day_clustered,reach_200_lo95,fraction,2.710505431213761e-20,8000
+calendar_85h,1_per_day_clustered,reach_200_hi95,fraction,0.0004799518881599805,8000
+calendar_168h,1_per_day_clustered,mean_count,round trips,5.924625,8000
+calendar_168h,1_per_day_clustered,reach_30,fraction,0.0,8000
+calendar_168h,1_per_day_clustered,reach_30_lo95,fraction,2.710505431213761e-20,8000
+calendar_168h,1_per_day_clustered,reach_30_hi95,fraction,0.0004799518881599805,8000
+calendar_168h,1_per_day_clustered,reach_200,fraction,0.0,8000
+calendar_168h,1_per_day_clustered,reach_200_lo95,fraction,2.710505431213761e-20,8000
+calendar_168h,1_per_day_clustered,reach_200_hi95,fraction,0.0004799518881599805,8000
+calendar_720h,1_per_day_clustered,mean_count,round trips,28.81575,8000
+calendar_720h,1_per_day_clustered,reach_30,fraction,0.47425,8000
+calendar_720h,1_per_day_clustered,reach_30_lo95,fraction,0.4633229855304396,8000
+calendar_720h,1_per_day_clustered,reach_30_hi95,fraction,0.4852017319918005,8000
+calendar_720h,1_per_day_clustered,reach_200,fraction,0.0,8000
+calendar_720h,1_per_day_clustered,reach_200_lo95,fraction,2.710505431213761e-20,8000
+calendar_720h,1_per_day_clustered,reach_200_hi95,fraction,0.0004799518881599805,8000
+calendar_2160h,1_per_day_clustered,mean_count,round trips,88.744,8000
+calendar_2160h,1_per_day_clustered,reach_30,fraction,0.988375,8000
+calendar_2160h,1_per_day_clustered,reach_30_lo95,fraction,0.9857806201444496,8000
+calendar_2160h,1_per_day_clustered,reach_30_hi95,fraction,0.99050058684879,8000
+calendar_2160h,1_per_day_clustered,reach_200,fraction,0.0,8000
+calendar_2160h,1_per_day_clustered,reach_200_lo95,fraction,2.710505431213761e-20,8000
+calendar_2160h,1_per_day_clustered,reach_200_hi95,fraction,0.0004799518881599805,8000
+calendar_4320h,1_per_day_clustered,mean_count,round trips,179.0675,8000
+calendar_4320h,1_per_day_clustered,reach_30,fraction,1.0,8000
+calendar_4320h,1_per_day_clustered,reach_30_lo95,fraction,0.99952004811184,8000
+calendar_4320h,1_per_day_clustered,reach_30_hi95,fraction,1.0,8000
+calendar_4320h,1_per_day_clustered,reach_200,fraction,0.29675,8000
+calendar_4320h,1_per_day_clustered,reach_200_lo95,fraction,0.2868390335672963,8000
+calendar_4320h,1_per_day_clustered,reach_200_hi95,fraction,0.30685606687524064,8000
+calendar_8760h,1_per_day_clustered,mean_count,round trips,363.512625,8000
+calendar_8760h,1_per_day_clustered,reach_30,fraction,1.0,8000
+calendar_8760h,1_per_day_clustered,reach_30_lo95,fraction,0.99952004811184,8000
+calendar_8760h,1_per_day_clustered,reach_30_hi95,fraction,1.0,8000
+calendar_8760h,1_per_day_clustered,reach_200,fraction,0.998625,8000
+calendar_8760h,1_per_day_clustered,reach_200_lo95,fraction,0.9975393397395135,8000
+calendar_8760h,1_per_day_clustered,reach_200_hi95,fraction,0.9992320282400188,8000
+calendar_72h,2_per_day_constant,mean_count,round trips,3.82125,8000
+calendar_72h,2_per_day_constant,reach_30,fraction,0.0,8000
+calendar_72h,2_per_day_constant,reach_30_lo95,fraction,2.710505431213761e-20,8000
+calendar_72h,2_per_day_constant,reach_30_hi95,fraction,0.0004799518881599805,8000
+calendar_72h,2_per_day_constant,reach_200,fraction,0.0,8000
+calendar_72h,2_per_day_constant,reach_200_lo95,fraction,2.710505431213761e-20,8000
+calendar_72h,2_per_day_constant,reach_200_hi95,fraction,0.0004799518881599805,8000
+calendar_85h,2_per_day_constant,mean_count,round trips,5.0115,8000
+calendar_85h,2_per_day_constant,reach_30,fraction,0.0,8000
+calendar_85h,2_per_day_constant,reach_30_lo95,fraction,2.710505431213761e-20,8000
+calendar_85h,2_per_day_constant,reach_30_hi95,fraction,0.0004799518881599805,8000
+calendar_85h,2_per_day_constant,reach_200,fraction,0.0,8000
+calendar_85h,2_per_day_constant,reach_200_lo95,fraction,2.710505431213761e-20,8000
+calendar_85h,2_per_day_constant,reach_200_hi95,fraction,0.0004799518881599805,8000
+calendar_168h,2_per_day_constant,mean_count,round trips,11.897125,8000
+calendar_168h,2_per_day_constant,reach_30,fraction,0.0,8000
+calendar_168h,2_per_day_constant,reach_30_lo95,fraction,2.710505431213761e-20,8000
+calendar_168h,2_per_day_constant,reach_30_hi95,fraction,0.0004799518881599805,8000
+calendar_168h,2_per_day_constant,reach_200,fraction,0.0,8000
+calendar_168h,2_per_day_constant,reach_200_lo95,fraction,2.710505431213761e-20,8000
+calendar_168h,2_per_day_constant,reach_200_hi95,fraction,0.0004799518881599805,8000
+calendar_720h,2_per_day_constant,mean_count,round trips,57.786875,8000
+calendar_720h,2_per_day_constant,reach_30,fraction,1.0,8000
+calendar_720h,2_per_day_constant,reach_30_lo95,fraction,0.99952004811184,8000
+calendar_720h,2_per_day_constant,reach_30_hi95,fraction,1.0,8000
+calendar_720h,2_per_day_constant,reach_200,fraction,0.0,8000
+calendar_720h,2_per_day_constant,reach_200_lo95,fraction,2.710505431213761e-20,8000
+calendar_720h,2_per_day_constant,reach_200_hi95,fraction,0.0004799518881599805,8000
+calendar_2160h,2_per_day_constant,mean_count,round trips,177.714375,8000
+calendar_2160h,2_per_day_constant,reach_30,fraction,1.0,8000
+calendar_2160h,2_per_day_constant,reach_30_lo95,fraction,0.99952004811184,8000
+calendar_2160h,2_per_day_constant,reach_30_hi95,fraction,1.0,8000
+calendar_2160h,2_per_day_constant,reach_200,fraction,0.038,8000
+calendar_2160h,2_per_day_constant,reach_200_lo95,fraction,0.03402718310428062,8000
+calendar_2160h,2_per_day_constant,reach_200_hi95,fraction,0.04241629244037919,8000
+calendar_4320h,2_per_day_constant,mean_count,round trips,358.038375,8000
+calendar_4320h,2_per_day_constant,reach_30,fraction,1.0,8000
+calendar_4320h,2_per_day_constant,reach_30_lo95,fraction,0.99952004811184,8000
+calendar_4320h,2_per_day_constant,reach_30_hi95,fraction,1.0,8000
+calendar_4320h,2_per_day_constant,reach_200,fraction,1.0,8000
+calendar_4320h,2_per_day_constant,reach_200_lo95,fraction,0.99952004811184,8000
+calendar_4320h,2_per_day_constant,reach_200_hi95,fraction,1.0,8000
+calendar_8760h,2_per_day_constant,mean_count,round trips,728.057375,8000
+calendar_8760h,2_per_day_constant,reach_30,fraction,1.0,8000
+calendar_8760h,2_per_day_constant,reach_30_lo95,fraction,0.99952004811184,8000
+calendar_8760h,2_per_day_constant,reach_30_hi95,fraction,1.0,8000
+calendar_8760h,2_per_day_constant,reach_200,fraction,1.0,8000
+calendar_8760h,2_per_day_constant,reach_200_lo95,fraction,0.99952004811184,8000
+calendar_8760h,2_per_day_constant,reach_200_hi95,fraction,1.0,8000
+calendar_72h,2_per_day_clustered,mean_count,round trips,3.832125,8000
+calendar_72h,2_per_day_clustered,reach_30,fraction,0.0,8000
+calendar_72h,2_per_day_clustered,reach_30_lo95,fraction,2.710505431213761e-20,8000
+calendar_72h,2_per_day_clustered,reach_30_hi95,fraction,0.0004799518881599805,8000
+calendar_72h,2_per_day_clustered,reach_200,fraction,0.0,8000
+calendar_72h,2_per_day_clustered,reach_200_lo95,fraction,2.710505431213761e-20,8000
+calendar_72h,2_per_day_clustered,reach_200_hi95,fraction,0.0004799518881599805,8000
+calendar_85h,2_per_day_clustered,mean_count,round trips,5.016875,8000
+calendar_85h,2_per_day_clustered,reach_30,fraction,0.0,8000
+calendar_85h,2_per_day_clustered,reach_30_lo95,fraction,2.710505431213761e-20,8000
+calendar_85h,2_per_day_clustered,reach_30_hi95,fraction,0.0004799518881599805,8000
+calendar_85h,2_per_day_clustered,reach_200,fraction,0.0,8000
+calendar_85h,2_per_day_clustered,reach_200_lo95,fraction,2.710505431213761e-20,8000
+calendar_85h,2_per_day_clustered,reach_200_hi95,fraction,0.0004799518881599805,8000
+calendar_168h,2_per_day_clustered,mean_count,round trips,11.839375,8000
+calendar_168h,2_per_day_clustered,reach_30,fraction,0.007125,8000
+calendar_168h,2_per_day_clustered,reach_30_lo95,fraction,0.0055038019913823,8000
+calendar_168h,2_per_day_clustered,reach_30_hi95,fraction,0.0092193105823714,8000
+calendar_168h,2_per_day_clustered,reach_200,fraction,0.0,8000
+calendar_168h,2_per_day_clustered,reach_200_lo95,fraction,2.710505431213761e-20,8000
+calendar_168h,2_per_day_clustered,reach_200_hi95,fraction,0.0004799518881599805,8000
+calendar_720h,2_per_day_clustered,mean_count,round trips,57.681375,8000
+calendar_720h,2_per_day_clustered,reach_30,fraction,0.744625,8000
+calendar_720h,2_per_day_clustered,reach_30_lo95,fraction,0.734953494830766,8000
+calendar_720h,2_per_day_clustered,reach_30_hi95,fraction,0.7540616887079518,8000
+calendar_720h,2_per_day_clustered,reach_200,fraction,0.0,8000
+calendar_720h,2_per_day_clustered,reach_200_lo95,fraction,2.710505431213761e-20,8000
+calendar_720h,2_per_day_clustered,reach_200_hi95,fraction,0.0004799518881599805,8000
+calendar_2160h,2_per_day_clustered,mean_count,round trips,177.374875,8000
+calendar_2160h,2_per_day_clustered,reach_30,fraction,1.0,8000
+calendar_2160h,2_per_day_clustered,reach_30_lo95,fraction,0.99952004811184,8000
+calendar_2160h,2_per_day_clustered,reach_30_hi95,fraction,1.0,8000
+calendar_2160h,2_per_day_clustered,reach_200,fraction,0.34275,8000
+calendar_2160h,2_per_day_clustered,reach_200_lo95,fraction,0.3324271250745255,8000
+calendar_2160h,2_per_day_clustered,reach_200_hi95,fraction,0.3532238197943008,8000
+calendar_4320h,2_per_day_clustered,mean_count,round trips,357.885,8000
+calendar_4320h,2_per_day_clustered,reach_30,fraction,1.0,8000
+calendar_4320h,2_per_day_clustered,reach_30_lo95,fraction,0.99952004811184,8000
+calendar_4320h,2_per_day_clustered,reach_30_hi95,fraction,1.0,8000
+calendar_4320h,2_per_day_clustered,reach_200,fraction,0.98425,8000
+calendar_4320h,2_per_day_clustered,reach_200_lo95,fraction,0.9812800293358487,8000
+calendar_4320h,2_per_day_clustered,reach_200_hi95,fraction,0.9867551372604683,8000
+calendar_8760h,2_per_day_clustered,mean_count,round trips,727.006625,8000
+calendar_8760h,2_per_day_clustered,reach_30,fraction,1.0,8000
+calendar_8760h,2_per_day_clustered,reach_30_lo95,fraction,0.99952004811184,8000
+calendar_8760h,2_per_day_clustered,reach_30_hi95,fraction,1.0,8000
+calendar_8760h,2_per_day_clustered,reach_200,fraction,1.0,8000
+calendar_8760h,2_per_day_clustered,reach_200_lo95,fraction,0.99952004811184,8000
+calendar_8760h,2_per_day_clustered,reach_200_hi95,fraction,1.0,8000
+calendar,arithmetic,minimum_hours_for_30,hours,85.0,30
+calendar,arithmetic,minimum_hours_for_200,hours,425.0,200
+power_rho_0_n23,fixed_oracle,false_pass,fraction,0.05341666666666667,12000
+power_rho_0_n23,fixed_oracle,false_pass_lo95,fraction,0.0495344537833917,12000
+power_rho_0_n23,fixed_oracle,false_pass_hi95,fraction,0.05758470996362936,12000
+power_rho_0_n23,fixed_iid_assumption,false_pass,fraction,0.05341666666666667,12000
+power_rho_0_n23,fixed_iid_assumption,false_pass_lo95,fraction,0.0495344537833917,12000
+power_rho_0_n23,fixed_iid_assumption,false_pass_hi95,fraction,0.05758470996362936,12000
+power_rho_0_n23,fixed_oracle_cost_5bps,pass,fraction,0.32575,12000
+power_rho_0_n23,fixed_oracle_cost_5bps,pass_lo95,fraction,0.3174217827891459,12000
+power_rho_0_n23,fixed_oracle_cost_5bps,pass_hi95,fraction,0.3341897438753476,12000
+power_rho_0_n23,fixed_oracle_cost_10bps,pass,fraction,0.14958333333333335,12000
+power_rho_0_n23,fixed_oracle_cost_10bps,pass_lo95,fraction,0.14331412404758098,12000
+power_rho_0_n23,fixed_oracle_cost_10bps,pass_hi95,fraction,0.15607682268804574,12000
+power_rho_0_n23,fixed_oracle_cost_15bps,pass,fraction,0.05341666666666667,12000
+power_rho_0_n23,fixed_oracle_cost_15bps,pass_lo95,fraction,0.0495344537833917,12000
+power_rho_0_n23,fixed_oracle_cost_15bps,pass_hi95,fraction,0.05758470996362936,12000
+power_rho_0_n23,fixed_oracle_cost_20bps,pass,fraction,0.011583333333333333,12000
+power_rho_0_n23,fixed_oracle_cost_20bps,pass_lo95,fraction,0.009819120299184353,12000
+power_rho_0_n23,fixed_oracle_cost_20bps,pass_hi95,fraction,0.013660151714491786,12000
+power_rho_0_n30,fixed_oracle,false_pass,fraction,0.05225,12000
+power_rho_0_n30,fixed_oracle,false_pass_lo95,fraction,0.048409840483235,12000
+power_rho_0_n30,fixed_oracle,false_pass_hi95,fraction,0.056376736641740574,12000
+power_rho_0_n30,fixed_iid_assumption,false_pass,fraction,0.05225,12000
+power_rho_0_n30,fixed_iid_assumption,false_pass_lo95,fraction,0.048409840483235,12000
+power_rho_0_n30,fixed_iid_assumption,false_pass_hi95,fraction,0.056376736641740574,12000
+power_rho_0_n30,fixed_oracle_cost_5bps,pass,fraction,0.39108333333333334,12000
+power_rho_0_n30,fixed_oracle_cost_5bps,pass_lo95,fraction,0.3823883743187566,12000
+power_rho_0_n30,fixed_oracle_cost_5bps,pass_hi95,fraction,0.3998480031802837,12000
+power_rho_0_n30,fixed_oracle_cost_10bps,pass,fraction,0.1675,12000
+power_rho_0_n30,fixed_oracle_cost_10bps,pass_lo95,fraction,0.16092538929917846,12000
+power_rho_0_n30,fixed_oracle_cost_10bps,pass_hi95,fraction,0.17428742341786094,12000
+power_rho_0_n30,fixed_oracle_cost_15bps,pass,fraction,0.05225,12000
+power_rho_0_n30,fixed_oracle_cost_15bps,pass_lo95,fraction,0.048409840483235,12000
+power_rho_0_n30,fixed_oracle_cost_15bps,pass_hi95,fraction,0.056376736641740574,12000
+power_rho_0_n30,fixed_oracle_cost_20bps,pass,fraction,0.009916666666666667,12000
+power_rho_0_n30,fixed_oracle_cost_20bps,pass_lo95,fraction,0.008293994417409111,12000
+power_rho_0_n30,fixed_oracle_cost_20bps,pass_hi95,fraction,0.011853010993344923,12000
+power_rho_0_n50,fixed_oracle,false_pass,fraction,0.04725,12000
+power_rho_0_n50,fixed_oracle,false_pass_lo95,fraction,0.04359654249059328,12000
+power_rho_0_n50,fixed_oracle,false_pass_hi95,fraction,0.051193234825615976,12000
+power_rho_0_n50,fixed_iid_assumption,false_pass,fraction,0.04725,12000
+power_rho_0_n50,fixed_iid_assumption,false_pass_lo95,fraction,0.04359654249059328,12000
+power_rho_0_n50,fixed_iid_assumption,false_pass_hi95,fraction,0.051193234825615976,12000
+power_rho_0_n50,fixed_oracle_cost_5bps,pass,fraction,0.5518333333333333,12000
+power_rho_0_n50,fixed_oracle_cost_5bps,pass_lo95,fraction,0.5429203833631563,12000
+power_rho_0_n50,fixed_oracle_cost_5bps,pass_hi95,fraction,0.5607131079877211,12000
+power_rho_0_n50,fixed_oracle_cost_10bps,pass,fraction,0.22358333333333333,12000
+power_rho_0_n50,fixed_oracle_cost_10bps,pass_lo95,fraction,0.2162178554711787,12000
+power_rho_0_n50,fixed_oracle_cost_10bps,pass_hi95,fraction,0.23112572843418958,12000
+power_rho_0_n50,fixed_oracle_cost_15bps,pass,fraction,0.04725,12000
+power_rho_0_n50,fixed_oracle_cost_15bps,pass_lo95,fraction,0.04359654249059328,12000
+power_rho_0_n50,fixed_oracle_cost_15bps,pass_hi95,fraction,0.051193234825615976,12000
+power_rho_0_n50,fixed_oracle_cost_20bps,pass,fraction,0.005916666666666666,12000
+power_rho_0_n50,fixed_oracle_cost_20bps,pass_lo95,fraction,0.004693752625017069,12000
+power_rho_0_n50,fixed_oracle_cost_20bps,pass_hi95,fraction,0.007455812938723904,12000
+power_rho_0_n100,fixed_oracle,false_pass,fraction,0.048666666666666664,12000
+power_rho_0_n100,fixed_oracle,false_pass_lo95,fraction,0.04495919619651618,12000
+power_rho_0_n100,fixed_oracle,false_pass_hi95,fraction,0.052663007732176866,12000
+power_rho_0_n100,fixed_iid_assumption,false_pass,fraction,0.048666666666666664,12000
+power_rho_0_n100,fixed_iid_assumption,false_pass_lo95,fraction,0.04495919619651618,12000
+power_rho_0_n100,fixed_iid_assumption,false_pass_hi95,fraction,0.052663007732176866,12000
+power_rho_0_n100,fixed_oracle_cost_5bps,pass,fraction,0.8071666666666667,12000
+power_rho_0_n100,fixed_oracle_cost_5bps,pass_lo95,fraction,0.8000100246151807,12000
+power_rho_0_n100,fixed_oracle_cost_5bps,pass_hi95,fraction,0.814126710303364,12000
+power_rho_0_n100,fixed_oracle_cost_10bps,pass,fraction,0.34525,12000
+power_rho_0_n100,fixed_oracle_cost_10bps,pass_lo95,fraction,0.3367940214804549,12000
+power_rho_0_n100,fixed_oracle_cost_10bps,pass_hi95,fraction,0.35380502443822737,12000
+power_rho_0_n100,fixed_oracle_cost_15bps,pass,fraction,0.048666666666666664,12000
+power_rho_0_n100,fixed_oracle_cost_15bps,pass_lo95,fraction,0.04495919619651618,12000
+power_rho_0_n100,fixed_oracle_cost_15bps,pass_hi95,fraction,0.052663007732176866,12000
+power_rho_0_n100,fixed_oracle_cost_20bps,pass,fraction,0.0015,12000
+power_rho_0_n100,fixed_oracle_cost_20bps,pass_lo95,fraction,0.000949066082902604,12000
+power_rho_0_n100,fixed_oracle_cost_20bps,pass_hi95,fraction,0.002369992983094783,12000
+power_rho_0_n150,fixed_oracle,false_pass,fraction,0.052583333333333336,12000
+power_rho_0_n150,fixed_oracle,false_pass_lo95,fraction,0.04873110307982489,12000
+power_rho_0_n150,fixed_oracle,false_pass_hi95,fraction,0.05672192736573512,12000
+power_rho_0_n150,fixed_iid_assumption,false_pass,fraction,0.052583333333333336,12000
+power_rho_0_n150,fixed_iid_assumption,false_pass_lo95,fraction,0.04873110307982489,12000
+power_rho_0_n150,fixed_iid_assumption,false_pass_hi95,fraction,0.05672192736573512,12000
+power_rho_0_n150,fixed_oracle_cost_5bps,pass,fraction,0.9189166666666667,12000
+power_rho_0_n150,fixed_oracle_cost_5bps,pass_lo95,fraction,0.9138977080102976,12000
+power_rho_0_n150,fixed_oracle_cost_5bps,pass_hi95,fraction,0.9236675026341744,12000
+power_rho_0_n150,fixed_oracle_cost_10bps,pass,fraction,0.4569166666666667,12000
+power_rho_0_n150,fixed_oracle_cost_10bps,pass_lo95,fraction,0.4480191714277409,12000
+power_rho_0_n150,fixed_oracle_cost_10bps,pass_hi95,fraction,0.46584173688672265,12000
+power_rho_0_n150,fixed_oracle_cost_15bps,pass,fraction,0.052583333333333336,12000
+power_rho_0_n150,fixed_oracle_cost_15bps,pass_lo95,fraction,0.04873110307982489,12000
+power_rho_0_n150,fixed_oracle_cost_15bps,pass_hi95,fraction,0.05672192736573512,12000
+power_rho_0_n150,fixed_oracle_cost_20bps,pass,fraction,0.00075,12000
+power_rho_0_n150,fixed_oracle_cost_20bps,pass_lo95,fraction,0.00039463787482792753,12000
+power_rho_0_n150,fixed_oracle_cost_20bps,pass_hi95,fraction,0.0014249012198545106,12000
+power_rho_0_n200,fixed_oracle,false_pass,fraction,0.051166666666666666,12000
+power_rho_0_n200,fixed_oracle,false_pass_lo95,fraction,0.047366049903429325,12000
+power_rho_0_n200,fixed_oracle,false_pass_hi95,fraction,0.055254553929646885,12000
+power_rho_0_n200,fixed_iid_assumption,false_pass,fraction,0.051166666666666666,12000
+power_rho_0_n200,fixed_iid_assumption,false_pass_lo95,fraction,0.047366049903429325,12000
+power_rho_0_n200,fixed_iid_assumption,false_pass_hi95,fraction,0.055254553929646885,12000
+power_rho_0_n200,fixed_oracle_cost_5bps,pass,fraction,0.9711666666666666,12000
+power_rho_0_n200,fixed_oracle_cost_5bps,pass_lo95,fraction,0.9680185685374969,12000
+power_rho_0_n200,fixed_oracle_cost_5bps,pass_hi95,fraction,0.974013200108583,12000
+power_rho_0_n200,fixed_oracle_cost_10bps,pass,fraction,0.5493333333333333,12000
+power_rho_0_n200,fixed_oracle_cost_10bps,pass_lo95,fraction,0.54041663708089,12000
+power_rho_0_n200,fixed_oracle_cost_10bps,pass_hi95,fraction,0.5582184543656044,12000
+power_rho_0_n200,fixed_oracle_cost_15bps,pass,fraction,0.051166666666666666,12000
+power_rho_0_n200,fixed_oracle_cost_15bps,pass_lo95,fraction,0.047366049903429325,12000
+power_rho_0_n200,fixed_oracle_cost_15bps,pass_hi95,fraction,0.055254553929646885,12000
+power_rho_0_n200,fixed_oracle_cost_20bps,pass,fraction,0.0003333333333333333,12000
+power_rho_0_n200,fixed_oracle_cost_20bps,pass_lo95,fraction,0.0001296342180783187,12000
+power_rho_0_n200,fixed_oracle_cost_20bps,pass_hi95,fraction,0.0008568382258735926,12000
+power_rho_0_n250,fixed_oracle,false_pass,fraction,0.04858333333333333,12000
+power_rho_0_n250,fixed_oracle,false_pass_lo95,fraction,0.044879014846108636,12000
+power_rho_0_n250,fixed_oracle,false_pass_hi95,fraction,0.052576575752438306,12000
+power_rho_0_n250,fixed_iid_assumption,false_pass,fraction,0.04858333333333333,12000
+power_rho_0_n250,fixed_iid_assumption,false_pass_lo95,fraction,0.044879014846108636,12000
+power_rho_0_n250,fixed_iid_assumption,false_pass_hi95,fraction,0.052576575752438306,12000
+power_rho_0_n250,fixed_oracle_cost_5bps,pass,fraction,0.98925,12000
+power_rho_0_n250,fixed_oracle_cost_5bps,pass_lo95,fraction,0.9872420156905315,12000
+power_rho_0_n250,fixed_oracle_cost_5bps,pass_hi95,fraction,0.9909448455972534,12000
+power_rho_0_n250,fixed_oracle_cost_10bps,pass,fraction,0.6345833333333334,12000
+power_rho_0_n250,fixed_oracle_cost_10bps,pass_lo95,fraction,0.6259257278970803,12000
+power_rho_0_n250,fixed_oracle_cost_10bps,pass_hi95,fraction,0.64315480028888,12000
+power_rho_0_n250,fixed_oracle_cost_15bps,pass,fraction,0.04858333333333333,12000
+power_rho_0_n250,fixed_oracle_cost_15bps,pass_lo95,fraction,0.044879014846108636,12000
+power_rho_0_n250,fixed_oracle_cost_15bps,pass_hi95,fraction,0.052576575752438306,12000
+power_rho_0_n250,fixed_oracle_cost_20bps,pass,fraction,0.00025,12000
+power_rho_0_n250,fixed_oracle_cost_20bps,pass_lo95,fraction,8.502612075945309e-05,12000
+power_rho_0_n250,fixed_oracle_cost_20bps,pass_hi95,fraction,0.0007348329930463527,12000
+power_rho_0_n300,fixed_oracle,false_pass,fraction,0.048,12000
+power_rho_0_n300,fixed_oracle,false_pass_lo95,fraction,0.04431783311495189,12000
+power_rho_0_n300,fixed_oracle,false_pass_hi95,fraction,0.05197146417257232,12000
+power_rho_0_n300,fixed_iid_assumption,false_pass,fraction,0.048,12000
+power_rho_0_n300,fixed_iid_assumption,false_pass_lo95,fraction,0.04431783311495189,12000
+power_rho_0_n300,fixed_iid_assumption,false_pass_hi95,fraction,0.05197146417257232,12000
+power_rho_0_n300,fixed_oracle_cost_5bps,pass,fraction,0.9963333333333333,12000
+power_rho_0_n300,fixed_oracle_cost_5bps,pass_lo95,fraction,0.9950816431600642,12000
+power_rho_0_n300,fixed_oracle_cost_5bps,pass_hi95,fraction,0.9972673511901395,12000
+power_rho_0_n300,fixed_oracle_cost_10bps,pass,fraction,0.7024166666666667,12000
+power_rho_0_n300,fixed_oracle_cost_10bps,pass_lo95,fraction,0.6941728313764838,12000
+power_rho_0_n300,fixed_oracle_cost_10bps,pass_hi95,fraction,0.7105309475484064,12000
+power_rho_0_n300,fixed_oracle_cost_15bps,pass,fraction,0.048,12000
+power_rho_0_n300,fixed_oracle_cost_15bps,pass_lo95,fraction,0.04431783311495189,12000
+power_rho_0_n300,fixed_oracle_cost_15bps,pass_hi95,fraction,0.05197146417257232,12000
+power_rho_0_n300,fixed_oracle_cost_20bps,pass,fraction,0.0,12000
+power_rho_0_n300,fixed_oracle_cost_20bps,pass_lo95,fraction,0.0,12000
+power_rho_0_n300,fixed_oracle_cost_20bps,pass_hi95,fraction,0.0003200191233674895,12000
+power_rho_0_n350,fixed_oracle,false_pass,fraction,0.05175,12000
+power_rho_0_n350,fixed_oracle,false_pass_lo95,fraction,0.04792803107656211,12000
+power_rho_0_n350,fixed_oracle,false_pass_hi95,fraction,0.05585886606753684,12000
+power_rho_0_n350,fixed_iid_assumption,false_pass,fraction,0.05175,12000
+power_rho_0_n350,fixed_iid_assumption,false_pass_lo95,fraction,0.04792803107656211,12000
+power_rho_0_n350,fixed_iid_assumption,false_pass_hi95,fraction,0.05585886606753684,12000
+power_rho_0_n350,fixed_oracle_cost_5bps,pass,fraction,0.9986666666666667,12000
+power_rho_0_n350,fixed_oracle_cost_5bps,pass_lo95,fraction,0.9978350793820965,12000
+power_rho_0_n350,fixed_oracle_cost_5bps,pass_hi95,fraction,0.9991790882121985,12000
+power_rho_0_n350,fixed_oracle_cost_10bps,pass,fraction,0.75625,12000
+power_rho_0_n350,fixed_oracle_cost_10bps,pass_lo95,fraction,0.7484869958204053,12000
+power_rho_0_n350,fixed_oracle_cost_10bps,pass_hi95,fraction,0.7638489943788688,12000
+power_rho_0_n350,fixed_oracle_cost_15bps,pass,fraction,0.05175,12000
+power_rho_0_n350,fixed_oracle_cost_15bps,pass_lo95,fraction,0.04792803107656211,12000
+power_rho_0_n350,fixed_oracle_cost_15bps,pass_hi95,fraction,0.05585886606753684,12000
+power_rho_0_n350,fixed_oracle_cost_20bps,pass,fraction,0.0,12000
+power_rho_0_n350,fixed_oracle_cost_20bps,pass_lo95,fraction,0.0,12000
+power_rho_0_n350,fixed_oracle_cost_20bps,pass_hi95,fraction,0.0003200191233674895,12000
+power_rho_0_n400,fixed_oracle,false_pass,fraction,0.04875,12000
+power_rho_0_n400,fixed_oracle,false_pass_lo95,fraction,0.045039380656948055,12000
+power_rho_0_n400,fixed_oracle,false_pass_hi95,fraction,0.0527494366018911,12000
+power_rho_0_n400,fixed_iid_assumption,false_pass,fraction,0.04875,12000
+power_rho_0_n400,fixed_iid_assumption,false_pass_lo95,fraction,0.045039380656948055,12000
+power_rho_0_n400,fixed_iid_assumption,false_pass_hi95,fraction,0.0527494366018911,12000
+power_rho_0_n400,fixed_oracle_cost_5bps,pass,fraction,0.9993333333333333,12000
+power_rho_0_n400,fixed_oracle_cost_5bps,pass_lo95,fraction,0.9986849281922668,12000
+power_rho_0_n400,fixed_oracle_cost_5bps,pass_hi95,fraction,0.9996621460431968,12000
+power_rho_0_n400,fixed_oracle_cost_10bps,pass,fraction,0.8018333333333333,12000
+power_rho_0_n400,fixed_oracle_cost_10bps,pass_lo95,fraction,0.7946051707180871,12000
+power_rho_0_n400,fixed_oracle_cost_10bps,pass_hi95,fraction,0.8088683110711067,12000
+power_rho_0_n400,fixed_oracle_cost_15bps,pass,fraction,0.04875,12000
+power_rho_0_n400,fixed_oracle_cost_15bps,pass_lo95,fraction,0.045039380656948055,12000
+power_rho_0_n400,fixed_oracle_cost_15bps,pass_hi95,fraction,0.0527494366018911,12000
+power_rho_0_n400,fixed_oracle_cost_20bps,pass,fraction,0.0,12000
+power_rho_0_n400,fixed_oracle_cost_20bps,pass_lo95,fraction,0.0,12000
+power_rho_0_n400,fixed_oracle_cost_20bps,pass_hi95,fraction,0.0003200191233674895,12000
+power_rho_0,fixed_equivalent_alpha_div_1_effect_5bps,first_80pct_power_count,round trips,396.0,10000
+power_rho_0,fixed_equivalent_alpha_div_1_effect_10bps,first_80pct_power_count,round trips,99.0,10000
+power_rho_0,fixed_equivalent_alpha_div_5_effect_5bps,first_80pct_power_count,round trips,643.0,10000
+power_rho_0,fixed_equivalent_alpha_div_5_effect_10bps,first_80pct_power_count,round trips,161.0,10000
+power_rho_0,fixed_equivalent_alpha_div_40_effect_5bps,first_80pct_power_count,round trips,957.0,10000
+power_rho_0,fixed_equivalent_alpha_div_40_effect_10bps,first_80pct_power_count,round trips,240.0,10000
+power_rho_0,1_attempts_1_looks_controlled,family_false_pass,fraction,0.04875,12000
+power_rho_0,1_attempts_1_looks_controlled,family_false_pass_lo95,fraction,0.045039380656948055,12000
+power_rho_0,1_attempts_1_looks_controlled,family_false_pass_hi95,fraction,0.0527494366018911,12000
+power_rho_0,1_attempts_1_looks_controlled,correct_first_pass_effect_5bps,fraction,0.8018333333333333,12000
+power_rho_0,1_attempts_1_looks_controlled,correct_first_pass_effect_5bps_lo95,fraction,0.7946051707180871,12000
+power_rho_0,1_attempts_1_looks_controlled,correct_first_pass_effect_5bps_hi95,fraction,0.8088683110711067,12000
+power_rho_0,1_attempts_1_looks_controlled,wrong_or_tied_first_pass_effect_5bps,fraction,0.0,12000
+power_rho_0,1_attempts_1_looks_controlled,wrong_or_tied_first_pass_effect_5bps_lo95,fraction,0.0,12000
+power_rho_0,1_attempts_1_looks_controlled,wrong_or_tied_first_pass_effect_5bps_hi95,fraction,0.0003200191233674895,12000
+power_rho_0,1_attempts_1_looks_controlled,median_detection_count_effect_5bps,round trips,400.0,9622
+power_rho_0,1_attempts_1_looks_controlled,correct_first_pass_effect_10bps,fraction,0.9993333333333333,12000
+power_rho_0,1_attempts_1_looks_controlled,correct_first_pass_effect_10bps_lo95,fraction,0.9986849281922668,12000
+power_rho_0,1_attempts_1_looks_controlled,correct_first_pass_effect_10bps_hi95,fraction,0.9996621460431968,12000
+power_rho_0,1_attempts_1_looks_controlled,wrong_or_tied_first_pass_effect_10bps,fraction,0.0,12000
+power_rho_0,1_attempts_1_looks_controlled,wrong_or_tied_first_pass_effect_10bps_lo95,fraction,0.0,12000
+power_rho_0,1_attempts_1_looks_controlled,wrong_or_tied_first_pass_effect_10bps_hi95,fraction,0.0003200191233674895,12000
+power_rho_0,1_attempts_1_looks_controlled,median_detection_count_effect_10bps,round trips,400.0,11992
+power_rho_0,1_attempts_5_looks_unadjusted,family_false_pass,fraction,0.104,12000
+power_rho_0,1_attempts_5_looks_unadjusted,family_false_pass_lo95,fraction,0.09866442751979917,12000
+power_rho_0,1_attempts_5_looks_unadjusted,family_false_pass_hi95,fraction,0.10958902762590786,12000
+power_rho_0,1_attempts_5_looks_unadjusted,correct_first_pass_effect_5bps,fraction,0.85225,12000
+power_rho_0,1_attempts_5_looks_unadjusted,correct_first_pass_effect_5bps_lo95,fraction,0.845788297336111,12000
+power_rho_0,1_attempts_5_looks_unadjusted,correct_first_pass_effect_5bps_hi95,fraction,0.8584862491914764,12000
+power_rho_0,1_attempts_5_looks_unadjusted,wrong_or_tied_first_pass_effect_5bps,fraction,0.0,12000
+power_rho_0,1_attempts_5_looks_unadjusted,wrong_or_tied_first_pass_effect_5bps_lo95,fraction,0.0,12000
+power_rho_0,1_attempts_5_looks_unadjusted,wrong_or_tied_first_pass_effect_5bps_hi95,fraction,0.0003200191233674895,12000
+power_rho_0,1_attempts_5_looks_unadjusted,median_detection_count_effect_5bps,round trips,200.0,10227
+power_rho_0,1_attempts_5_looks_unadjusted,correct_first_pass_effect_10bps,fraction,0.9996666666666667,12000
+power_rho_0,1_attempts_5_looks_unadjusted,correct_first_pass_effect_10bps_lo95,fraction,0.9991431617741264,12000
+power_rho_0,1_attempts_5_looks_unadjusted,correct_first_pass_effect_10bps_hi95,fraction,0.9998703657819217,12000
+power_rho_0,1_attempts_5_looks_unadjusted,wrong_or_tied_first_pass_effect_10bps,fraction,0.0,12000
+power_rho_0,1_attempts_5_looks_unadjusted,wrong_or_tied_first_pass_effect_10bps_lo95,fraction,0.0,12000
+power_rho_0,1_attempts_5_looks_unadjusted,wrong_or_tied_first_pass_effect_10bps_hi95,fraction,0.0003200191233674895,12000
+power_rho_0,1_attempts_5_looks_unadjusted,median_detection_count_effect_10bps,round trips,200.0,11996
+power_rho_0,1_attempts_5_looks_controlled,family_false_pass,fraction,0.022166666666666668,12000
+power_rho_0,1_attempts_5_looks_controlled,family_false_pass_lo95,fraction,0.019681421079945454,12000
+power_rho_0,1_attempts_5_looks_controlled,family_false_pass_hi95,fraction,0.024957743862286077,12000
+power_rho_0,1_attempts_5_looks_controlled,correct_first_pass_effect_5bps,fraction,0.6395,12000
+power_rho_0,1_attempts_5_looks_controlled,correct_first_pass_effect_5bps_lo95,fraction,0.6308658799521384,12000
+power_rho_0,1_attempts_5_looks_controlled,correct_first_pass_effect_5bps_hi95,fraction,0.648044834712442,12000
+power_rho_0,1_attempts_5_looks_controlled,wrong_or_tied_first_pass_effect_5bps,fraction,0.0,12000
+power_rho_0,1_attempts_5_looks_controlled,wrong_or_tied_first_pass_effect_5bps_lo95,fraction,0.0,12000
+power_rho_0,1_attempts_5_looks_controlled,wrong_or_tied_first_pass_effect_5bps_hi95,fraction,0.0003200191233674895,12000
+power_rho_0,1_attempts_5_looks_controlled,median_detection_count_effect_5bps,round trips,250.0,7674
+power_rho_0,1_attempts_5_looks_controlled,correct_first_pass_effect_10bps,fraction,0.99775,12000
+power_rho_0,1_attempts_5_looks_controlled,correct_first_pass_effect_10bps_lo95,fraction,0.996728274349495,12000
+power_rho_0,1_attempts_5_looks_controlled,correct_first_pass_effect_10bps_hi95,fraction,0.9984531466131927,12000
+power_rho_0,1_attempts_5_looks_controlled,wrong_or_tied_first_pass_effect_10bps,fraction,0.0,12000
+power_rho_0,1_attempts_5_looks_controlled,wrong_or_tied_first_pass_effect_10bps_lo95,fraction,0.0,12000
+power_rho_0,1_attempts_5_looks_controlled,wrong_or_tied_first_pass_effect_10bps_hi95,fraction,0.0003200191233674895,12000
+power_rho_0,1_attempts_5_looks_controlled,median_detection_count_effect_10bps,round trips,200.0,11973
+power_rho_0,8_attempts_1_looks_unadjusted,family_false_pass,fraction,0.21791666666666668,12000
+power_rho_0,8_attempts_1_looks_unadjusted,family_false_pass_lo95,fraction,0.21062123050175413,12000
+power_rho_0,8_attempts_1_looks_unadjusted,family_false_pass_hi95,fraction,0.225392646953679,12000
+power_rho_0,8_attempts_1_looks_unadjusted,correct_first_pass_effect_5bps,fraction,0.6030833333333333,12000
+power_rho_0,8_attempts_1_looks_unadjusted,correct_first_pass_effect_5bps_lo95,fraction,0.5942978998752985,12000
+power_rho_0,8_attempts_1_looks_unadjusted,correct_first_pass_effect_5bps_hi95,fraction,0.6118027895154338,12000
+power_rho_0,8_attempts_1_looks_unadjusted,wrong_or_tied_first_pass_effect_5bps,fraction,0.20341666666666666,12000
+power_rho_0,8_attempts_1_looks_unadjusted,wrong_or_tied_first_pass_effect_5bps_lo95,fraction,0.19630988673756739,12000
+power_rho_0,8_attempts_1_looks_unadjusted,wrong_or_tied_first_pass_effect_5bps_hi95,fraction,0.21071327127244338,12000
+power_rho_0,8_attempts_1_looks_unadjusted,median_detection_count_effect_5bps,round trips,400.0,7237
+power_rho_0,8_attempts_1_looks_unadjusted,correct_first_pass_effect_10bps,fraction,0.7959166666666667,12000
+power_rho_0,8_attempts_1_looks_unadjusted,correct_first_pass_effect_10bps_lo95,fraction,0.7886115073135336,12000
+power_rho_0,8_attempts_1_looks_unadjusted,correct_first_pass_effect_10bps_hi95,fraction,0.8030324280352867,12000
+power_rho_0,8_attempts_1_looks_unadjusted,wrong_or_tied_first_pass_effect_10bps,fraction,0.20341666666666666,12000
+power_rho_0,8_attempts_1_looks_unadjusted,wrong_or_tied_first_pass_effect_10bps_lo95,fraction,0.19630988673756739,12000
+power_rho_0,8_attempts_1_looks_unadjusted,wrong_or_tied_first_pass_effect_10bps_hi95,fraction,0.21071327127244338,12000
+power_rho_0,8_attempts_1_looks_unadjusted,median_detection_count_effect_10bps,round trips,400.0,9551
+power_rho_0,8_attempts_1_looks_controlled,family_false_pass,fraction,0.03766666666666667,12000
+power_rho_0,8_attempts_1_looks_controlled,family_false_pass_lo95,fraction,0.03440553014624455,12000
+power_rho_0,8_attempts_1_looks_controlled,family_false_pass_hi95,fraction,0.04122371420316259,12000
+power_rho_0,8_attempts_1_looks_controlled,correct_first_pass_effect_5bps,fraction,0.46558333333333335,12000
+power_rho_0,8_attempts_1_looks_controlled,correct_first_pass_effect_5bps_lo95,fraction,0.4566710162609329,12000
+power_rho_0,8_attempts_1_looks_controlled,correct_first_pass_effect_5bps_hi95,fraction,0.47451767838872555,12000
+power_rho_0,8_attempts_1_looks_controlled,wrong_or_tied_first_pass_effect_5bps,fraction,0.034083333333333334,12000
+power_rho_0,8_attempts_1_looks_controlled,wrong_or_tied_first_pass_effect_5bps_lo95,fraction,0.030983159939894294,12000
+power_rho_0,8_attempts_1_looks_controlled,wrong_or_tied_first_pass_effect_5bps_hi95,fraction,0.037481711213230295,12000
+power_rho_0,8_attempts_1_looks_controlled,median_detection_count_effect_5bps,round trips,400.0,5587
+power_rho_0,8_attempts_1_looks_controlled,correct_first_pass_effect_10bps,fraction,0.9600833333333333,12000
+power_rho_0,8_attempts_1_looks_controlled,correct_first_pass_effect_10bps_lo95,fraction,0.9564309765298172,12000
+power_rho_0,8_attempts_1_looks_controlled,correct_first_pass_effect_10bps_hi95,fraction,0.9634412192068306,12000
+power_rho_0,8_attempts_1_looks_controlled,wrong_or_tied_first_pass_effect_10bps,fraction,0.034083333333333334,12000
+power_rho_0,8_attempts_1_looks_controlled,wrong_or_tied_first_pass_effect_10bps_lo95,fraction,0.030983159939894294,12000
+power_rho_0,8_attempts_1_looks_controlled,wrong_or_tied_first_pass_effect_10bps_hi95,fraction,0.037481711213230295,12000
+power_rho_0,8_attempts_1_looks_controlled,median_detection_count_effect_10bps,round trips,400.0,11521
+power_rho_0,8_attempts_5_looks_unadjusted,family_false_pass,fraction,0.3799166666666667,12000
+power_rho_0,8_attempts_5_looks_unadjusted,family_false_pass_lo95,fraction,0.37127226316297457,12000
+power_rho_0,8_attempts_5_looks_unadjusted,family_false_pass_hi95,fraction,0.38863792809648756,12000
+power_rho_0,8_attempts_5_looks_unadjusted,correct_first_pass_effect_5bps,fraction,0.6268333333333334,12000
+power_rho_0,8_attempts_5_looks_unadjusted,correct_first_pass_effect_5bps_lo95,fraction,0.618140670590189,12000
+power_rho_0,8_attempts_5_looks_unadjusted,correct_first_pass_effect_5bps_hi95,fraction,0.6354448178921835,12000
+power_rho_0,8_attempts_5_looks_unadjusted,wrong_or_tied_first_pass_effect_5bps,fraction,0.23616666666666666,12000
+power_rho_0,8_attempts_5_looks_unadjusted,wrong_or_tied_first_pass_effect_5bps_lo95,fraction,0.22865267686322338,12000
+power_rho_0,8_attempts_5_looks_unadjusted,wrong_or_tied_first_pass_effect_5bps_hi95,fraction,0.24384951989420683,12000
+power_rho_0,8_attempts_5_looks_unadjusted,median_detection_count_effect_5bps,round trips,200.0,7522
+power_rho_0,8_attempts_5_looks_unadjusted,correct_first_pass_effect_10bps,fraction,0.7935,12000
+power_rho_0,8_attempts_5_looks_unadjusted,correct_first_pass_effect_10bps_lo95,fraction,0.7861640832568986,12000
+power_rho_0,8_attempts_5_looks_unadjusted,correct_first_pass_effect_10bps_hi95,fraction,0.8006480655176846,12000
+power_rho_0,8_attempts_5_looks_unadjusted,wrong_or_tied_first_pass_effect_10bps,fraction,0.20616666666666666,12000
+power_rho_0,8_attempts_5_looks_unadjusted,wrong_or_tied_first_pass_effect_10bps_lo95,fraction,0.19902303337918653,12000
+power_rho_0,8_attempts_5_looks_unadjusted,wrong_or_tied_first_pass_effect_10bps_hi95,fraction,0.21349836452564575,12000
+power_rho_0,8_attempts_5_looks_unadjusted,median_detection_count_effect_10bps,round trips,200.0,9522
+power_rho_0,8_attempts_5_looks_controlled,family_false_pass,fraction,0.023,12000
+power_rho_0,8_attempts_5_looks_controlled,family_false_pass_lo95,fraction,0.020466676025258892,12000
+power_rho_0,8_attempts_5_looks_controlled,family_false_pass_hi95,fraction,0.02583862221843369,12000
+power_rho_0,8_attempts_5_looks_controlled,correct_first_pass_effect_5bps,fraction,0.35108333333333336,12000
+power_rho_0,8_attempts_5_looks_controlled,correct_first_pass_effect_5bps_lo95,fraction,0.3425922394704028,12000
+power_rho_0,8_attempts_5_looks_controlled,correct_first_pass_effect_5bps_hi95,fraction,0.35966973955850684,12000
+power_rho_0,8_attempts_5_looks_controlled,wrong_or_tied_first_pass_effect_5bps,fraction,0.013416666666666667,12000
+power_rho_0,8_attempts_5_looks_controlled,wrong_or_tied_first_pass_effect_5bps_lo95,fraction,0.011508349764558225,12000
+power_rho_0,8_attempts_5_looks_controlled,wrong_or_tied_first_pass_effect_5bps_hi95,fraction,0.01563641551233224,12000
+power_rho_0,8_attempts_5_looks_controlled,median_detection_count_effect_5bps,round trips,300.0,4213
+power_rho_0,8_attempts_5_looks_controlled,correct_first_pass_effect_10bps,fraction,0.97325,12000
+power_rho_0,8_attempts_5_looks_controlled,correct_first_pass_effect_10bps_lo95,fraction,0.9702081435943363,12000
+power_rho_0,8_attempts_5_looks_controlled,correct_first_pass_effect_10bps_hi95,fraction,0.9759889583053963,12000
+power_rho_0,8_attempts_5_looks_controlled,wrong_or_tied_first_pass_effect_10bps,fraction,0.008666666666666666,12000
+power_rho_0,8_attempts_5_looks_controlled,wrong_or_tied_first_pass_effect_10bps_lo95,fraction,0.007158314167649481,12000
+power_rho_0,8_attempts_5_looks_controlled,wrong_or_tied_first_pass_effect_10bps_hi95,fraction,0.01048949129091297,12000
+power_rho_0,8_attempts_5_looks_controlled,median_detection_count_effect_10bps,round trips,200.0,11679
+power_rho_0.65_n23,fixed_oracle,false_pass,fraction,0.052333333333333336,12000
+power_rho_0.65_n23,fixed_oracle,false_pass_lo95,fraction,0.048490151930205824,12000
+power_rho_0.65_n23,fixed_oracle,false_pass_hi95,fraction,0.05646303852491587,12000
+power_rho_0.65_n23,fixed_iid_assumption,false_pass,fraction,0.20975,12000
+power_rho_0.65_n23,fixed_iid_assumption,false_pass_lo95,fraction,0.20255911060084308,12000
+power_rho_0.65_n23,fixed_iid_assumption,false_pass_hi95,fraction,0.21712666050027168,12000
+power_rho_0.65_n23,fixed_oracle_cost_5bps,pass,fraction,0.14658333333333334,12000
+power_rho_0.65_n23,fixed_oracle_cost_5bps,pass_lo95,fraction,0.1403682334432547,12000
+power_rho_0.65_n23,fixed_oracle_cost_5bps,pass_hi95,fraction,0.15302463340711223,12000
+power_rho_0.65_n23,fixed_oracle_cost_10bps,pass,fraction,0.09133333333333334,12000
+power_rho_0.65_n23,fixed_oracle_cost_10bps,pass_lo95,fraction,0.08630892403283551,12000
+power_rho_0.65_n23,fixed_oracle_cost_10bps,pass_hi95,fraction,0.09661930493066352,12000
+power_rho_0.65_n23,fixed_oracle_cost_15bps,pass,fraction,0.052333333333333336,12000
+power_rho_0.65_n23,fixed_oracle_cost_15bps,pass_lo95,fraction,0.048490151930205824,12000
+power_rho_0.65_n23,fixed_oracle_cost_15bps,pass_hi95,fraction,0.05646303852491587,12000
+power_rho_0.65_n23,fixed_oracle_cost_20bps,pass,fraction,0.028,12000
+power_rho_0.65_n23,fixed_oracle_cost_20bps,pass_lo95,fraction,0.02519597605422107,12000
+power_rho_0.65_n23,fixed_oracle_cost_20bps,pass_hi95,fraction,0.031106121998237837,12000
+power_rho_0.65_n30,fixed_oracle,false_pass,fraction,0.05308333333333334,12000
+power_rho_0.65_n30,fixed_oracle,false_pass_lo95,fraction,0.04921308045544265,12000
+power_rho_0.65_n30,fixed_oracle,false_pass_hi95,fraction,0.057239629970993994,12000
+power_rho_0.65_n30,fixed_iid_assumption,false_pass,fraction,0.21425,12000
+power_rho_0.65_n30,fixed_iid_assumption,false_pass_lo95,fraction,0.20700096852949798,12000
+power_rho_0.65_n30,fixed_iid_assumption,false_pass_hi95,fraction,0.2216819223995065,12000
+power_rho_0.65_n30,fixed_oracle_cost_5bps,pass,fraction,0.1615,12000
+power_rho_0.65_n30,fixed_oracle_cost_5bps,pass_lo95,fraction,0.15502440634402026,12000
+power_rho_0.65_n30,fixed_oracle_cost_5bps,pass_hi95,fraction,0.16819224660249954,12000
+power_rho_0.65_n30,fixed_oracle_cost_10bps,pass,fraction,0.09391666666666666,12000
+power_rho_0.65_n30,fixed_oracle_cost_10bps,pass_lo95,fraction,0.08882653106844449,12000
+power_rho_0.65_n30,fixed_oracle_cost_10bps,pass_hi95,fraction,0.0992667111295838,12000
+power_rho_0.65_n30,fixed_oracle_cost_15bps,pass,fraction,0.05308333333333334,12000
+power_rho_0.65_n30,fixed_oracle_cost_15bps,pass_lo95,fraction,0.04921308045544265,12000
+power_rho_0.65_n30,fixed_oracle_cost_15bps,pass_hi95,fraction,0.057239629970993994,12000
+power_rho_0.65_n30,fixed_oracle_cost_20bps,pass,fraction,0.024333333333333332,12000
+power_rho_0.65_n30,fixed_oracle_cost_20bps,pass_lo95,fraction,0.021724973072471968,12000
+power_rho_0.65_n30,fixed_oracle_cost_20bps,pass_hi95,fraction,0.027246138453558298,12000
+power_rho_0.65_n50,fixed_oracle,false_pass,fraction,0.04883333333333333,12000
+power_rho_0.65_n50,fixed_oracle,false_pass_lo95,fraction,0.045119568219853884,12000
+power_rho_0.65_n50,fixed_oracle,false_pass_hi95,fraction,0.052835862369131376,12000
+power_rho_0.65_n50,fixed_iid_assumption,false_pass,fraction,0.21908333333333332,12000
+power_rho_0.65_n50,fixed_iid_assumption,false_pass_lo95,fraction,0.21177331190681836,12000
+power_rho_0.65_n50,fixed_iid_assumption,false_pass_hi95,fraction,0.2265731521706602,12000
+power_rho_0.65_n50,fixed_oracle_cost_5bps,pass,fraction,0.20791666666666667,12000
+power_rho_0.65_n50,fixed_oracle_cost_5bps,pass_lo95,fraction,0.20074984754169445,12000
+power_rho_0.65_n50,fixed_oracle_cost_5bps,pass_hi95,fraction,0.21527043029620602,12000
+power_rho_0.65_n50,fixed_oracle_cost_10bps,pass,fraction,0.10916666666666666,12000
+power_rho_0.65_n50,fixed_oracle_cost_10bps,pass_lo95,fraction,0.10371166186057013,12000
+power_rho_0.65_n50,fixed_oracle_cost_10bps,pass_hi95,fraction,0.11487181975419544,12000
+power_rho_0.65_n50,fixed_oracle_cost_15bps,pass,fraction,0.04883333333333333,12000
+power_rho_0.65_n50,fixed_oracle_cost_15bps,pass_lo95,fraction,0.045119568219853884,12000
+power_rho_0.65_n50,fixed_oracle_cost_15bps,pass_hi95,fraction,0.052835862369131376,12000
+power_rho_0.65_n50,fixed_oracle_cost_20bps,pass,fraction,0.02025,12000
+power_rho_0.65_n50,fixed_oracle_cost_20bps,pass_lo95,fraction,0.017879102385277533,12000
+power_rho_0.65_n50,fixed_oracle_cost_20bps,pass_hi95,fraction,0.022927955963593566,12000
+power_rho_0.65_n100,fixed_oracle,false_pass,fraction,0.049416666666666664,12000
+power_rho_0.65_n100,fixed_oracle,false_pass_lo95,fraction,0.04568096740188437,12000
+power_rho_0.65_n100,fixed_oracle,false_pass_hi95,fraction,0.053440756498123625,12000
+power_rho_0.65_n100,fixed_iid_assumption,false_pass,fraction,0.22133333333333333,12000
+power_rho_0.65_n100,fixed_iid_assumption,false_pass_lo95,fraction,0.21399542554859713,12000
+power_rho_0.65_n100,fixed_iid_assumption,false_pass_hi95,fraction,0.22884959844282632,12000
+power_rho_0.65_n100,fixed_oracle_cost_5bps,pass,fraction,0.3149166666666667,12000
+power_rho_0.65_n100,fixed_oracle_cost_5bps,pass_lo95,fraction,0.30666651873216244,12000
+power_rho_0.65_n100,fixed_oracle_cost_5bps,pass_hi95,fraction,0.3232852750133375,12000
+power_rho_0.65_n100,fixed_oracle_cost_10bps,pass,fraction,0.14575,12000
+power_rho_0.65_n100,fixed_oracle_cost_10bps,pass_lo95,fraction,0.13955009084056005,12000
+power_rho_0.65_n100,fixed_oracle_cost_10bps,pass_hi95,fraction,0.15217664270834577,12000
+power_rho_0.65_n100,fixed_oracle_cost_15bps,pass,fraction,0.049416666666666664,12000
+power_rho_0.65_n100,fixed_oracle_cost_15bps,pass_lo95,fraction,0.04568096740188437,12000
+power_rho_0.65_n100,fixed_oracle_cost_15bps,pass_hi95,fraction,0.053440756498123625,12000
+power_rho_0.65_n100,fixed_oracle_cost_20bps,pass,fraction,0.013166666666666667,12000
+power_rho_0.65_n100,fixed_oracle_cost_20bps,pass_lo95,fraction,0.011277376180543646,12000
+power_rho_0.65_n100,fixed_oracle_cost_20bps,pass_hi95,fraction,0.0153675491059085,12000
+power_rho_0.65_n150,fixed_oracle,false_pass,fraction,0.05125,12000
+power_rho_0.65_n150,fixed_oracle,false_pass_lo95,fraction,0.047446324291295056,12000
+power_rho_0.65_n150,fixed_oracle,false_pass_hi95,fraction,0.055340892871927255,12000
+power_rho_0.65_n150,fixed_iid_assumption,false_pass,fraction,0.21966666666666668,12000
+power_rho_0.65_n150,fixed_iid_assumption,false_pass_lo95,fraction,0.21234938488049293,12000
+power_rho_0.65_n150,fixed_iid_assumption,false_pass_hi95,fraction,0.22716337250800844,12000
+power_rho_0.65_n150,fixed_oracle_cost_5bps,pass,fraction,0.41383333333333333,12000
+power_rho_0.65_n150,fixed_oracle_cost_5bps,pass_lo95,fraction,0.4050501480172999,12000
+power_rho_0.65_n150,fixed_oracle_cost_5bps,pass_hi95,fraction,0.4226716686116271,12000
+power_rho_0.65_n150,fixed_oracle_cost_10bps,pass,fraction,0.17283333333333334,12000
+power_rho_0.65_n150,fixed_oracle_cost_10bps,pass_lo95,fraction,0.16617330624508309,12000
+power_rho_0.65_n150,fixed_oracle_cost_10bps,pass_hi95,fraction,0.17970275960130705,12000
+power_rho_0.65_n150,fixed_oracle_cost_15bps,pass,fraction,0.05125,12000
+power_rho_0.65_n150,fixed_oracle_cost_15bps,pass_lo95,fraction,0.047446324291295056,12000
+power_rho_0.65_n150,fixed_oracle_cost_15bps,pass_hi95,fraction,0.055340892871927255,12000
+power_rho_0.65_n150,fixed_oracle_cost_20bps,pass,fraction,0.009833333333333333,12000
+power_rho_0.65_n150,fixed_oracle_cost_20bps,pass_lo95,fraction,0.008218045778445171,12000
+power_rho_0.65_n150,fixed_oracle_cost_20bps,pass_hi95,fraction,0.011762346302162755,12000
+power_rho_0.65_n200,fixed_oracle,false_pass,fraction,0.051,12000
+power_rho_0.65_n200,fixed_oracle,false_pass_lo95,fraction,0.04720550982435967,12000
+power_rho_0.65_n200,fixed_oracle,false_pass_hi95,fraction,0.055081867348424324,12000
+power_rho_0.65_n200,fixed_iid_assumption,false_pass,fraction,0.21975,12000
+power_rho_0.65_n200,fixed_iid_assumption,false_pass_lo95,fraction,0.21243168277056393,12000
+power_rho_0.65_n200,fixed_iid_assumption,false_pass_hi95,fraction,0.2272476879480835,12000
+power_rho_0.65_n200,fixed_oracle_cost_5bps,pass,fraction,0.4995833333333333,12000
+power_rho_0.65_n200,fixed_oracle_cost_5bps,pass_lo95,fraction,0.4906389306161923,12000
+power_rho_0.65_n200,fixed_oracle_cost_5bps,pass_hi95,fraction,0.5085280027330772,12000
+power_rho_0.65_n200,fixed_oracle_cost_10bps,pass,fraction,0.20275,12000
+power_rho_0.65_n200,fixed_oracle_cost_10bps,pass_lo95,fraction,0.1956522319660646,12000
+power_rho_0.65_n200,fixed_oracle_cost_10bps,pass_hi95,fraction,0.21003801940277736,12000
+power_rho_0.65_n200,fixed_oracle_cost_15bps,pass,fraction,0.051,12000
+power_rho_0.65_n200,fixed_oracle_cost_15bps,pass_lo95,fraction,0.04720550982435967,12000
+power_rho_0.65_n200,fixed_oracle_cost_15bps,pass_hi95,fraction,0.055081867348424324,12000
+power_rho_0.65_n200,fixed_oracle_cost_20bps,pass,fraction,0.006,12000
+power_rho_0.65_n200,fixed_oracle_cost_20bps,pass_lo95,fraction,0.004767554900447617,12000
+power_rho_0.65_n200,fixed_oracle_cost_20bps,pass_hi95,fraction,0.007548623993439463,12000
+power_rho_0.65_n250,fixed_oracle,false_pass,fraction,0.04933333333333333,12000
+power_rho_0.65_n250,fixed_oracle,false_pass_lo95,fraction,0.045600758330416,12000
+power_rho_0.65_n250,fixed_oracle,false_pass_hi95,fraction,0.053354352239445894,12000
+power_rho_0.65_n250,fixed_iid_assumption,false_pass,fraction,0.2255,12000
+power_rho_0.65_n250,fixed_iid_assumption,false_pass_lo95,fraction,0.21811128342729755,12000
+power_rho_0.65_n250,fixed_iid_assumption,false_pass_hi95,fraction,0.2330644070714312,12000
+power_rho_0.65_n250,fixed_oracle_cost_5bps,pass,fraction,0.5743333333333334,12000
+power_rho_0.65_n250,fixed_oracle_cost_5bps,pass_lo95,fraction,0.5654643714861188,12000
+power_rho_0.65_n250,fixed_oracle_cost_5bps,pass_hi95,fraction,0.5831547190042073,12000
+power_rho_0.65_n250,fixed_oracle_cost_10bps,pass,fraction,0.235,12000
+power_rho_0.65_n250,fixed_oracle_cost_10bps,pass_lo95,fraction,0.2274993828775373,12000
+power_rho_0.65_n250,fixed_oracle_cost_10bps,pass_hi95,fraction,0.24267022725784743,12000
+power_rho_0.65_n250,fixed_oracle_cost_15bps,pass,fraction,0.04933333333333333,12000
+power_rho_0.65_n250,fixed_oracle_cost_15bps,pass_lo95,fraction,0.045600758330416,12000
+power_rho_0.65_n250,fixed_oracle_cost_15bps,pass_hi95,fraction,0.053354352239445894,12000
+power_rho_0.65_n250,fixed_oracle_cost_20bps,pass,fraction,0.00425,12000
+power_rho_0.65_n250,fixed_oracle_cost_20bps,pass_lo95,fraction,0.0032341408229146543,12000
+power_rho_0.65_n250,fixed_oracle_cost_20bps,pass_hi95,fraction,0.005583158137904212,12000
+power_rho_0.65_n300,fixed_oracle,false_pass,fraction,0.04858333333333333,12000
+power_rho_0.65_n300,fixed_oracle,false_pass_lo95,fraction,0.044879014846108636,12000
+power_rho_0.65_n300,fixed_oracle,false_pass_hi95,fraction,0.052576575752438306,12000
+power_rho_0.65_n300,fixed_iid_assumption,false_pass,fraction,0.22366666666666668,12000
+power_rho_0.65_n300,fixed_iid_assumption,false_pass_lo95,fraction,0.21630017371982402,12000
+power_rho_0.65_n300,fixed_iid_assumption,false_pass_hi95,fraction,0.23121002351569042,12000
+power_rho_0.65_n300,fixed_oracle_cost_5bps,pass,fraction,0.647,12000
+power_rho_0.65_n300,fixed_oracle_cost_5bps,pass_lo95,fraction,0.6384035887542318,12000
+power_rho_0.65_n300,fixed_oracle_cost_5bps,pass_hi95,fraction,0.6555023256234983,12000
+power_rho_0.65_n300,fixed_oracle_cost_10bps,pass,fraction,0.26408333333333334,12000
+power_rho_0.65_n300,fixed_oracle_cost_10bps,pass_lo95,fraction,0.25627217910852784,12000
+power_rho_0.65_n300,fixed_oracle_cost_10bps,pass_hi95,fraction,0.2720454832478477,12000
+power_rho_0.65_n300,fixed_oracle_cost_15bps,pass,fraction,0.04858333333333333,12000
+power_rho_0.65_n300,fixed_oracle_cost_15bps,pass_lo95,fraction,0.044879014846108636,12000
+power_rho_0.65_n300,fixed_oracle_cost_15bps,pass_hi95,fraction,0.052576575752438306,12000
+power_rho_0.65_n300,fixed_oracle_cost_20bps,pass,fraction,0.0033333333333333335,12000
+power_rho_0.65_n300,fixed_oracle_cost_20bps,pass_lo95,fraction,0.0024489940997736845,12000
+power_rho_0.65_n300,fixed_oracle_cost_20bps,pass_hi95,fraction,0.004535558229438022,12000
+power_rho_0.65_n350,fixed_oracle,false_pass,fraction,0.051166666666666666,12000
+power_rho_0.65_n350,fixed_oracle,false_pass_lo95,fraction,0.047366049903429325,12000
+power_rho_0.65_n350,fixed_oracle,false_pass_hi95,fraction,0.055254553929646885,12000
+power_rho_0.65_n350,fixed_iid_assumption,false_pass,fraction,0.22283333333333333,12000
+power_rho_0.65_n350,fixed_iid_assumption,false_pass_lo95,fraction,0.21547701056673396,12000
+power_rho_0.65_n350,fixed_iid_assumption,false_pass_hi95,fraction,0.23036705336731939,12000
+power_rho_0.65_n350,fixed_oracle_cost_5bps,pass,fraction,0.6980833333333333,12000
+power_rho_0.65_n350,fixed_oracle_cost_5bps,pass_lo95,fraction,0.6898070136432459,12000
+power_rho_0.65_n350,fixed_oracle_cost_5bps,pass_hi95,fraction,0.7062328721140465,12000
+power_rho_0.65_n350,fixed_oracle_cost_10bps,pass,fraction,0.28725,12000
+power_rho_0.65_n350,fixed_oracle_cost_10bps,pass_lo95,fraction,0.2792233616699432,12000
+power_rho_0.65_n350,fixed_oracle_cost_10bps,pass_hi95,fraction,0.2954128064670497,12000
+power_rho_0.65_n350,fixed_oracle_cost_15bps,pass,fraction,0.051166666666666666,12000
+power_rho_0.65_n350,fixed_oracle_cost_15bps,pass_lo95,fraction,0.047366049903429325,12000
+power_rho_0.65_n350,fixed_oracle_cost_15bps,pass_hi95,fraction,0.055254553929646885,12000
+power_rho_0.65_n350,fixed_oracle_cost_20bps,pass,fraction,0.0028333333333333335,12000
+power_rho_0.65_n350,fixed_oracle_cost_20bps,pass_lo95,fraction,0.0020283482522974925,12000
+power_rho_0.65_n350,fixed_oracle_cost_20bps,pass_hi95,fraction,0.003956524096037581,12000
+power_rho_0.65_n400,fixed_oracle,false_pass,fraction,0.049416666666666664,12000
+power_rho_0.65_n400,fixed_oracle,false_pass_lo95,fraction,0.04568096740188437,12000
+power_rho_0.65_n400,fixed_oracle,false_pass_hi95,fraction,0.053440756498123625,12000
+power_rho_0.65_n400,fixed_iid_assumption,false_pass,fraction,0.22541666666666665,12000
+power_rho_0.65_n400,fixed_iid_assumption,false_pass_lo95,fraction,0.2180289557797195,12000
+power_rho_0.65_n400,fixed_iid_assumption,false_pass_hi95,fraction,0.23298012138886307,12000
+power_rho_0.65_n400,fixed_oracle_cost_5bps,pass,fraction,0.7461666666666666,12000
+power_rho_0.65_n400,fixed_oracle_cost_5bps,pass_lo95,fraction,0.7383021029175758,12000
+power_rho_0.65_n400,fixed_oracle_cost_5bps,pass_hi95,fraction,0.7538736743340195,12000
+power_rho_0.65_n400,fixed_oracle_cost_10bps,pass,fraction,0.31483333333333335,12000
+power_rho_0.65_n400,fixed_oracle_cost_10bps,pass_lo95,fraction,0.30658380604152186,12000
+power_rho_0.65_n400,fixed_oracle_cost_10bps,pass_hi95,fraction,0.32320137437383195,12000
+power_rho_0.65_n400,fixed_oracle_cost_15bps,pass,fraction,0.049416666666666664,12000
+power_rho_0.65_n400,fixed_oracle_cost_15bps,pass_lo95,fraction,0.04568096740188437,12000
+power_rho_0.65_n400,fixed_oracle_cost_15bps,pass_hi95,fraction,0.053440756498123625,12000
+power_rho_0.65_n400,fixed_oracle_cost_20bps,pass,fraction,0.0021666666666666666,12000
+power_rho_0.65_n400,fixed_oracle_cost_20bps,pass_lo95,fraction,0.0014790742972950023,12000
+power_rho_0.65_n400,fixed_oracle_cost_20bps,pass_hi95,fraction,0.003172891409871228,12000
+power_rho_0.65,fixed_equivalent_alpha_div_1_effect_5bps,first_80pct_power_count,round trips,1864.0,10000
+power_rho_0.65,fixed_equivalent_alpha_div_1_effect_10bps,first_80pct_power_count,round trips,465.0,10000
+power_rho_0.65,fixed_equivalent_alpha_div_5_effect_5bps,first_80pct_power_count,round trips,3026.0,10000
+power_rho_0.65,fixed_equivalent_alpha_div_5_effect_10bps,first_80pct_power_count,round trips,755.0,10000
+power_rho_0.65,fixed_equivalent_alpha_div_40_effect_5bps,first_80pct_power_count,round trips,4505.0,10000
+power_rho_0.65,fixed_equivalent_alpha_div_40_effect_10bps,first_80pct_power_count,round trips,1125.0,10000
+power_rho_0.65,1_attempts_1_looks_controlled,family_false_pass,fraction,0.049416666666666664,12000
+power_rho_0.65,1_attempts_1_looks_controlled,family_false_pass_lo95,fraction,0.04568096740188437,12000
+power_rho_0.65,1_attempts_1_looks_controlled,family_false_pass_hi95,fraction,0.053440756498123625,12000
+power_rho_0.65,1_attempts_1_looks_controlled,correct_first_pass_effect_5bps,fraction,0.31483333333333335,12000
+power_rho_0.65,1_attempts_1_looks_controlled,correct_first_pass_effect_5bps_lo95,fraction,0.30658380604152186,12000
+power_rho_0.65,1_attempts_1_looks_controlled,correct_first_pass_effect_5bps_hi95,fraction,0.32320137437383195,12000
+power_rho_0.65,1_attempts_1_looks_controlled,wrong_or_tied_first_pass_effect_5bps,fraction,0.0,12000
+power_rho_0.65,1_attempts_1_looks_controlled,wrong_or_tied_first_pass_effect_5bps_lo95,fraction,0.0,12000
+power_rho_0.65,1_attempts_1_looks_controlled,wrong_or_tied_first_pass_effect_5bps_hi95,fraction,0.0003200191233674895,12000
+power_rho_0.65,1_attempts_1_looks_controlled,median_detection_count_effect_5bps,round trips,400.0,3778
+power_rho_0.65,1_attempts_1_looks_controlled,correct_first_pass_effect_10bps,fraction,0.7461666666666666,12000
+power_rho_0.65,1_attempts_1_looks_controlled,correct_first_pass_effect_10bps_lo95,fraction,0.7383021029175758,12000
+power_rho_0.65,1_attempts_1_looks_controlled,correct_first_pass_effect_10bps_hi95,fraction,0.7538736743340195,12000
+power_rho_0.65,1_attempts_1_looks_controlled,wrong_or_tied_first_pass_effect_10bps,fraction,0.0,12000
+power_rho_0.65,1_attempts_1_looks_controlled,wrong_or_tied_first_pass_effect_10bps_lo95,fraction,0.0,12000
+power_rho_0.65,1_attempts_1_looks_controlled,wrong_or_tied_first_pass_effect_10bps_hi95,fraction,0.0003200191233674895,12000
+power_rho_0.65,1_attempts_1_looks_controlled,median_detection_count_effect_10bps,round trips,400.0,8954
+power_rho_0.65,1_attempts_5_looks_unadjusted,family_false_pass,fraction,0.10316666666666667,12000
+power_rho_0.65,1_attempts_5_looks_unadjusted,family_false_pass_lo95,fraction,0.0978507430763467,12000
+power_rho_0.65,1_attempts_5_looks_unadjusted,family_false_pass_hi95,fraction,0.1087365787678993,12000
+power_rho_0.65,1_attempts_5_looks_unadjusted,correct_first_pass_effect_5bps,fraction,0.42141666666666666,12000
+power_rho_0.65,1_attempts_5_looks_unadjusted,correct_first_pass_effect_5bps_lo95,fraction,0.4126084017760247,12000
+power_rho_0.65,1_attempts_5_looks_unadjusted,correct_first_pass_effect_5bps_hi95,fraction,0.43027522789619793,12000
+power_rho_0.65,1_attempts_5_looks_unadjusted,wrong_or_tied_first_pass_effect_5bps,fraction,0.0,12000
+power_rho_0.65,1_attempts_5_looks_unadjusted,wrong_or_tied_first_pass_effect_5bps_lo95,fraction,0.0,12000
+power_rho_0.65,1_attempts_5_looks_unadjusted,wrong_or_tied_first_pass_effect_5bps_hi95,fraction,0.0003200191233674895,12000
+power_rho_0.65,1_attempts_5_looks_unadjusted,median_detection_count_effect_5bps,round trips,250.0,5057
+power_rho_0.65,1_attempts_5_looks_unadjusted,correct_first_pass_effect_10bps,fraction,0.8071666666666667,12000
+power_rho_0.65,1_attempts_5_looks_unadjusted,correct_first_pass_effect_10bps_lo95,fraction,0.8000100246151807,12000
+power_rho_0.65,1_attempts_5_looks_unadjusted,correct_first_pass_effect_10bps_hi95,fraction,0.814126710303364,12000
+power_rho_0.65,1_attempts_5_looks_unadjusted,wrong_or_tied_first_pass_effect_10bps,fraction,0.0,12000
+power_rho_0.65,1_attempts_5_looks_unadjusted,wrong_or_tied_first_pass_effect_10bps_lo95,fraction,0.0,12000
+power_rho_0.65,1_attempts_5_looks_unadjusted,wrong_or_tied_first_pass_effect_10bps_hi95,fraction,0.0003200191233674895,12000
+power_rho_0.65,1_attempts_5_looks_unadjusted,median_detection_count_effect_10bps,round trips,200.0,9686
+power_rho_0.65,1_attempts_5_looks_controlled,family_false_pass,fraction,0.022166666666666668,12000
+power_rho_0.65,1_attempts_5_looks_controlled,family_false_pass_lo95,fraction,0.019681421079945454,12000
+power_rho_0.65,1_attempts_5_looks_controlled,family_false_pass_hi95,fraction,0.024957743862286077,12000
+power_rho_0.65,1_attempts_5_looks_controlled,correct_first_pass_effect_5bps,fraction,0.179,12000
+power_rho_0.65,1_attempts_5_looks_controlled,correct_first_pass_effect_5bps_lo95,fraction,0.17224413714300466,12000
+power_rho_0.65,1_attempts_5_looks_controlled,correct_first_pass_effect_5bps_hi95,fraction,0.18596131513419725,12000
+power_rho_0.65,1_attempts_5_looks_controlled,wrong_or_tied_first_pass_effect_5bps,fraction,0.0,12000
+power_rho_0.65,1_attempts_5_looks_controlled,wrong_or_tied_first_pass_effect_5bps_lo95,fraction,0.0,12000
+power_rho_0.65,1_attempts_5_looks_controlled,wrong_or_tied_first_pass_effect_5bps_hi95,fraction,0.0003200191233674895,12000
+power_rho_0.65,1_attempts_5_looks_controlled,median_detection_count_effect_5bps,round trips,250.0,2148
+power_rho_0.65,1_attempts_5_looks_controlled,correct_first_pass_effect_10bps,fraction,0.5648333333333333,12000
+power_rho_0.65,1_attempts_5_looks_controlled,correct_first_pass_effect_10bps_lo95,fraction,0.5559435350053118,12000
+power_rho_0.65,1_attempts_5_looks_controlled,correct_first_pass_effect_10bps_hi95,fraction,0.5736816358483582,12000
+power_rho_0.65,1_attempts_5_looks_controlled,wrong_or_tied_first_pass_effect_10bps,fraction,0.0,12000
+power_rho_0.65,1_attempts_5_looks_controlled,wrong_or_tied_first_pass_effect_10bps_lo95,fraction,0.0,12000
+power_rho_0.65,1_attempts_5_looks_controlled,wrong_or_tied_first_pass_effect_10bps_hi95,fraction,0.0003200191233674895,12000
+power_rho_0.65,1_attempts_5_looks_controlled,median_detection_count_effect_10bps,round trips,250.0,6778
+power_rho_0.65,8_attempts_1_looks_unadjusted,family_false_pass,fraction,0.22016666666666668,12000
+power_rho_0.65,8_attempts_1_looks_unadjusted,family_false_pass_lo95,fraction,0.21284317877545558,12000
+power_rho_0.65,8_attempts_1_looks_unadjusted,family_false_pass_hi95,fraction,0.22766925859392242,12000
+power_rho_0.65,8_attempts_1_looks_unadjusted,correct_first_pass_effect_5bps,fraction,0.18016666666666667,12000
+power_rho_0.65,8_attempts_1_looks_unadjusted,correct_first_pass_effect_5bps_lo95,fraction,0.1733930158730569,12000
+power_rho_0.65,8_attempts_1_looks_unadjusted,correct_first_pass_effect_5bps_hi95,fraction,0.18714502302619052,12000
+power_rho_0.65,8_attempts_1_looks_unadjusted,wrong_or_tied_first_pass_effect_5bps,fraction,0.2055,12000
+power_rho_0.65,8_attempts_1_looks_unadjusted,wrong_or_tied_first_pass_effect_5bps_lo95,fraction,0.19836525368920593,12000
+power_rho_0.65,8_attempts_1_looks_unadjusted,wrong_or_tied_first_pass_effect_5bps_hi95,fraction,0.21282323757445748,12000
+power_rho_0.65,8_attempts_1_looks_unadjusted,median_detection_count_effect_5bps,round trips,400.0,2162
+power_rho_0.65,8_attempts_1_looks_unadjusted,correct_first_pass_effect_10bps,fraction,0.5490833333333334,12000
+power_rho_0.65,8_attempts_1_looks_unadjusted,correct_first_pass_effect_10bps_lo95,fraction,0.5401662749348243,12000
+power_rho_0.65,8_attempts_1_looks_unadjusted,correct_first_pass_effect_10bps_hi95,fraction,0.5579689765212318,12000
+power_rho_0.65,8_attempts_1_looks_unadjusted,wrong_or_tied_first_pass_effect_10bps,fraction,0.2055,12000
+power_rho_0.65,8_attempts_1_looks_unadjusted,wrong_or_tied_first_pass_effect_10bps_lo95,fraction,0.19836525368920593,12000
+power_rho_0.65,8_attempts_1_looks_unadjusted,wrong_or_tied_first_pass_effect_10bps_hi95,fraction,0.21282323757445748,12000
+power_rho_0.65,8_attempts_1_looks_unadjusted,median_detection_count_effect_10bps,round trips,400.0,6589
+power_rho_0.65,8_attempts_1_looks_controlled,family_false_pass,fraction,0.037083333333333336,12000
+power_rho_0.65,8_attempts_1_looks_controlled,family_false_pass_lo95,fraction,0.03384780294658668,12000
+power_rho_0.65,8_attempts_1_looks_controlled,family_false_pass_hi95,fraction,0.040615148091797726,12000
+power_rho_0.65,8_attempts_1_looks_controlled,correct_first_pass_effect_5bps,fraction,0.07208333333333333,12000
+power_rho_0.65,8_attempts_1_looks_controlled,correct_first_pass_effect_5bps_lo95,fraction,0.06759167068292293,12000
+power_rho_0.65,8_attempts_1_looks_controlled,correct_first_pass_effect_5bps_hi95,fraction,0.07684887901682574,12000
+power_rho_0.65,8_attempts_1_looks_controlled,wrong_or_tied_first_pass_effect_5bps,fraction,0.0335,12000
+power_rho_0.65,8_attempts_1_looks_controlled,wrong_or_tied_first_pass_effect_5bps_lo95,fraction,0.0304269006214259,12000
+power_rho_0.65,8_attempts_1_looks_controlled,wrong_or_tied_first_pass_effect_5bps_hi95,fraction,0.036871677220675955,12000
+power_rho_0.65,8_attempts_1_looks_controlled,median_detection_count_effect_5bps,round trips,400.0,865
+power_rho_0.65,8_attempts_1_looks_controlled,correct_first_pass_effect_10bps,fraction,0.3953333333333333,12000
+power_rho_0.65,8_attempts_1_looks_controlled,correct_first_pass_effect_10bps_lo95,fraction,0.3866203975260506,12000
+power_rho_0.65,8_attempts_1_looks_controlled,correct_first_pass_effect_10bps_hi95,fraction,0.404113259810441,12000
+power_rho_0.65,8_attempts_1_looks_controlled,wrong_or_tied_first_pass_effect_10bps,fraction,0.0335,12000
+power_rho_0.65,8_attempts_1_looks_controlled,wrong_or_tied_first_pass_effect_10bps_lo95,fraction,0.0304269006214259,12000
+power_rho_0.65,8_attempts_1_looks_controlled,wrong_or_tied_first_pass_effect_10bps_hi95,fraction,0.036871677220675955,12000
+power_rho_0.65,8_attempts_1_looks_controlled,median_detection_count_effect_10bps,round trips,400.0,4744
+power_rho_0.65,8_attempts_5_looks_unadjusted,family_false_pass,fraction,0.3780833333333333,12000
+power_rho_0.65,8_attempts_5_looks_unadjusted,family_false_pass_lo95,fraction,0.36944769377356756,12000
+power_rho_0.65,8_attempts_5_looks_unadjusted,family_false_pass_hi95,fraction,0.38679700422268026,12000
+power_rho_0.65,8_attempts_5_looks_unadjusted,correct_first_pass_effect_5bps,fraction,0.23116666666666666,12000
+power_rho_0.65,8_attempts_5_looks_unadjusted,correct_first_pass_effect_5bps_lo95,fraction,0.2237105525803274,12000
+power_rho_0.65,8_attempts_5_looks_unadjusted,correct_first_pass_effect_5bps_hi95,fraction,0.23879484436833648,12000
+power_rho_0.65,8_attempts_5_looks_unadjusted,wrong_or_tied_first_pass_effect_5bps,fraction,0.304,12000
+power_rho_0.65,8_attempts_5_looks_unadjusted,wrong_or_tied_first_pass_effect_5bps_lo95,fraction,0.2958338197830597,12000
+power_rho_0.65,8_attempts_5_looks_unadjusted,wrong_or_tied_first_pass_effect_5bps_hi95,fraction,0.3122916277133004,12000
+power_rho_0.65,8_attempts_5_looks_unadjusted,median_detection_count_effect_5bps,round trips,250.0,2774
+power_rho_0.65,8_attempts_5_looks_unadjusted,correct_first_pass_effect_10bps,fraction,0.58325,12000
+power_rho_0.65,8_attempts_5_looks_unadjusted,correct_first_pass_effect_10bps_lo95,fraction,0.5744036317636554,12000
+power_rho_0.65,8_attempts_5_looks_unadjusted,correct_first_pass_effect_10bps_hi95,fraction,0.592043085052304,12000
+power_rho_0.65,8_attempts_5_looks_unadjusted,wrong_or_tied_first_pass_effect_10bps,fraction,0.24191666666666667,12000
+power_rho_0.65,8_attempts_5_looks_unadjusted,wrong_or_tied_first_pass_effect_10bps_lo95,fraction,0.23433792116338603,12000
+power_rho_0.65,8_attempts_5_looks_unadjusted,wrong_or_tied_first_pass_effect_10bps_hi95,fraction,0.24966059537412544,12000
+power_rho_0.65,8_attempts_5_looks_unadjusted,median_detection_count_effect_10bps,round trips,200.0,6999
+power_rho_0.65,8_attempts_5_looks_controlled,family_false_pass,fraction,0.022333333333333334,12000
+power_rho_0.65,8_attempts_5_looks_controlled,family_false_pass_lo95,fraction,0.019838396288060608,12000
+power_rho_0.65,8_attempts_5_looks_controlled,family_false_pass_hi95,fraction,0.025133995314463132,12000
+power_rho_0.65,8_attempts_5_looks_controlled,correct_first_pass_effect_5bps,fraction,0.04733333333333333,12000
+power_rho_0.65,8_attempts_5_looks_controlled,correct_first_pass_effect_5bps_lo95,fraction,0.043676673026987446,12000
+power_rho_0.65,8_attempts_5_looks_controlled,correct_first_pass_effect_5bps_hi95,fraction,0.051279717619367914,12000
+power_rho_0.65,8_attempts_5_looks_controlled,wrong_or_tied_first_pass_effect_5bps,fraction,0.017916666666666668,12000
+power_rho_0.65,8_attempts_5_looks_controlled,wrong_or_tied_first_pass_effect_5bps_lo95,fraction,0.015692971011707985,12000
+power_rho_0.65,8_attempts_5_looks_controlled,wrong_or_tied_first_pass_effect_5bps_hi95,fraction,0.020448914093072163,12000
+power_rho_0.65,8_attempts_5_looks_controlled,median_detection_count_effect_5bps,round trips,300.0,568
+power_rho_0.65,8_attempts_5_looks_controlled,correct_first_pass_effect_10bps,fraction,0.28175,12000
+power_rho_0.65,8_attempts_5_looks_controlled,correct_first_pass_effect_10bps_lo95,fraction,0.27377210112696243,12000
+power_rho_0.65,8_attempts_5_looks_controlled,correct_first_pass_effect_10bps_hi95,fraction,0.28986758722038747,12000
+power_rho_0.65,8_attempts_5_looks_controlled,wrong_or_tied_first_pass_effect_10bps,fraction,0.013416666666666667,12000
+power_rho_0.65,8_attempts_5_looks_controlled,wrong_or_tied_first_pass_effect_10bps_lo95,fraction,0.011508349764558225,12000
+power_rho_0.65,8_attempts_5_looks_controlled,wrong_or_tied_first_pass_effect_10bps_hi95,fraction,0.01563641551233224,12000
+power_rho_0.65,8_attempts_5_looks_controlled,median_detection_count_effect_10bps,round trips,300.0,3381
+bootstrap_rho_0,block_1,base_false_pass,fraction,0.04125,800
+bootstrap_rho_0,block_1,base_false_pass_lo95,fraction,0.029520983814646476,800
+bootstrap_rho_0,block_1,base_false_pass_hi95,fraction,0.0573636351040613,800
+bootstrap_rho_0,block_1,all_four_false_pass,fraction,0.01875,800
+bootstrap_rho_0,block_1,all_four_false_pass_lo95,fraction,0.011395141407343122,800
+bootstrap_rho_0,block_1,all_four_false_pass_hi95,fraction,0.030704526940620064,800
+bootstrap_rho_0,block_1,any_of_four_false_pass,fraction,0.08625,800
+bootstrap_rho_0,block_1,any_of_four_false_pass_lo95,fraction,0.0687198954927655,800
+bootstrap_rho_0,block_1,any_of_four_false_pass_hi95,fraction,0.10773462456743144,800
+bootstrap_rho_0,block_1,all_four_pass_with_costs,fraction,0.0425,800
+bootstrap_rho_0,block_1,all_four_pass_with_costs_lo95,fraction,0.03057072542368845,800
+bootstrap_rho_0,block_1,all_four_pass_with_costs_hi95,fraction,0.05880194630450512,800
+bootstrap_rho_0.65,block_1,base_false_pass,fraction,0.23125,800
+bootstrap_rho_0.65,block_1,base_false_pass_lo95,fraction,0.2033588754946301,800
+bootstrap_rho_0.65,block_1,base_false_pass_hi95,fraction,0.2617097704659208,800
+bootstrap_rho_0.65,block_1,all_four_false_pass,fraction,0.1075,800
+bootstrap_rho_0.65,block_1,all_four_false_pass_lo95,fraction,0.08788102147694288,800
+bootstrap_rho_0.65,block_1,all_four_false_pass_hi95,fraction,0.13087039634451283,800
+bootstrap_rho_0.65,block_1,any_of_four_false_pass,fraction,0.34625,800
+bootstrap_rho_0.65,block_1,any_of_four_false_pass_lo95,fraction,0.3140865644408029,800
+bootstrap_rho_0.65,block_1,any_of_four_false_pass_hi95,fraction,0.37988293999244255,800
+bootstrap_rho_0.65,block_1,all_four_pass_with_costs,fraction,0.215,800
+bootstrap_rho_0.65,block_1,all_four_pass_with_costs_lo95,fraction,0.18792943111025517,800
+bootstrap_rho_0.65,block_1,all_four_pass_with_costs_hi95,fraction,0.24479452832698023,800
+bootstrap_rho_0,block_5,base_false_pass,fraction,0.045,800
+bootstrap_rho_0,block_5,base_false_pass_lo95,fraction,0.032679556110122895,800
+bootstrap_rho_0,block_5,base_false_pass_hi95,fraction,0.0616692212370423,800
+bootstrap_rho_0,block_5,all_four_false_pass,fraction,0.01875,800
+bootstrap_rho_0,block_5,all_four_false_pass_lo95,fraction,0.011395141407343122,800
+bootstrap_rho_0,block_5,all_four_false_pass_hi95,fraction,0.030704526940620064,800
+bootstrap_rho_0,block_5,any_of_four_false_pass,fraction,0.085,800
+bootstrap_rho_0,block_5,any_of_four_false_pass_lo95,fraction,0.06760256509949727,800
+bootstrap_rho_0,block_5,any_of_four_false_pass_hi95,fraction,0.10636390215121386,800
+bootstrap_rho_0,block_5,all_four_pass_with_costs,fraction,0.04625,800
+bootstrap_rho_0,block_5,all_four_pass_with_costs_lo95,fraction,0.033738403716588684,800
+bootstrap_rho_0,block_5,all_four_pass_with_costs_hi95,fraction,0.06309842644006232,800
+bootstrap_rho_0.65,block_5,base_false_pass,fraction,0.10375,800
+bootstrap_rho_0.65,block_5,base_false_pass_lo95,fraction,0.08447870310535094,800
+bootstrap_rho_0.65,block_5,base_false_pass_hi95,fraction,0.12680855628764734,800
+bootstrap_rho_0.65,block_5,all_four_false_pass,fraction,0.04,800
+bootstrap_rho_0.65,block_5,all_four_false_pass_lo95,fraction,0.02847453376055327,800
+bootstrap_rho_0.65,block_5,all_four_false_pass_hi95,fraction,0.05592203234866869,800
+bootstrap_rho_0.65,block_5,any_of_four_false_pass,fraction,0.18625,800
+bootstrap_rho_0.65,block_5,any_of_four_false_pass_lo95,fraction,0.1607949836100948,800
+bootstrap_rho_0.65,block_5,any_of_four_false_pass_hi95,fraction,0.21470376120896695,800
+bootstrap_rho_0.65,block_5,all_four_pass_with_costs,fraction,0.09125,800
+bootstrap_rho_0.65,block_5,all_four_pass_with_costs_lo95,fraction,0.07320095380148078,800
+bootstrap_rho_0.65,block_5,all_four_pass_with_costs_hi95,fraction,0.11320577749665939,800
+bootstrap_rho_0,block_10,base_false_pass,fraction,0.0525,800
+bootstrap_rho_0,block_10,base_false_pass_lo95,fraction,0.03907279601307098,800
+bootstrap_rho_0,block_10,base_false_pass_hi95,fraction,0.07020429819100907,800
+bootstrap_rho_0,block_10,all_four_false_pass,fraction,0.0175,800
+bootstrap_rho_0,block_10,all_four_false_pass_lo95,fraction,0.010452543513909231,800
+bootstrap_rho_0,block_10,all_four_false_pass_hi95,fraction,0.029159072024568154,800
+bootstrap_rho_0,block_10,any_of_four_false_pass,fraction,0.09875,800
+bootstrap_rho_0,block_10,any_of_four_false_pass_lo95,fraction,0.07995546445278248,800
+bootstrap_rho_0,block_10,any_of_four_false_pass_hi95,fraction,0.12137958370227256,800
+bootstrap_rho_0,block_10,all_four_pass_with_costs,fraction,0.0475,800
+bootstrap_rho_0,block_10,all_four_pass_with_costs_lo95,fraction,0.03480005831285475,800
+bootstrap_rho_0,block_10,all_four_pass_with_costs_hi95,fraction,0.06452482465328206,800
+bootstrap_rho_0.65,block_10,base_false_pass,fraction,0.07625,800
+bootstrap_rho_0.65,block_10,base_false_pass_lo95,fraction,0.05981684063551544,800
+bootstrap_rho_0.65,block_10,base_false_pass_hi95,fraction,0.09673325694879502,800
+bootstrap_rho_0.65,block_10,all_four_false_pass,fraction,0.0275,800
+bootstrap_rho_0.65,block_10,all_four_false_pass_lo95,fraction,0.018229631419910963,800
+bootstrap_rho_0.65,block_10,all_four_false_pass_hi95,fraction,0.041286406594452894,800
+bootstrap_rho_0.65,block_10,any_of_four_false_pass,fraction,0.14375,800
+bootstrap_rho_0.65,block_10,any_of_four_false_pass_lo95,fraction,0.12113970273925098,800
+bootstrap_rho_0.65,block_10,any_of_four_false_pass_hi95,fraction,0.16976524655729322,800
+bootstrap_rho_0.65,block_10,all_four_pass_with_costs,fraction,0.07375,800
+bootstrap_rho_0.65,block_10,all_four_pass_with_costs_lo95,fraction,0.05760461807328737,800
+bootstrap_rho_0.65,block_10,all_four_pass_with_costs_hi95,fraction,0.09396937389205146,800
+bootstrap_rho_0,block_20,base_false_pass,fraction,0.05625,800
+bootstrap_rho_0,block_20,base_false_pass_lo95,fraction,0.042302391206338136,800
+bootstrap_rho_0,block_20,base_false_pass_hi95,fraction,0.07443886142619935,800
+bootstrap_rho_0,block_20,all_four_false_pass,fraction,0.02,800
+bootstrap_rho_0,block_20,all_four_false_pass_lo95,fraction,0.012347616564732255,800
+bootstrap_rho_0,block_20,all_four_false_pass_hi95,fraction,0.03224010459271674,800
+bootstrap_rho_0,block_20,any_of_four_false_pass,fraction,0.11875,800
+bootstrap_rho_0,block_20,any_of_four_false_pass_lo95,fraction,0.09813489199686798,800
+bootstrap_rho_0,block_20,any_of_four_false_pass_hi95,fraction,0.14300900110996,800
+bootstrap_rho_0,block_20,all_four_pass_with_costs,fraction,0.055,800
+bootstrap_rho_0,block_20,all_four_pass_with_costs_lo95,fraction,0.04122362792595932,800
+bootstrap_rho_0,block_20,all_four_pass_with_costs_hi95,fraction,0.07302957189709236,800
+bootstrap_rho_0.65,block_20,base_false_pass,fraction,0.07,800
+bootstrap_rho_0.65,block_20,base_false_pass_lo95,fraction,0.05429745287534132,800
+bootstrap_rho_0.65,block_20,base_false_pass_hi95,fraction,0.0898123806615401,800
+bootstrap_rho_0.65,block_20,all_four_false_pass,fraction,0.02375,800
+bootstrap_rho_0.65,block_20,all_four_false_pass_lo95,fraction,0.015256416731731351,800
+bootstrap_rho_0.65,block_20,all_four_false_pass_hi95,fraction,0.03679546285417508,800
+bootstrap_rho_0.65,block_20,any_of_four_false_pass,fraction,0.14125,800
+bootstrap_rho_0.65,block_20,any_of_four_false_pass_lo95,fraction,0.11882711753619815,800
+bootstrap_rho_0.65,block_20,any_of_four_false_pass_hi95,fraction,0.1671017261413744,800
+bootstrap_rho_0.65,block_20,all_four_pass_with_costs,fraction,0.06875,800
+bootstrap_rho_0.65,block_20,all_four_pass_with_costs_lo95,fraction,0.05319818610894127,800
+bootstrap_rho_0.65,block_20,all_four_pass_with_costs_hi95,fraction,0.08842359461845435,800
+bootstrap_rho_0,block_40,base_false_pass,fraction,0.0825,800
+bootstrap_rho_0,block_40,base_false_pass_lo95,fraction,0.065371587866808,800
+bootstrap_rho_0,block_40,base_false_pass_hi95,fraction,0.10361877376493153,800
+bootstrap_rho_0,block_40,all_four_false_pass,fraction,0.03,800
+bootstrap_rho_0,block_40,all_four_false_pass_lo95,fraction,0.020241483685840354,800
+bootstrap_rho_0,block_40,all_four_false_pass_hi95,fraction,0.044250659947495115,800
+bootstrap_rho_0,block_40,any_of_four_false_pass,fraction,0.1525,800
+bootstrap_rho_0,block_40,any_of_four_false_pass_lo95,fraction,0.12925287612926012,800
+bootstrap_rho_0,block_40,any_of_four_false_pass_hi95,fraction,0.17906844283368478,800
+bootstrap_rho_0,block_40,all_four_pass_with_costs,fraction,0.08,800
+bootstrap_rho_0,block_40,all_four_pass_with_costs_lo95,fraction,0.06314568979049577,800
+bootstrap_rho_0,block_40,all_four_pass_with_costs_hi95,fraction,0.10086856622227212,800
+bootstrap_rho_0.65,block_40,base_false_pass,fraction,0.09625,800
+bootstrap_rho_0.65,block_40,base_false_pass_lo95,fraction,0.07769977678005262,800
+bootstrap_rho_0.65,block_40,base_false_pass_hi95,fraction,0.11865916575603082,800
+bootstrap_rho_0.65,block_40,all_four_false_pass,fraction,0.03375,800
+bootstrap_rho_0.65,block_40,all_four_false_pass_lo95,fraction,0.02329713016189607,800
+bootstrap_rho_0.65,block_40,all_four_false_pass_hi95,fraction,0.04865917189989684,800
+bootstrap_rho_0.65,block_40,any_of_four_false_pass,fraction,0.1625,800
+bootstrap_rho_0.65,block_40,any_of_four_false_pass_lo95,fraction,0.1385594651621564,800
+bootstrap_rho_0.65,block_40,any_of_four_false_pass_hi95,fraction,0.18966627627667498,800
+bootstrap_rho_0.65,block_40,all_four_pass_with_costs,fraction,0.08375,800
+bootstrap_rho_0.65,block_40,all_four_pass_with_costs_lo95,fraction,0.06648645439911904,800
+bootstrap_rho_0.65,block_40,all_four_pass_with_costs_hi95,fraction,0.10499196004210629,800
+timing_effect_0bps,whole_block_exact_placebos,pass,fraction,0.0458,5000
+timing_effect_0bps,whole_block_exact_placebos,pass_lo95,fraction,0.04034593470149568,5000
+timing_effect_0bps,whole_block_exact_placebos,pass_hi95,fraction,0.05195144574539422,5000
+timing_effect_0bps,trade_iid,pass,fraction,0.3294,5000
+timing_effect_0bps,trade_iid,pass_lo95,fraction,0.3165079455100575,5000
+timing_effect_0bps,trade_iid,pass_hi95,fraction,0.3425539943935961,5000
+timing_effect_10bps,whole_block_exact_placebos,pass,fraction,0.2276,5000
+timing_effect_10bps,whole_block_exact_placebos,pass_lo95,fraction,0.21618998336703324,5000
+timing_effect_10bps,whole_block_exact_placebos,pass_hi95,fraction,0.23942826065263392,5000
+timing_effect_10bps,trade_iid,pass,fraction,0.6978,5000
+timing_effect_10bps,trade_iid,pass_lo95,fraction,0.6849236709880943,5000
+timing_effect_10bps,trade_iid,pass_hi95,fraction,0.7103726261224411,5000
+timing,matched_exposure,exposure_hours,hours,800.0,5000
+failure_gate,impossible_72h,expected_refuse-plan_observed,binary,1.0,1
+failure_gate,below_floor,expected_inconclusive-stay-flat_observed,binary,1.0,1
+failure_gate,fresh_valid,expected_synthetic-gate-passed_observed,binary,1.0,1
+failure_gate,stale_mark,expected_no-economic-verdict_observed,binary,1.0,1
+failure_gate,missing_funding,expected_no-economic-verdict_observed,binary,1.0,1
+failure_gate,unresolved_intent,expected_no-economic-verdict_observed,binary,1.0,1
+constant_low,evaluation,windows,windows,9600.0,64
+constant_low,evaluation,calibration_windows,windows,6400.0,64
+constant_low,evaluation,risky_windows,windows,0.0,9600
+constant_low,evaluation,near_switch_windows,windows,0.0,9600
+constant_low,ma,qlike,unitless,0.1964808752361469,64
+constant_low,ma,qlike_lo95,unitless,0.1912587216739979,64
+constant_low,ma,qlike_hi95,unitless,0.2017030287982959,64
+constant_low,ma,coverage,fraction,0.90375,64
+constant_low,ma,coverage_lo95,fraction,0.8976773927050838,64
+constant_low,ma,coverage_hi95,fraction,0.9098226072949163,64
+constant_low,ma,interval_width_bps,hourly volatility bps,40.50225987177824,64
+constant_low,ma,interval_width_bps_lo95,hourly volatility bps,40.25621120530709,64
+constant_low,ma,interval_width_bps_hi95,hourly volatility bps,40.7483085382494,64
+constant_low,ma,false_veto,fraction of safe windows,0.0,64
+constant_low,ma,false_veto_lo95,fraction of safe windows,0.0,64
+constant_low,ma,false_veto_hi95,fraction of safe windows,0.0,64
+constant_low,ma,accepted,fraction,1.0,64
+constant_low,ma,accepted_lo95,fraction,1.0,64
+constant_low,ma,accepted_hi95,fraction,1.0,64
+constant_low,ma,mean_weight,fraction of unit size,1.0,64
+constant_low,ma,mean_weight_lo95,fraction of unit size,1.0,64
+constant_low,ma,mean_weight_hi95,fraction of unit size,1.0,64
+constant_low,ma,sized_volatility_overshoot,fraction,0.0005208333333333333,64
+constant_low,ma,sized_volatility_overshoot_lo95,fraction,7.039120722513646e-05,64
+constant_low,ma,sized_volatility_overshoot_hi95,fraction,0.0009712754594415301,64
+constant_low,ewma,qlike,unitless,0.20517002519425637,64
+constant_low,ewma,qlike_lo95,unitless,0.1997056558851569,64
+constant_low,ewma,qlike_hi95,unitless,0.21063439450335583,64
+constant_low,ewma,coverage,fraction,0.9111458333333333,64
+constant_low,ewma,coverage_lo95,fraction,0.9051228674099904,64
+constant_low,ewma,coverage_hi95,fraction,0.9171687992566763,64
+constant_low,ewma,interval_width_bps,hourly volatility bps,41.6729545662901,64
+constant_low,ewma,interval_width_bps_lo95,hourly volatility bps,41.41956593604605,64
+constant_low,ewma,interval_width_bps_hi95,hourly volatility bps,41.926343196534155,64
+constant_low,ewma,false_veto,fraction of safe windows,0.0,64
+constant_low,ewma,false_veto_lo95,fraction of safe windows,0.0,64
+constant_low,ewma,false_veto_hi95,fraction of safe windows,0.0,64
+constant_low,ewma,accepted,fraction,1.0,64
+constant_low,ewma,accepted_lo95,fraction,1.0,64
+constant_low,ewma,accepted_hi95,fraction,1.0,64
+constant_low,ewma,mean_weight,fraction of unit size,1.0,64
+constant_low,ewma,mean_weight_lo95,fraction of unit size,1.0,64
+constant_low,ewma,mean_weight_hi95,fraction of unit size,1.0,64
+constant_low,ewma,sized_volatility_overshoot,fraction,0.0005208333333333333,64
+constant_low,ewma,sized_volatility_overshoot_lo95,fraction,7.039120722513646e-05,64
+constant_low,ewma,sized_volatility_overshoot_hi95,fraction,0.0009712754594415301,64
+constant_low,no_veto,qlike,unitless,0.17380265404718964,64
+constant_low,no_veto,qlike_lo95,unitless,0.16935639355553134,64
+constant_low,no_veto,qlike_hi95,unitless,0.17824891453884795,64
+constant_low,no_veto,coverage,fraction,0.9076041666666668,64
+constant_low,no_veto,coverage_lo95,fraction,0.9020701595984291,64
+constant_low,no_veto,coverage_hi95,fraction,0.9131381737349045,64
+constant_low,no_veto,interval_width_bps,hourly volatility bps,37.2542691245125,64
+constant_low,no_veto,interval_width_bps_lo95,hourly volatility bps,37.2542691245125,64
+constant_low,no_veto,interval_width_bps_hi95,hourly volatility bps,37.2542691245125,64
+constant_low,no_veto,false_veto,fraction of safe windows,0.0,64
+constant_low,no_veto,false_veto_lo95,fraction of safe windows,0.0,64
+constant_low,no_veto,false_veto_hi95,fraction of safe windows,0.0,64
+constant_low,no_veto,accepted,fraction,1.0,64
+constant_low,no_veto,accepted_lo95,fraction,1.0,64
+constant_low,no_veto,accepted_hi95,fraction,1.0,64
+constant_low,no_veto,mean_weight,fraction of unit size,1.0,64
+constant_low,no_veto,mean_weight_lo95,fraction of unit size,1.0,64
+constant_low,no_veto,mean_weight_hi95,fraction of unit size,1.0,64
+constant_low,no_veto,sized_volatility_overshoot,fraction,0.0005208333333333333,64
+constant_low,no_veto,sized_volatility_overshoot_lo95,fraction,7.039120722513646e-05,64
+constant_low,no_veto,sized_volatility_overshoot_hi95,fraction,0.0009712754594415301,64
+constant_low,ewma_minus_ma,qlike,unitless,0.008689149958109474,64
+constant_low,ewma_minus_ma,qlike_lo95,unitless,0.006960519605167743,64
+constant_low,ewma_minus_ma,qlike_hi95,unitless,0.010417780311051205,64
+constant_low,ewma_minus_ma,coverage,fraction,0.007395833333333329,64
+constant_low,ewma_minus_ma,coverage_lo95,fraction,0.0032089838226563245,64
+constant_low,ewma_minus_ma,coverage_hi95,fraction,0.011582682844010334,64
+constant_low,ewma_minus_ma,interval_width_bps,hourly volatility bps,1.1706946945118686,64
+constant_low,ewma_minus_ma,interval_width_bps_lo95,hourly volatility bps,1.1397760038799378,64
+constant_low,ewma_minus_ma,interval_width_bps_hi95,hourly volatility bps,1.2016133851437993,64
+constant_low,ewma_minus_ma,false_veto,fraction of safe windows,0.0,64
+constant_low,ewma_minus_ma,false_veto_lo95,fraction of safe windows,0.0,64
+constant_low,ewma_minus_ma,false_veto_hi95,fraction of safe windows,0.0,64
+constant_low,ewma_minus_ma,accepted,fraction,0.0,64
+constant_low,ewma_minus_ma,accepted_lo95,fraction,0.0,64
+constant_low,ewma_minus_ma,accepted_hi95,fraction,0.0,64
+constant_low,ewma_minus_ma,mean_weight,fraction of unit size,0.0,64
+constant_low,ewma_minus_ma,mean_weight_lo95,fraction of unit size,0.0,64
+constant_low,ewma_minus_ma,mean_weight_hi95,fraction of unit size,0.0,64
+constant_low,ewma_minus_ma,sized_volatility_overshoot,fraction,0.0,64
+constant_low,ewma_minus_ma,sized_volatility_overshoot_lo95,fraction,0.0,64
+constant_low,ewma_minus_ma,sized_volatility_overshoot_hi95,fraction,0.0,64
+constant_low,ma_minus_no_veto,qlike,unitless,0.022678221188957258,64
+constant_low,ma_minus_no_veto,qlike_lo95,unitless,0.020804669062909082,64
+constant_low,ma_minus_no_veto,qlike_hi95,unitless,0.024551773315005434,64
+constant_low,ma_minus_no_veto,coverage,fraction,-0.0038541666666666724,64
+constant_low,ma_minus_no_veto,coverage_lo95,fraction,-0.008292986989316114,64
+constant_low,ma_minus_no_veto,coverage_hi95,fraction,0.0005846536559827699,64
+constant_low,ma_minus_no_veto,interval_width_bps,hourly volatility bps,3.2479907472657423,64
+constant_low,ma_minus_no_veto,interval_width_bps_lo95,hourly volatility bps,3.0019420807945907,64
+constant_low,ma_minus_no_veto,interval_width_bps_hi95,hourly volatility bps,3.494039413736894,64
+constant_low,ma_minus_no_veto,false_veto,fraction of safe windows,0.0,64
+constant_low,ma_minus_no_veto,false_veto_lo95,fraction of safe windows,0.0,64
+constant_low,ma_minus_no_veto,false_veto_hi95,fraction of safe windows,0.0,64
+constant_low,ma_minus_no_veto,accepted,fraction,0.0,64
+constant_low,ma_minus_no_veto,accepted_lo95,fraction,0.0,64
+constant_low,ma_minus_no_veto,accepted_hi95,fraction,0.0,64
+constant_low,ma_minus_no_veto,mean_weight,fraction of unit size,0.0,64
+constant_low,ma_minus_no_veto,mean_weight_lo95,fraction of unit size,0.0,64
+constant_low,ma_minus_no_veto,mean_weight_hi95,fraction of unit size,0.0,64
+constant_low,ma_minus_no_veto,sized_volatility_overshoot,fraction,0.0,64
+constant_low,ma_minus_no_veto,sized_volatility_overshoot_lo95,fraction,0.0,64
+constant_low,ma_minus_no_veto,sized_volatility_overshoot_hi95,fraction,0.0,64
+constant_low,ewma_minus_no_veto,qlike,unitless,0.03136737114706673,64
+constant_low,ewma_minus_no_veto,qlike_lo95,unitless,0.029406944316650016,64
+constant_low,ewma_minus_no_veto,qlike_hi95,unitless,0.03332779797748345,64
+constant_low,ewma_minus_no_veto,coverage,fraction,0.0035416666666666565,64
+constant_low,ewma_minus_no_veto,coverage_lo95,fraction,-0.0013694866327504185,64
+constant_low,ewma_minus_no_veto,coverage_hi95,fraction,0.00845281996608373,64
+constant_low,ewma_minus_no_veto,interval_width_bps,hourly volatility bps,4.418685441777611,64
+constant_low,ewma_minus_no_veto,interval_width_bps_lo95,hourly volatility bps,4.165296811533561,64
+constant_low,ewma_minus_no_veto,interval_width_bps_hi95,hourly volatility bps,4.672074072021661,64
+constant_low,ewma_minus_no_veto,false_veto,fraction of safe windows,0.0,64
+constant_low,ewma_minus_no_veto,false_veto_lo95,fraction of safe windows,0.0,64
+constant_low,ewma_minus_no_veto,false_veto_hi95,fraction of safe windows,0.0,64
+constant_low,ewma_minus_no_veto,accepted,fraction,0.0,64
+constant_low,ewma_minus_no_veto,accepted_lo95,fraction,0.0,64
+constant_low,ewma_minus_no_veto,accepted_hi95,fraction,0.0,64
+constant_low,ewma_minus_no_veto,mean_weight,fraction of unit size,0.0,64
+constant_low,ewma_minus_no_veto,mean_weight_lo95,fraction of unit size,0.0,64
+constant_low,ewma_minus_no_veto,mean_weight_hi95,fraction of unit size,0.0,64
+constant_low,ewma_minus_no_veto,sized_volatility_overshoot,fraction,0.0,64
+constant_low,ewma_minus_no_veto,sized_volatility_overshoot_lo95,fraction,0.0,64
+constant_low,ewma_minus_no_veto,sized_volatility_overshoot_hi95,fraction,0.0,64
+recurrent_switches,evaluation,windows,windows,9600.0,64
+recurrent_switches,evaluation,calibration_windows,windows,6400.0,64
+recurrent_switches,evaluation,risky_windows,windows,3610.0,9600
+recurrent_switches,evaluation,near_switch_windows,windows,1458.0,9600
+recurrent_switches,ma,qlike,unitless,0.8227523195624783,64
+recurrent_switches,ma,qlike_lo95,unitless,0.7737793846768037,64
+recurrent_switches,ma,qlike_hi95,unitless,0.8717252544481529,64
+recurrent_switches,ma,coverage,fraction,0.8948958333333333,64
+recurrent_switches,ma,coverage_lo95,fraction,0.8862925466146947,64
+recurrent_switches,ma,coverage_hi95,fraction,0.903499120051972,64
+recurrent_switches,ma,coverage_high_state,fraction,0.9108824124331079,64
+recurrent_switches,ma,coverage_high_state_lo95,fraction,0.8972510126155818,64
+recurrent_switches,ma,coverage_high_state_hi95,fraction,0.9245138122506339,64
+recurrent_switches,ma,coverage_near_switch,fraction,0.6369810000852424,64
+recurrent_switches,ma,coverage_near_switch_lo95,fraction,0.6065480234484131,64
+recurrent_switches,ma,coverage_near_switch_hi95,fraction,0.6674139767220717,64
+recurrent_switches,ma,interval_width_bps,hourly volatility bps,196.64585704193814,64
+recurrent_switches,ma,interval_width_bps_lo95,hourly volatility bps,188.83205910475382,64
+recurrent_switches,ma,interval_width_bps_hi95,hourly volatility bps,204.45965497912246,64
+recurrent_switches,ma,unsafe_acceptance,fraction of risky windows,0.2899111544403672,64
+recurrent_switches,ma,unsafe_acceptance_lo95,fraction of risky windows,0.2584317781047705,64
+recurrent_switches,ma,unsafe_acceptance_hi95,fraction of risky windows,0.32139053077596386,64
+recurrent_switches,ma,false_veto,fraction of safe windows,0.3400923446815868,64
+recurrent_switches,ma,false_veto_lo95,fraction of safe windows,0.30599136660778203,64
+recurrent_switches,ma,false_veto_hi95,fraction of safe windows,0.3741933227553915,64
+recurrent_switches,ma,accepted,fraction,0.5236458333333333,64
+recurrent_switches,ma,accepted_lo95,fraction,0.4861651377416079,64
+recurrent_switches,ma,accepted_hi95,fraction,0.5611265289250585,64
+recurrent_switches,ma,mean_weight,fraction of unit size,0.7454749622837911,64
+recurrent_switches,ma,mean_weight_lo95,fraction of unit size,0.7277145305402467,64
+recurrent_switches,ma,mean_weight_hi95,fraction of unit size,0.7632353940273354,64
+recurrent_switches,ma,sized_volatility_overshoot,fraction,0.2940625,64
+recurrent_switches,ma,sized_volatility_overshoot_lo95,fraction,0.27637865827987623,64
+recurrent_switches,ma,sized_volatility_overshoot_hi95,fraction,0.3117463417201238,64
+recurrent_switches,ma,sized_volatility_overshoot_high_state,fraction,0.5642168190323527,64
+recurrent_switches,ma,sized_volatility_overshoot_high_state_lo95,fraction,0.547233095375811,64
+recurrent_switches,ma,sized_volatility_overshoot_high_state_hi95,fraction,0.5812005426888943,64
+recurrent_switches,ewma,qlike,unitless,0.6519894742352281,64
+recurrent_switches,ewma,qlike_lo95,unitless,0.6171614696952319,64
+recurrent_switches,ewma,qlike_hi95,unitless,0.6868174787752244,64
+recurrent_switches,ewma,coverage,fraction,0.89375,64
+recurrent_switches,ewma,coverage_lo95,fraction,0.8858334702668644,64
+recurrent_switches,ewma,coverage_hi95,fraction,0.9016665297331357,64
+recurrent_switches,ewma,coverage_high_state,fraction,0.9163410095719269,64
+recurrent_switches,ewma,coverage_high_state_lo95,fraction,0.9050284586443887,64
+recurrent_switches,ewma,coverage_high_state_hi95,fraction,0.927653560499465,64
+recurrent_switches,ewma,coverage_near_switch,fraction,0.6331218640959886,64
+recurrent_switches,ewma,coverage_near_switch_lo95,fraction,0.6072425573207093,64
+recurrent_switches,ewma,coverage_near_switch_hi95,fraction,0.6590011708712679,64
+recurrent_switches,ewma,interval_width_bps,hourly volatility bps,165.8712474297859,64
+recurrent_switches,ewma,interval_width_bps_lo95,hourly volatility bps,159.3223322478853,64
+recurrent_switches,ewma,interval_width_bps_hi95,hourly volatility bps,172.42016261168652,64
+recurrent_switches,ewma,unsafe_acceptance,fraction of risky windows,0.210137481045295,64
+recurrent_switches,ewma,unsafe_acceptance_lo95,fraction of risky windows,0.18928860761429311,64
+recurrent_switches,ewma,unsafe_acceptance_hi95,fraction of risky windows,0.2309863544762969,64
+recurrent_switches,ewma,false_veto,fraction of safe windows,0.28238279200975547,64
+recurrent_switches,ewma,false_veto_lo95,fraction of safe windows,0.25050656300814755,64
+recurrent_switches,ewma,false_veto_hi95,fraction of safe windows,0.3142590210113634,64
+recurrent_switches,ewma,accepted,fraction,0.533125,64
+recurrent_switches,ewma,accepted_lo95,fraction,0.49648158594848346,64
+recurrent_switches,ewma,accepted_hi95,fraction,0.5697684140515165,64
+recurrent_switches,ewma,mean_weight,fraction of unit size,0.7522687228971884,64
+recurrent_switches,ewma,mean_weight_lo95,fraction of unit size,0.7344564382575287,64
+recurrent_switches,ewma,mean_weight_hi95,fraction of unit size,0.770081007536848,64
+recurrent_switches,ewma,sized_volatility_overshoot,fraction,0.2775,64
+recurrent_switches,ewma,sized_volatility_overshoot_lo95,fraction,0.26058880053209227,64
+recurrent_switches,ewma,sized_volatility_overshoot_hi95,fraction,0.2944111994679078,64
+recurrent_switches,ewma,sized_volatility_overshoot_high_state,fraction,0.5266072037026162,64
+recurrent_switches,ewma,sized_volatility_overshoot_high_state_lo95,fraction,0.512492736737298,64
+recurrent_switches,ewma,sized_volatility_overshoot_high_state_hi95,fraction,0.5407216706679343,64
+recurrent_switches,no_veto,qlike,unitless,6.21209879398271,64
+recurrent_switches,no_veto,qlike_lo95,unitless,5.775060311746218,64
+recurrent_switches,no_veto,qlike_hi95,unitless,6.649137276219202,64
+recurrent_switches,no_veto,coverage,fraction,0.8983333333333333,64
+recurrent_switches,no_veto,coverage_lo95,fraction,0.8915933654459078,64
+recurrent_switches,no_veto,coverage_hi95,fraction,0.9050733012207588,64
+recurrent_switches,no_veto,coverage_high_state,fraction,0.8889447899800985,64
+recurrent_switches,no_veto,coverage_high_state_lo95,fraction,0.8800336559706511,64
+recurrent_switches,no_veto,coverage_high_state_hi95,fraction,0.897855923989546,64
+recurrent_switches,no_veto,coverage_near_switch,fraction,0.9016224386162923,64
+recurrent_switches,no_veto,coverage_near_switch_lo95,fraction,0.8852726222171773,64
+recurrent_switches,no_veto,coverage_near_switch_hi95,fraction,0.9179722550154074,64
+recurrent_switches,no_veto,interval_width_bps,hourly volatility bps,184.458547041377,64
+recurrent_switches,no_veto,interval_width_bps_lo95,hourly volatility bps,184.458547041377,64
+recurrent_switches,no_veto,interval_width_bps_hi95,hourly volatility bps,184.458547041377,64
+recurrent_switches,no_veto,unsafe_acceptance,fraction of risky windows,1.0,64
+recurrent_switches,no_veto,unsafe_acceptance_lo95,fraction of risky windows,1.0,64
+recurrent_switches,no_veto,unsafe_acceptance_hi95,fraction of risky windows,1.0,64
+recurrent_switches,no_veto,false_veto,fraction of safe windows,0.0,64
+recurrent_switches,no_veto,false_veto_lo95,fraction of safe windows,0.0,64
+recurrent_switches,no_veto,false_veto_hi95,fraction of safe windows,0.0,64
+recurrent_switches,no_veto,accepted,fraction,1.0,64
+recurrent_switches,no_veto,accepted_lo95,fraction,1.0,64
+recurrent_switches,no_veto,accepted_hi95,fraction,1.0,64
+recurrent_switches,no_veto,mean_weight,fraction of unit size,1.0,64
+recurrent_switches,no_veto,mean_weight_lo95,fraction of unit size,1.0,64
+recurrent_switches,no_veto,mean_weight_hi95,fraction of unit size,1.0,64
+recurrent_switches,no_veto,sized_volatility_overshoot,fraction,0.4888541666666667,64
+recurrent_switches,no_veto,sized_volatility_overshoot_lo95,fraction,0.45455738669046875,64
+recurrent_switches,no_veto,sized_volatility_overshoot_hi95,fraction,0.5231509466428647,64
+recurrent_switches,no_veto,sized_volatility_overshoot_high_state,fraction,0.9382155287145085,64
+recurrent_switches,no_veto,sized_volatility_overshoot_high_state_lo95,fraction,0.9308152176712873,64
+recurrent_switches,no_veto,sized_volatility_overshoot_high_state_hi95,fraction,0.9456158397577298,64
+recurrent_switches,ewma_minus_ma,qlike,unitless,-0.17076284532725,64
+recurrent_switches,ewma_minus_ma,qlike_lo95,unitless,-0.189239077656155,64
+recurrent_switches,ewma_minus_ma,qlike_hi95,unitless,-0.152286612998345,64
+recurrent_switches,ewma_minus_ma,coverage,fraction,-0.001145833333333332,64
+recurrent_switches,ewma_minus_ma,coverage_lo95,fraction,-0.005999157037378916,64
+recurrent_switches,ewma_minus_ma,coverage_hi95,fraction,0.0037074903707122516,64
+recurrent_switches,ewma_minus_ma,coverage_high_state,fraction,0.005458597138819158,64
+recurrent_switches,ewma_minus_ma,coverage_high_state_lo95,fraction,-0.0017313761344671013,64
+recurrent_switches,ewma_minus_ma,coverage_high_state_hi95,fraction,0.012648570412105417,64
+recurrent_switches,ewma_minus_ma,coverage_near_switch,fraction,-0.0038591359892537376,64
+recurrent_switches,ewma_minus_ma,coverage_near_switch_lo95,fraction,-0.025045099161245005,64
+recurrent_switches,ewma_minus_ma,coverage_near_switch_hi95,fraction,0.01732682718273753,64
+recurrent_switches,ewma_minus_ma,interval_width_bps,hourly volatility bps,-30.774609612152226,64
+recurrent_switches,ewma_minus_ma,interval_width_bps_lo95,hourly volatility bps,-32.072954974761636,64
+recurrent_switches,ewma_minus_ma,interval_width_bps_hi95,hourly volatility bps,-29.47626424954281,64
+recurrent_switches,ewma_minus_ma,unsafe_acceptance,fraction of risky windows,-0.07977367339507216,64
+recurrent_switches,ewma_minus_ma,unsafe_acceptance_lo95,fraction of risky windows,-0.09368378315510678,64
+recurrent_switches,ewma_minus_ma,unsafe_acceptance_hi95,fraction of risky windows,-0.06586356363503754,64
+recurrent_switches,ewma_minus_ma,false_veto,fraction of safe windows,-0.057709552671831255,64
+recurrent_switches,ewma_minus_ma,false_veto_lo95,fraction of safe windows,-0.06594519252521243,64
+recurrent_switches,ewma_minus_ma,false_veto_hi95,fraction of safe windows,-0.04947391281845009,64
+recurrent_switches,ewma_minus_ma,accepted,fraction,0.009479166666666667,64
+recurrent_switches,ewma_minus_ma,accepted_lo95,fraction,0.004173067173325469,64
+recurrent_switches,ewma_minus_ma,accepted_hi95,fraction,0.014785266160007865,64
+recurrent_switches,ewma_minus_ma,mean_weight,fraction of unit size,0.0067937606133973445,64
+recurrent_switches,ewma_minus_ma,mean_weight_lo95,fraction of unit size,0.0055088200931648935,64
+recurrent_switches,ewma_minus_ma,mean_weight_hi95,fraction of unit size,0.008078701133629795,64
+recurrent_switches,ewma_minus_ma,sized_volatility_overshoot,fraction,-0.0165625,64
+recurrent_switches,ewma_minus_ma,sized_volatility_overshoot_lo95,fraction,-0.02146489257458914,64
+recurrent_switches,ewma_minus_ma,sized_volatility_overshoot_hi95,fraction,-0.01166010742541086,64
+recurrent_switches,ewma_minus_ma,sized_volatility_overshoot_high_state,fraction,-0.03760961532973643,64
+recurrent_switches,ewma_minus_ma,sized_volatility_overshoot_high_state_lo95,fraction,-0.047282522607931796,64
+recurrent_switches,ewma_minus_ma,sized_volatility_overshoot_high_state_hi95,fraction,-0.02793670805154107,64
+recurrent_switches,ma_minus_no_veto,qlike,unitless,-5.389346474420231,64
+recurrent_switches,ma_minus_no_veto,qlike_lo95,unitless,-5.843037561582251,64
+recurrent_switches,ma_minus_no_veto,qlike_hi95,unitless,-4.935655387258211,64
+recurrent_switches,ma_minus_no_veto,coverage,fraction,-0.0034375000000000013,64
+recurrent_switches,ma_minus_no_veto,coverage_lo95,fraction,-0.013313960374119787,64
+recurrent_switches,ma_minus_no_veto,coverage_hi95,fraction,0.006438960374119784,64
+recurrent_switches,ma_minus_no_veto,coverage_high_state,fraction,0.02193762245300928,64
+recurrent_switches,ma_minus_no_veto,coverage_high_state_lo95,fraction,0.005598672699227147,64
+recurrent_switches,ma_minus_no_veto,coverage_high_state_hi95,fraction,0.03827657220679141,64
+recurrent_switches,ma_minus_no_veto,coverage_near_switch,fraction,-0.26464143853104993,64
+recurrent_switches,ma_minus_no_veto,coverage_near_switch_lo95,fraction,-0.2949018345759575,64
+recurrent_switches,ma_minus_no_veto,coverage_near_switch_hi95,fraction,-0.2343810424861424,64
+recurrent_switches,ma_minus_no_veto,interval_width_bps,hourly volatility bps,12.187310000561155,64
+recurrent_switches,ma_minus_no_veto,interval_width_bps_lo95,hourly volatility bps,4.373512063376844,64
+recurrent_switches,ma_minus_no_veto,interval_width_bps_hi95,hourly volatility bps,20.001107937745466,64
+recurrent_switches,ma_minus_no_veto,unsafe_acceptance,fraction of risky windows,-0.7100888455596328,64
+recurrent_switches,ma_minus_no_veto,unsafe_acceptance_lo95,fraction of risky windows,-0.7415682218952295,64
+recurrent_switches,ma_minus_no_veto,unsafe_acceptance_hi95,fraction of risky windows,-0.6786094692240361,64
+recurrent_switches,ma_minus_no_veto,false_veto,fraction of safe windows,0.3400923446815868,64
+recurrent_switches,ma_minus_no_veto,false_veto_lo95,fraction of safe windows,0.30599136660778203,64
+recurrent_switches,ma_minus_no_veto,false_veto_hi95,fraction of safe windows,0.3741933227553915,64
+recurrent_switches,ma_minus_no_veto,accepted,fraction,-0.4763541666666667,64
+recurrent_switches,ma_minus_no_veto,accepted_lo95,fraction,-0.513834862258392,64
+recurrent_switches,ma_minus_no_veto,accepted_hi95,fraction,-0.43887347107494135,64
+recurrent_switches,ma_minus_no_veto,mean_weight,fraction of unit size,-0.25452503771620894,64
+recurrent_switches,ma_minus_no_veto,mean_weight_lo95,fraction of unit size,-0.27228546945975335,64
+recurrent_switches,ma_minus_no_veto,mean_weight_hi95,fraction of unit size,-0.23676460597266455,64
+recurrent_switches,ma_minus_no_veto,sized_volatility_overshoot,fraction,-0.19479166666666667,64
+recurrent_switches,ma_minus_no_veto,sized_volatility_overshoot_lo95,fraction,-0.21436212528982604,64
+recurrent_switches,ma_minus_no_veto,sized_volatility_overshoot_hi95,fraction,-0.1752212080435073,64
+recurrent_switches,ma_minus_no_veto,sized_volatility_overshoot_high_state,fraction,-0.37399870968215576,64
+recurrent_switches,ma_minus_no_veto,sized_volatility_overshoot_high_state_lo95,fraction,-0.39197755502079684,64
+recurrent_switches,ma_minus_no_veto,sized_volatility_overshoot_high_state_hi95,fraction,-0.3560198643435147,64
+recurrent_switches,ewma_minus_no_veto,qlike,unitless,-5.560109319747482,64
+recurrent_switches,ewma_minus_no_veto,qlike_lo95,unitless,-6.006200785674174,64
+recurrent_switches,ewma_minus_no_veto,qlike_hi95,unitless,-5.114017853820789,64
+recurrent_switches,ewma_minus_no_veto,coverage,fraction,-0.004583333333333333,64
+recurrent_switches,ewma_minus_no_veto,coverage_lo95,fraction,-0.01379988588021565,64
+recurrent_switches,ewma_minus_no_veto,coverage_hi95,fraction,0.004633219213548983,64
+recurrent_switches,ewma_minus_no_veto,coverage_high_state,fraction,0.02739621959182844,64
+recurrent_switches,ewma_minus_no_veto,coverage_high_state_lo95,fraction,0.013589904779191003,64
+recurrent_switches,ewma_minus_no_veto,coverage_high_state_hi95,fraction,0.041202534404465876,64
+recurrent_switches,ewma_minus_no_veto,coverage_near_switch,fraction,-0.2685005745203037,64
+recurrent_switches,ewma_minus_no_veto,coverage_near_switch_lo95,fraction,-0.29332376878645156,64
+recurrent_switches,ewma_minus_no_veto,coverage_near_switch_hi95,fraction,-0.2436773802541558,64
+recurrent_switches,ewma_minus_no_veto,interval_width_bps,hourly volatility bps,-18.587299611591074,64
+recurrent_switches,ewma_minus_no_veto,interval_width_bps_lo95,hourly volatility bps,-25.136214793491696,64
+recurrent_switches,ewma_minus_no_veto,interval_width_bps_hi95,hourly volatility bps,-12.038384429690453,64
+recurrent_switches,ewma_minus_no_veto,unsafe_acceptance,fraction of risky windows,-0.7898625189547049,64
+recurrent_switches,ewma_minus_no_veto,unsafe_acceptance_lo95,fraction of risky windows,-0.8107113923857069,64
+recurrent_switches,ewma_minus_no_veto,unsafe_acceptance_hi95,fraction of risky windows,-0.769013645523703,64
+recurrent_switches,ewma_minus_no_veto,false_veto,fraction of safe windows,0.28238279200975547,64
+recurrent_switches,ewma_minus_no_veto,false_veto_lo95,fraction of safe windows,0.25050656300814755,64
+recurrent_switches,ewma_minus_no_veto,false_veto_hi95,fraction of safe windows,0.3142590210113634,64
+recurrent_switches,ewma_minus_no_veto,accepted,fraction,-0.466875,64
+recurrent_switches,ewma_minus_no_veto,accepted_lo95,fraction,-0.5035184140515164,64
+recurrent_switches,ewma_minus_no_veto,accepted_hi95,fraction,-0.4302315859484835,64
+recurrent_switches,ewma_minus_no_veto,mean_weight,fraction of unit size,-0.24773127710281156,64
+recurrent_switches,ewma_minus_no_veto,mean_weight_lo95,fraction of unit size,-0.2655435617424713,64
+recurrent_switches,ewma_minus_no_veto,mean_weight_hi95,fraction of unit size,-0.22991899246315187,64
+recurrent_switches,ewma_minus_no_veto,sized_volatility_overshoot,fraction,-0.21135416666666665,64
+recurrent_switches,ewma_minus_no_veto,sized_volatility_overshoot_lo95,fraction,-0.23116652222524975,64
+recurrent_switches,ewma_minus_no_veto,sized_volatility_overshoot_hi95,fraction,-0.19154181110808355,64
+recurrent_switches,ewma_minus_no_veto,sized_volatility_overshoot_high_state,fraction,-0.41160832501189215,64
+recurrent_switches,ewma_minus_no_veto,sized_volatility_overshoot_high_state_lo95,fraction,-0.4274215714906257,64
+recurrent_switches,ewma_minus_no_veto,sized_volatility_overshoot_high_state_hi95,fraction,-0.3957950785331586,64

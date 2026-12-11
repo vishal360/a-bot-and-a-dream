@@ -1,0 +1,12 @@
+schedule,hours,long_hours,long_runs,entry_transitions,exit_transitions,initial_long,terminal_long,holding_profile_matches_breakout,exposure_matches_breakout,run_count_matches_breakout
+breakout,26280,9882,304,304,304,0,0,True,True,True
+20261001,26280,9882,304,304,304,0,0,True,True,True
+20261002,26280,9882,304,304,304,0,0,True,True,True
+20261003,26280,9882,304,304,304,0,0,True,True,True
+20261004,26280,9882,304,304,304,0,0,True,True,True
+20261005,26280,9882,304,304,304,0,0,True,True,True
+20261006,26280,9882,304,304,304,0,0,True,True,True
+20261007,26280,9882,304,304,304,0,0,True,True,True
+20261008,26280,9882,304,304,304,0,0,True,True,True
+20261009,26280,9882,304,304,304,0,0,True,True,True
+20261010,26280,9882,304,304,304,0,0,True,True,True

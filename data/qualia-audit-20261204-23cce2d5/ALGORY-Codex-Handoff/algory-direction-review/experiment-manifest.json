@@ -1,0 +1,593 @@
+{
+  "checkout": "anonymous detached; git status clean",
+  "environment": {
+    "accelerator": null,
+    "architecture": "x86_64",
+    "bun_for_plan": "1.4.2",
+    "metered_compute_and_provider_usd": 0,
+    "node": "22.23.5",
+    "python": "3.12.15",
+    "system": "Linux"
+  },
+  "files": {
+    "architecture.md": {
+      "bytes": 21334,
+      "sha256": "1338e4ecb1d1a34fde80c72321774641032e7fd91841b3f139e5ad1bc4be59e2"
+    },
+    "build_export.py": {
+      "bytes": 8630,
+      "sha256": "66eec80bf1b0ecc142391d988fe24d67280d9009bed2cc6247178cbab7f91b19"
+    },
+    "carbon4-critical-fixes.patch": {
+      "bytes": 14415,
+      "sha256": "eb5d8c6fcb8b796d9a262b6651cb6b681c50143c0608eaf1430f0dbbdb9a3009"
+    },
+    "carbon4-independent-review.md": {
+      "bytes": 43562,
+      "sha256": "91a1fb12b4bf7422c90b34d7e35a72b3c60c13bff98b635a9262d50aaf905b35"
+    },
+    "carbon4-master-playbook.md": {
+      "bytes": 72604,
+      "sha256": "1c9ba227a8b0b3ddef50ad3e68a27eec3965d906d98a8994378eb8453e82fce3"
+    },
+    "critic.md": {
+      "bytes": 7867,
+      "sha256": "608cdb39f5003461f0819e0b07d4d2d42a6d97e53cba8cd7f8c415ce7a8712d2"
+    },
+    "experiments/architecture/audit_upstreams.py": {
+      "bytes": 5799,
+      "sha256": "c67e6adb8473bea2310690381bbeb751006da2cad03058aac18baa4f8dd7308b"
+    },
+    "experiments/architecture/benchmark.py": {
+      "bytes": 8467,
+      "sha256": "6263ce15e3d48c915cc0b60228c03020da11bfa2598f06e886d91896b6bd7cd4"
+    },
+    "experiments/architecture/results/benchmark-results.json": {
+      "bytes": 16130,
+      "sha256": "32175ec43ab1f6e3e17d56d3f8065af7fdfc7ee47752ad56168836e2a4325343"
+    },
+    "experiments/architecture/results/equity-256.csv": {
+      "bytes": 12056,
+      "sha256": "a7fcb67fbd59e694aff989ccd4598108ba3f598821afc7bed5818577051deb58"
+    },
+    "experiments/architecture/results/equity-9000.csv": {
+      "bytes": 440357,
+      "sha256": "ff2db69ccdf62ca992926b66838b94532323b28278249c7b1527e2205a20edf3"
+    },
+    "experiments/architecture/results/gap-control.csv": {
+      "bytes": 12009,
+      "sha256": "c31427172d6a8f6672ca39e1305f7a87d2f62527d9d9acb343df42907b1d213a"
+    },
+    "experiments/architecture/smoke/benchmark-results.json": {
+      "bytes": 2636,
+      "sha256": "15fec4f3b691292eddde5cba7d125bb3e8e1df16d03a4ac8e6f2d181852b048c"
+    },
+    "experiments/architecture/smoke/equity-256.csv": {
+      "bytes": 12056,
+      "sha256": "a7fcb67fbd59e694aff989ccd4598108ba3f598821afc7bed5818577051deb58"
+    },
+    "experiments/architecture/smoke/gap-control.csv": {
+      "bytes": 12009,
+      "sha256": "c31427172d6a8f6672ca39e1305f7a87d2f62527d9d9acb343df42907b1d213a"
+    },
+    "experiments/architecture/upstream-source-audit.json": {
+      "bytes": 18789,
+      "sha256": "110a877ca0fbf8024d1dac275430db81f8ee9edbc67f9417b1ccec001d0833c0"
+    },
+    "experiments/carbon4/blind-math-verification.json": {
+      "bytes": 1704,
+      "sha256": "c6c696142544298c55c2fc0099ac1b25eecadb4bd25f1469d2003ce0a3a8ea5f"
+    },
+    "experiments/carbon4/blind-preread.md": {
+      "bytes": 39569,
+      "sha256": "a0e88df62243386936e9275c1e245dd02ea75beb37066d46d1b3666d5763b9eb"
+    },
+    "experiments/carbon4/code_discriminators.ts": {
+      "bytes": 21011,
+      "sha256": "85c6e50fab68782a9c03d4b4f644d6645162fdf7284e4562df97092ff4c7a034"
+    },
+    "experiments/carbon4/export_carbon4_patch.py": {
+      "bytes": 2018,
+      "sha256": "ac792d4cfbdf221bff84d9d3a5f0a46512cf8e3660ace2c511dce043e11fce82"
+    },
+    "experiments/carbon4/patch-verification.log": {
+      "bytes": 6656,
+      "sha256": "de6a44ab74a2851ce79fc3dd2352cd0c1a549bfcfe7adc0e522f79819858a155"
+    },
+    "experiments/carbon4/protocol.md": {
+      "bytes": 4334,
+      "sha256": "02958cefa2e04cf8dd3a00f0a809f51c57f3dd28ceb0f9b5b325f46e6abb6e71"
+    },
+    "experiments/carbon4/record_carbon4_evidence.py": {
+      "bytes": 6120,
+      "sha256": "df335da89e1460dcca4b0cc604b26a569073714bbaab51cc52f5a2c6a5f6cc83"
+    },
+    "experiments/carbon4/run-1.json": {
+      "bytes": 7714,
+      "sha256": "512daa303e6beed9d8f314b7f10faeecb7f75547fd05fda88e2a3f10b4cb8648"
+    },
+    "experiments/carbon4/run-2.json": {
+      "bytes": 7714,
+      "sha256": "512daa303e6beed9d8f314b7f10faeecb7f75547fd05fda88e2a3f10b4cb8648"
+    },
+    "experiments/carbon4/run_discriminators.py": {
+      "bytes": 13532,
+      "sha256": "c9b45262fa5cbb7b34911ffb39081e0321d1bb455686ae1ee6eb2c3b444d9313"
+    },
+    "experiments/carbon4/verify_blind_math.py": {
+      "bytes": 9150,
+      "sha256": "f0c286c7c5525fddff27bdc3f03922eb94aba1ad9d742822178ca1a565af0751"
+    },
+    "experiments/critic/priors.md": {
+      "bytes": 1589,
+      "sha256": "b3e6c405017fe42f273f453c4162b5ef16a215e303c8112717a689ef3b8dc186"
+    },
+    "experiments/operations/capture_metrics.py": {
+      "bytes": 3850,
+      "sha256": "ce885ea3033abe2fae1ce6d048ab27170dbe0c4d30b388a401f757e5c0d3fe75"
+    },
+    "experiments/operations/clean-bench.log": {
+      "bytes": 3568,
+      "sha256": "b911edf75c887959ab924b2675bd0eea87fc4d2e3d58d7c804d2ef7cf9271ed1"
+    },
+    "experiments/operations/clean-browser.log": {
+      "bytes": 368,
+      "sha256": "ea351db090ea21c814aea48d22c8c8ceafc6ee49b544c0d8617be6dcb7f67dc4"
+    },
+    "experiments/operations/clean-recovery.json": {
+      "bytes": 1073,
+      "sha256": "8b3e94f8d3b8688d665992909c9c898230ecc553d94e1e076ff8fb0c68b42804"
+    },
+    "experiments/operations/clean-restore.log": {
+      "bytes": 1067,
+      "sha256": "950d149c70510de28cc097129dd2d1ff759751743bcf02880a1eaf20712496bd"
+    },
+    "experiments/operations/first-bench.log": {
+      "bytes": 3567,
+      "sha256": "6ae58585595c499c86f5b087b0d799aafc4787bb1912c8b6759e847bf91c4aeb"
+    },
+    "experiments/operations/first-browser.log": {
+      "bytes": 368,
+      "sha256": "266cfa3979da7c6285321f97e3c1d80e497c99ce368420e7b2b5fedbd93ff9b2"
+    },
+    "experiments/operations/first-recovery.json": {
+      "bytes": 1071,
+      "sha256": "4c0ada0718f94b77be2aefff03f3a4a4234eb2b56108a3a48192d04bce99ca0f"
+    },
+    "experiments/operations/first-restore.log": {
+      "bytes": 1067,
+      "sha256": "51bb18ea3b7aecbe0186309845170d5c1f806f42b29b94d2020bd3f8e08bf4fe"
+    },
+    "experiments/operations/initial-copy-failure.log": {
+      "bytes": 1557,
+      "sha256": "86ebec3725a1f7aa57ae0a220b2a27a51c2b1b967338b020b3470e54d2513dd5"
+    },
+    "experiments/operations/playwright.chromium.ts": {
+      "bytes": 486,
+      "sha256": "76e2dfc859f1a5c47f406a50baae1b2f7cc2fa27ea43dbca2e948220a85a6ab8"
+    },
+    "experiments/operations/protocol.md": {
+      "bytes": 2619,
+      "sha256": "ff0f335ce239285883411dcdfeed737fb9a9e0c132f582f018b7c187b5a9e6d1"
+    },
+    "experiments/operations/restore_workbench.py": {
+      "bytes": 4402,
+      "sha256": "f35bef9a3b2b0901657b16df6e1010c99605c356244d8efbd34e0097067166a8"
+    },
+    "experiments/operations/reviewer-predictions.json": {
+      "bytes": 21795,
+      "sha256": "1d64462cf15e95bd86b01f05b7b55385098154aa2bcc6bb02ea7a7d421e5f519"
+    },
+    "experiments/operations/reviewer-results.json": {
+      "bytes": 1594,
+      "sha256": "35de77699aa924335eb0fe56678e5704239c6293ba053a4af10ff075a88cf672"
+    },
+    "experiments/operations/run_recovery.py": {
+      "bytes": 2335,
+      "sha256": "e3ced69ea5bcf9e972ff77a4396a32e37e5124b867a6ef54683684560faccc19"
+    },
+    "experiments/operations/run_reviewer.py": {
+      "bytes": 6893,
+      "sha256": "2a45288aea2ce9a4f63490d3260dedd22b413e0d594d7932dc541e34ef7daf89"
+    },
+    "experiments/operations/setup.log": {
+      "bytes": 7390,
+      "sha256": "c8fabb4243b05eb3bd9d220496995b5bb695f10633fc6e65f67d1e466073e75b"
+    },
+    "experiments/operations/workbench-restore.json": {
+      "bytes": 24072,
+      "sha256": "86a38886e7fc88ba5ae1b2dad1f87e84665c258355d979f15c231c1784bb7129"
+    },
+    "experiments/plan/clean.json": {
+      "bytes": 159,
+      "sha256": "9dc65dc753e3ca9e72d02f21c34585310d9f009bd5310816594dea0e0a598861"
+    },
+    "experiments/plan/clean.log": {
+      "bytes": 2022,
+      "sha256": "7cea7151234e922b0387cc1a087f7396a97357558c969f2d2e77afe71bab2197"
+    },
+    "experiments/plan/export_patch.py": {
+      "bytes": 659,
+      "sha256": "7e81f47e8c58573f96986fee279c1e8b3a664fe75c8e955dc29ebc7951341746"
+    },
+    "experiments/plan/lead-clean-verification.log": {
+      "bytes": 2814,
+      "sha256": "f20262f2b7244a080ec20d8dc21f3e9924715e30d33a5ebe7bcf6f2e795a14ad"
+    },
+    "experiments/plan/negative.json": {
+      "bytes": 213,
+      "sha256": "b83a85fb0aa99366baf6d961ef1ce4a6c2950739075f345ba44e33780d8d9539"
+    },
+    "experiments/plan/negative.log": {
+      "bytes": 1353,
+      "sha256": "826015cdc56c2d4c82625e71de6d07e375a22b7c63cd7ae9437f31f6b8e81ea1"
+    },
+    "experiments/plan/patched.json": {
+      "bytes": 161,
+      "sha256": "47e6c39e8c815c3fc19b251b9e804d5d811cf3df47f7d8b5e0aa44de463bfa03"
+    },
+    "experiments/plan/patched.log": {
+      "bytes": 3168,
+      "sha256": "43b275ef8b546b498df62bf0b743c3a252d5b7eca58de537310bf477c56d6d55"
+    },
+    "experiments/plan/preregistered.md": {
+      "bytes": 1166,
+      "sha256": "b7f9dd68a2f3940cfafaf462b9407e069cf96ef05a8033588fbef02736070284"
+    },
+    "experiments/plan/run_plan_test.py": {
+      "bytes": 1361,
+      "sha256": "dfc461361dfb1ba9da50e42f56094526d5d0498303fe302b766af4b6fb95b014"
+    },
+    "experiments/plan/sizing-results.json": {
+      "bytes": 722,
+      "sha256": "f1a84ef8ff018aa793548ce82cd33937adf4f353cbb5525b39750b94d09ac756"
+    },
+    "experiments/plan/verify_sizing.py": {
+      "bytes": 2450,
+      "sha256": "6498048b2e1442ca43f75267db270153d1d7d7c8df46f6c0148ab6031ffff330"
+    },
+    "experiments/replay/continuity.ts": {
+      "bytes": 5122,
+      "sha256": "b182f853573a1ff67d7c67d51b055ee4c4ee35ba72ddf2112f6717f5dc2d9c6e"
+    },
+    "experiments/replay/funding.ts": {
+      "bytes": 5475,
+      "sha256": "142168165e95c02ee570ac1c5b7bce17862bfbf22084673b8eaa662cc79b3431"
+    },
+    "experiments/replay/golden.ts": {
+      "bytes": 3452,
+      "sha256": "def444cc70714e4dbfaf65e7b545c6e5b030b93d5ae00e29592d871180781cce"
+    },
+    "experiments/replay/oracle.py": {
+      "bytes": 6201,
+      "sha256": "2316e4928cfb23108dadf52c88115a3ae2994c9ede6aaa9da996c884bc73ac2d"
+    },
+    "experiments/replay/protocol.md": {
+      "bytes": 2494,
+      "sha256": "b6b4c740906537f4c67f16d77ddb60088bc5c052522ca6d84301113595c66579"
+    },
+    "experiments/replay/record.py": {
+      "bytes": 3096,
+      "sha256": "8d06a34dd1d2e5c09423a6dc294e64d003982fd78668a2e80dc3c522af096506"
+    },
+    "experiments/replay/reproduce.py": {
+      "bytes": 2110,
+      "sha256": "0da6be5b3e2fc0ff6545abdc0a0694ab25b1c54f247b1c04765045fdcedceb6d"
+    },
+    "experiments/replay/reproduced/manifest.json": {
+      "bytes": 1411,
+      "sha256": "9f155ff7424aeac27225022669551915d75998a93dd97dd8e84a1f5cf892e1a2"
+    },
+    "experiments/replay/reproduced/original/algory.json": {
+      "bytes": 33440,
+      "sha256": "0b8851265e47730565e79f5e8a935e3d884ec869107ef93ec623e57616ec9827"
+    },
+    "experiments/replay/reproduced/original/comparison.json": {
+      "bytes": 14098,
+      "sha256": "010f657ea196080bd5703701b94c68aaae99147c974fc23917d2c88568d12777"
+    },
+    "experiments/replay/reproduced/original/continuity.json": {
+      "bytes": 15537,
+      "sha256": "bc98c9a45ac972b5fe46c0fe2828a374a420c875655d0cff2f8a56719b68b302"
+    },
+    "experiments/replay/reproduced/original/funding.json": {
+      "bytes": 3024,
+      "sha256": "818d6069aed8061ed3ca89ecdc7b418f1924421ef0397924e2614828b250e026"
+    },
+    "experiments/replay/reproduced/original/inputs.json": {
+      "bytes": 19077,
+      "sha256": "8833f1b51d139324e83db8f0edbf834dca4ca5bafaacdc4eb437423f57b80996"
+    },
+    "experiments/replay/reproduced/rerun/algory.json": {
+      "bytes": 33440,
+      "sha256": "0b8851265e47730565e79f5e8a935e3d884ec869107ef93ec623e57616ec9827"
+    },
+    "experiments/replay/reproduced/rerun/comparison.json": {
+      "bytes": 14098,
+      "sha256": "010f657ea196080bd5703701b94c68aaae99147c974fc23917d2c88568d12777"
+    },
+    "experiments/replay/reproduced/rerun/continuity.json": {
+      "bytes": 15537,
+      "sha256": "bc98c9a45ac972b5fe46c0fe2828a374a420c875655d0cff2f8a56719b68b302"
+    },
+    "experiments/replay/reproduced/rerun/funding.json": {
+      "bytes": 3024,
+      "sha256": "818d6069aed8061ed3ca89ecdc7b418f1924421ef0397924e2614828b250e026"
+    },
+    "experiments/replay/reproduced/rerun/inputs.json": {
+      "bytes": 19077,
+      "sha256": "8833f1b51d139324e83db8f0edbf834dca4ca5bafaacdc4eb437423f57b80996"
+    },
+    "experiments/statistics/forecast.py": {
+      "bytes": 5712,
+      "sha256": "0cdc2b21478bd2aebbe38667729867445cdb0ce0b722d4cee3a4b55ca6238930"
+    },
+    "experiments/statistics/frozen.sha256": {
+      "bytes": 323,
+      "sha256": "7475bb4c5104176805f76d497a9a49ed3d805ccb539842c917866fb47a818604"
+    },
+    "experiments/statistics/manifest.json": {
+      "bytes": 2863,
+      "sha256": "e1dba86426b376db161d6d7041dbaefc5a5011859856b755c38bd8d5c8bc1223"
+    },
+    "experiments/statistics/protocol.json": {
+      "bytes": 3615,
+      "sha256": "cdab0df5edb637c2c8426146dfad2d7813c64348cb09529502320f010262b566"
+    },
+    "experiments/statistics/run-1.csv": {
+      "bytes": 118731,
+      "sha256": "eaaf368101a1209d3191cfcfc97f50be5c28db228c6f4b0b289d2cdb7d4dfa7b"
+    },
+    "experiments/statistics/run-2.csv": {
+      "bytes": 118731,
+      "sha256": "eaaf368101a1209d3191cfcfc97f50be5c28db228c6f4b0b289d2cdb7d4dfa7b"
+    },
+    "experiments/statistics/run_statistics.py": {
+      "bytes": 1684,
+      "sha256": "77cafe5b5b115f69cc1f4bf36c826a62dfe239d61f64d24438373a39509eb9f8"
+    },
+    "experiments/statistics/trade_floor.py": {
+      "bytes": 10892,
+      "sha256": "457caf5a848ff9873901d8d4cc4b43b1466b037e1ee6b9aa42841135b9161c34"
+    },
+    "operations.md": {
+      "bytes": 9842,
+      "sha256": "751938dca115b801daf635f66ac89e5c0ac8ea2514d65c9983c98109fb048f92"
+    },
+    "plan-capacity.patch": {
+      "bytes": 3842,
+      "sha256": "67fcc32a81373204b69805fdfdb6179ef4c89979f4614ad9a026cd3a081e8788"
+    },
+    "replay.md": {
+      "bytes": 13557,
+      "sha256": "b70190ff727e8434c05a189be5cdd2374b37930b28db72f3f52f2a5bac6fde92"
+    },
+    "research-brief.md": {
+      "bytes": 4775,
+      "sha256": "7cf29895bb5d1dc9ad88d91d9328dea96cfe11a1389dce15eaf373dfc65c3038"
+    },
+    "review.md": {
+      "bytes": 21394,
+      "sha256": "dedceac4cd9ef2599d5489a1a6246b9cb1d5d6c1d8a5b9f0bf861b380401ae45"
+    },
+    "roadmap-delta.md": {
+      "bytes": 11433,
+      "sha256": "0cf184b142dd33330eae732feeb6a3547ccc4f71578776e8cbafd1da4ecbb2bf"
+    },
+    "statistics.md": {
+      "bytes": 14605,
+      "sha256": "d2fe1176d7c1858965f3f7ade5615ebbb26bc379f327a359d7a774b88a2ab163"
+    }
+  },
+  "repo_revision": "1429675713a9afb08bd8ed291252715b0875d5ca",
+  "repo_url": "https://github.com/vishal360/a-bot-and-a-dream.git",
+  "reviewer_models": {
+    "architecture": "Qualia Auto",
+    "carbon4_blind_independent_review": "Carbon 4 (fresh blind context)",
+    "carbon4_code_and_math_audit": "Carbon 4",
+    "critic": "Qualia Auto (fresh blind context)",
+    "lead": "Carbon 4 (re-audit) + Qualia Auto (initial pass)",
+    "operations": "Qualia Auto",
+    "reason": "Carbon 4 re-review executed directly across lead and fresh blind sessions; no external paid API dispatch.",
+    "replay": "Qualia Auto",
+    "requested_model_arms_unrun": [
+      "Fable 5.2"
+    ],
+    "statistics": "Qualia Auto"
+  },
+  "rights": {
+    "fixtures": "Generated inputs; no reserved returns, nonpublic captures, or prospective holdout retrieved/scored. Use no trading or testnet requests.",
+    "repository": "Public review checkout; no broad reuse grant inferred. The repository and its data are not included in the export.",
+    "repository_reported_license_files": [],
+    "third_party": "See architecture license and artifact columns; no third-party package, model weights or raw venue data included."
+  },
+  "schema": "algory-direction-review-v2-carbon4",
+  "task_linkage": {
+    "A_B_D": {
+      "artifact_prefix": "experiments/replay/",
+      "artifacts": [
+        "experiments/replay/continuity.ts",
+        "experiments/replay/funding.ts",
+        "experiments/replay/golden.ts",
+        "experiments/replay/oracle.py",
+        "experiments/replay/protocol.md",
+        "experiments/replay/record.py",
+        "experiments/replay/reproduce.py",
+        "experiments/replay/reproduced/manifest.json",
+        "experiments/replay/reproduced/original/algory.json",
+        "experiments/replay/reproduced/original/comparison.json",
+        "experiments/replay/reproduced/original/continuity.json",
+        "experiments/replay/reproduced/original/funding.json",
+        "experiments/replay/reproduced/original/inputs.json",
+        "experiments/replay/reproduced/rerun/algory.json",
+        "experiments/replay/reproduced/rerun/comparison.json",
+        "experiments/replay/reproduced/rerun/continuity.json",
+        "experiments/replay/reproduced/rerun/funding.json",
+        "experiments/replay/reproduced/rerun/inputs.json"
+      ],
+      "command": "python -B experiments/replay/reproduce.py <new-output-directory>",
+      "receipt": "experiments/replay/reproduced/manifest.json",
+      "report": "replay.md",
+      "seed": null,
+      "table": "C-042ef8389b77",
+      "task_id": "T-bc0f084795e5"
+    },
+    "C_F": {
+      "artifact_prefix": "experiments/statistics/",
+      "artifacts": [
+        "experiments/statistics/forecast.py",
+        "experiments/statistics/frozen.sha256",
+        "experiments/statistics/manifest.json",
+        "experiments/statistics/protocol.json",
+        "experiments/statistics/run-1.csv",
+        "experiments/statistics/run-2.csv",
+        "experiments/statistics/run_statistics.py",
+        "experiments/statistics/trade_floor.py"
+      ],
+      "protocol": "experiments/statistics/protocol.json",
+      "receipt": "experiments/statistics/manifest.json",
+      "report": "statistics.md",
+      "table": "C-63c03dc2bbb8",
+      "task_id": "T-387435d4b0af"
+    },
+    "E_G": {
+      "artifact_prefix": "experiments/operations/",
+      "artifacts": [
+        "experiments/operations/capture_metrics.py",
+        "experiments/operations/clean-bench.log",
+        "experiments/operations/clean-browser.log",
+        "experiments/operations/clean-recovery.json",
+        "experiments/operations/clean-restore.log",
+        "experiments/operations/first-bench.log",
+        "experiments/operations/first-browser.log",
+        "experiments/operations/first-recovery.json",
+        "experiments/operations/first-restore.log",
+        "experiments/operations/initial-copy-failure.log",
+        "experiments/operations/playwright.chromium.ts",
+        "experiments/operations/protocol.md",
+        "experiments/operations/restore_workbench.py",
+        "experiments/operations/reviewer-predictions.json",
+        "experiments/operations/reviewer-results.json",
+        "experiments/operations/run_recovery.py",
+        "experiments/operations/run_reviewer.py",
+        "experiments/operations/setup.log",
+        "experiments/operations/workbench-restore.json"
+      ],
+      "model_arms": "not executed",
+      "receipts": [
+        "experiments/operations/reviewer-results.json",
+        "experiments/operations/clean-recovery.json",
+        "experiments/operations/workbench-restore.json"
+      ],
+      "report": "operations.md",
+      "restore_scope": "new directory and same-device move tested; no independent host",
+      "seed_workbench_restore": 7,
+      "table": "C-bff3f54c906f",
+      "task_id": "T-4325904b1c17"
+    },
+    "architecture": {
+      "artifact_prefix": "experiments/architecture/",
+      "artifacts": [
+        "experiments/architecture/audit_upstreams.py",
+        "experiments/architecture/benchmark.py",
+        "experiments/architecture/results/benchmark-results.json",
+        "experiments/architecture/results/equity-256.csv",
+        "experiments/architecture/results/equity-9000.csv",
+        "experiments/architecture/results/gap-control.csv",
+        "experiments/architecture/smoke/benchmark-results.json",
+        "experiments/architecture/smoke/equity-256.csv",
+        "experiments/architecture/smoke/gap-control.csv",
+        "experiments/architecture/upstream-source-audit.json"
+      ],
+      "command": "python experiments/architecture/benchmark.py",
+      "receipt": "experiments/architecture/results/benchmark-results.json",
+      "report": "architecture.md",
+      "seed": 20261204,
+      "table": "C-b0e7c7a6d20f",
+      "task_id": "T-262ce508e7ef"
+    },
+    "carbon4_audit_and_playbook": {
+      "artifact_prefix": "experiments/carbon4/",
+      "artifacts": [
+        "experiments/carbon4/blind-math-verification.json",
+        "experiments/carbon4/blind-preread.md",
+        "experiments/carbon4/code_discriminators.ts",
+        "experiments/carbon4/export_carbon4_patch.py",
+        "experiments/carbon4/patch-verification.log",
+        "experiments/carbon4/protocol.md",
+        "experiments/carbon4/record_carbon4_evidence.py",
+        "experiments/carbon4/run-1.json",
+        "experiments/carbon4/run-2.json",
+        "experiments/carbon4/run_discriminators.py",
+        "experiments/carbon4/verify_blind_math.py"
+      ],
+      "blind_review_task_id": "T-221da4edf943",
+      "command": "python -B experiments/carbon4/run_discriminators.py --out /tmp/c4-check.json",
+      "playbook_task_id": "T-724dbd921ce7",
+      "receipts": [
+        "experiments/carbon4/run-1.json",
+        "experiments/carbon4/run-2.json",
+        "experiments/carbon4/blind-preread.md",
+        "experiments/carbon4/blind-math-verification.json",
+        "experiments/carbon4/patch-verification.log",
+        "carbon4-independent-review.md",
+        "carbon4-critical-fixes.patch"
+      ],
+      "report": "carbon4-master-playbook.md",
+      "seed": 20261204,
+      "tables": [
+        "C-fb3bb0359550",
+        "C-857cf0523871"
+      ],
+      "task_id": "T-26e4359e1f8c"
+    },
+    "critic": {
+      "artifact_prefix": "experiments/critic/",
+      "artifacts": [
+        "experiments/critic/priors.md"
+      ],
+      "report": "critic.md",
+      "task_id": "T-8107eb3141ad"
+    },
+    "plan": {
+      "artifact_prefix": "experiments/plan/",
+      "artifacts": [
+        "experiments/plan/clean.json",
+        "experiments/plan/clean.log",
+        "experiments/plan/export_patch.py",
+        "experiments/plan/lead-clean-verification.log",
+        "experiments/plan/negative.json",
+        "experiments/plan/negative.log",
+        "experiments/plan/patched.json",
+        "experiments/plan/patched.log",
+        "experiments/plan/preregistered.md",
+        "experiments/plan/run_plan_test.py",
+        "experiments/plan/sizing-results.json",
+        "experiments/plan/verify_sizing.py"
+      ],
+      "patch_failures": [
+        "Shell wrapper did not support time syntax; /usr/bin/time absent.",
+        "Expected field-missing regression on original source.",
+        "First broader patched run omitted two public research fixtures from the isolated source archive. Clean copy included them."
+      ],
+      "patch_files": [
+        "scripts/critique-btc-plan.ts",
+        "tests/research-holdouts.test.ts",
+        "docs/BTC_PREREGISTRATION_DRAFT.md"
+      ],
+      "report": "review.md",
+      "run": [
+        "python experiments/plan/verify_sizing.py",
+        "python experiments/plan/run_plan_test.py clean <patched-clean-copy> <bun>"
+      ],
+      "seed": null,
+      "task_id": "T-ec1e85cba21f"
+    }
+  },
+  "unavailable": [
+    "final Azure exact 25-hour capture verdict/raw archives",
+    "account-level venue settlement, effective routing and end-to-end order latency",
+    "one- and two-provider blind review performance",
+    "scored real trades, qualified forward paper, authorized testnet and funded evidence"
+  ]
+}

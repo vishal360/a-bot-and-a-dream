@@ -1,0 +1,200 @@
+--- a/scripts/critique-btc-plan.ts
++++ b/scripts/critique-btc-plan.ts
+@@ -17,7 +17,17 @@
+   if (!p) return { ...base, status: 'invalid-protocol', structuralErrors: checked.errors, capacity: null, findings: [] } as const;
+ 
+   const window = parseUtcWindow(p.window)!;
+-  const capacity = { ...btcHoldoutTradeCapacity((window.endMs - window.startMs) / barMs), requestedMinimumClosedRoundTrips: p.uncertainty.minimumTrades };
++  const plannedCapacity = btcHoldoutTradeCapacity((window.endMs - window.startMs) / barMs);
++  const requestedMinimumClosedRoundTrips = p.uncertainty.minimumTrades;
++  const empiricalHourlyEntryRate = 529 / 43_824;
++  const capacity = {
++    ...plannedCapacity,
++    requestedMinimumClosedRoundTrips,
++    theoreticalMinimumWindowHoursForRequestedFloor: plannedCapacity.warmupHours + 1 + 2 * requestedMinimumClosedRoundTrips,
++    expectedClosedRoundTripsAtHistoricalCadence: Number((plannedCapacity.executableDecisionHours * empiricalHourlyEntryRate).toFixed(4)),
++    expectedWindowHoursForRequestedFloorAtHistoricalCadence:
++      plannedCapacity.warmupHours + 1 + Math.ceil(requestedMinimumClosedRoundTrips / empiricalHourlyEntryRate),
++  };
+   const findings: { code: string; detail: string }[] = [];
+   const add = (code: string, detail: string) => findings.push({ code, detail });
+   if (p.candidates.length !== 1 || p.candidates[0].strategyId !== id || Object.keys(p.candidates[0].params).length !== 0) {
+--- a/scripts/research-holdouts.ts
++++ b/scripts/research-holdouts.ts
+@@ -24,7 +24,7 @@
+ import { inspectAcceptance } from './inspect-lighter-acceptance';
+ import { hashAcceptanceSources, readEvidenceFile, type EvidenceHash } from './lighter-acceptance-evidence';
+ import { verifyLighterBtcFeeBinding } from '../src/lighter-fee-schedule';
+-import { BTC_PREFLIGHT_INPUT_LIMITS, checkBtcEvaluatorPlanAtFreeze } from '../src/btc-preflight-binding';
++import { BTC_HOURLY_BREAKOUT, BTC_PREFLIGHT_INPUT_LIMITS, checkBtcEvaluatorPlanAtFreeze } from '../src/btc-preflight-binding';
+ import { strictJsonParse } from '../src/paper-release-manifest';
+ 
+ const UUID = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/;
+@@ -71,6 +71,12 @@
+   for (const strategy of [...builtinStrategies, ...researchStrategies]) registry.register(strategy);
+   protocol.candidates.forEach((c, i) => {
+     try {
++      if (protocol.btcEvaluatorPlanSha256 && c.strategyId === BTC_HOURLY_BREAKOUT.id) {
++        const ruleBytes = readFileSync(assertSafePath(resolve(root, 'src/btc-hourly-breakout.ts'), root));
++        if (sha256Hex(ruleBytes) !== c.artifactHash) failures.push(`candidates[${i}]: artifact hash differs from the current ${c.strategyId} source`);
++        if (canonicalParams(c.params) !== '{}') failures.push(`candidates[${i}]: params are not the fully resolved valid set`);
++        return;
++      }
+       const strategy = registry.get(c.strategyId);
+       if (artifactHash(strategy) !== c.artifactHash) failures.push(`candidates[${i}]: artifact hash differs from the current ${c.strategyId} source`);
+       if (canonicalParams(validateParams(strategy, c.params)) !== canonicalParams(c.params)) failures.push(`candidates[${i}]: params are not the fully resolved valid set`);
+--- a/src/research-holdouts.ts
++++ b/src/research-holdouts.ts
+@@ -182,13 +182,15 @@
+ /** Window/provenance admission facts. The caller must derive every value from the exact capture
+  *  exports and funding history it will score (replayCapture / validateFundingHistory); this check
+  *  binds them to the frozen window and venue, it does not re-read bytes. */
++const MAX_HOLDOUT_CAPTURES = 50_000;
++const HOLDOUT_CAPTURE_ID = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}(?:-r[1-9]\d{0,5})?$/;
+ export function checkHoldoutProvenance(protocol: HoldoutProtocol, provenance: HoldoutProvenance) {
+   const errors: string[] = [], window = parseUtcWindow(protocol.window)!;
+   const captures = Array.isArray(provenance?.captures) ? [...provenance.captures] : [];
+-  if (!captures.length || captures.length > 1000) errors.push('1-1000 captures required');
++  if (!captures.length || captures.length > MAX_HOLDOUT_CAPTURES) errors.push(`1-${MAX_HOLDOUT_CAPTURES} captures required`);
+   const ids = new Set<string>();
+   for (const c of captures) {
+-    if (!c || !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(c.captureId) || ids.has(c.captureId) || !HEX64.test(c.sha256) ||
++    if (!c || !HOLDOUT_CAPTURE_ID.test(c.captureId) || ids.has(c.captureId) || !HEX64.test(c.sha256) ||
+         !Number.isSafeInteger(c.startedMs) || !Number.isSafeInteger(c.endedMs) || c.endedMs <= c.startedMs || !Number.isSafeInteger(c.frames) || c.frames < 1) { errors.push('malformed, duplicate or open-ended capture'); continue; }
+     ids.add(c.captureId);
+     if (c.marketId !== HOLDOUT_VENUE.marketId || c.symbol !== HOLDOUT_VENUE.symbol || c.source !== HOLDOUT_VENUE.streamSource) errors.push(`capture ${c.captureId} is not Lighter mainnet BTC market 1`);
+--- a/src/btc-input-snapshot.ts
++++ b/src/btc-input-snapshot.ts
+@@ -28,6 +28,9 @@
+   const preflight = preflightBtcInputs(snapshot);
+   if (preflight.status !== 'structure-checked' || !preflight.mapped || !preflight.evaluatorDigests || preflight.protocol.draft) {
+     throw new Error(`BTC snapshot did not pass registered-input preflight${preflight.rejected.length ? ` (${preflight.rejected[0].field})` : ''}`);
++  }
++  if (preflight.mapped.planSha256 !== null && preflight.facts.unmarkableBoundaries > 0) {
++    throw new Error(`BTC snapshot has ${preflight.facts.unmarkableBoundaries} unmarkable hourly boundaries for the committed statistics plan`);
+   }
+   const { mapped } = preflight;
+   const window = parseUtcWindow(registration.window);
+--- a/src/btc-trial-decision.ts
++++ b/src/btc-trial-decision.ts
+@@ -32,6 +32,7 @@
+ export type BtcDecisionInput =
+   | { status: 'invalid-data' }
+   | { status: 'unavailable' }
++  | { status: 'missing-marks' }
+   | {
+     status: 'estimated' | 'inconclusive';
+     capitalMicros: number;
+@@ -54,6 +55,7 @@
+   }
+   if (input.status === 'invalid-data') return { verdict: 'void', reason: 'invalid-data' } as const;
+   if (input.status === 'unavailable') return { verdict: 'unresolved', reason: 'evaluation-unavailable' } as const;
++  if (input.status === 'missing-marks') return { verdict: 'inconclusive', reason: 'missing-equity-marks' } as const;
+   if (!safeCount(input.capitalMicros, 1) || !safeCount(input.periods, 1) ||
+       !safeCount(input.closedTrades, 0) || !safeCount(input.drawdownMicros, 0)) {
+     return { verdict: 'void', reason: 'invalid-statistics' } as const;
+--- a/src/btc-frozen-evaluation.ts
++++ b/src/btc-frozen-evaluation.ts
+@@ -14,7 +14,7 @@
+     const bridge = btcStatisticsInput(report, bootstrap);
+     const base = { id, report };
+     if (bridge.status !== 'ready') {
+-      const decision = decideBtcTrial(thresholds, { status: 'invalid-data' });
++      const decision = decideBtcTrial(thresholds, { status: bridge.reason === 'missing-equity-marks' ? 'missing-marks' : 'invalid-data' });
+       decisions[id] = decision;
+       return { ...base, inputSha256: null, workerResult: null, missing: bridge.missing, decision };
+     }
+--- a/tests/research-holdouts.test.ts
++++ b/tests/research-holdouts.test.ts
+@@ -72,8 +72,11 @@
+   expect(check(26)).toMatchObject({ capacity: { executableDecisionHours: 1, theoreticalMaximumClosedRoundTrips: 0 } });
+   expect(check(27)).toMatchObject({ status: 'screened', capacity: { executableDecisionHours: 2, theoreticalMaximumClosedRoundTrips: 1 },
+     scope: { marketDataRead: false, resultsRead: false, scoring: false, holdoutAdmission: false } });
+-  expect(check(84, 30)).toMatchObject({ status: 'changes-required', capacity: { theoreticalMaximumClosedRoundTrips: 29 } });
+-  expect(check(85, 30)).toMatchObject({ status: 'screened', capacity: { theoreticalMaximumClosedRoundTrips: 30 } });
++  expect(check(27).capacity?.theoreticalMinimumWindowHoursForRequestedFloor).toBe(27);
++  expect(check(84, 30)).toMatchObject({ status: 'changes-required', capacity: { theoreticalMaximumClosedRoundTrips: 29,
++    theoreticalMinimumWindowHoursForRequestedFloor: 85 } });
++  expect(check(85, 30)).toMatchObject({ status: 'screened', capacity: { theoreticalMaximumClosedRoundTrips: 30,
++    theoreticalMinimumWindowHoursForRequestedFloor: 85, expectedWindowHoursForRequestedFloorAtHistoricalCadence: 2511 } });
+   const open = plan(85);
+   open.gates['funding-semantics'] = { status: 'open', reason: 'Account settlement is still missing.' };
+   expect(critiqueBtcPlan(bytes(open)).findings.map(f => f.code)).toContain('open-funding-semantics');
+@@ -479,3 +482,67 @@
+     expect(migrate.exitCode).not.toBe(0); expect(migrate.stderr.toString()).toContain('--confirm MIGRATE-V2');
+   } finally { setSystemTime(); rmSync(dir, { recursive: true, force: true }); }
+ });
++
++test('rolled capture IDs above 1000 chunks and pinned BTC rule freeze checks pass without weakening invalid-ID or hash rejections', async () => {
++  const dir = temp(), runId = '22222222-2222-2222-2222-222222222222', runDir = join(dir, runId);
++  try {
++    mkdirSync(runDir);
++    const rootUuid = '33333333-3333-4333-8333-333333333333';
++    const countChunks = 1_200, spanMs = 2 * HOUR, stepMs = Math.floor(spanMs / countChunks);
++    const rolledCaptures = Array.from({ length: countChunks }, (_, idx) => {
++      const s = T0 + HOUR + idx * stepMs;
++      const e = idx === countChunks - 1 ? T0 + 3 * HOUR : s + stepMs;
++      return capture(s, e, { captureId: idx === 0 ? rootUuid : `${rootUuid}-r${idx}` });
++    });
++    const trials = new ResearchTrials(join(dir, 'trials.sqlite'));
++    try {
++      const reg = register(trials);
++      setSystemTime(new Date(T0 + 3 * HOUR));
++      const admitted = trials.admitHoldoutTrial(reg.id, admission(protocol(), { provenance: provenance({ captures: rolledCaptures }) }));
++      setSystemTime();
++      expect(admitted.use.provenance.captures).toBe(1_200);
++      expect(admitted.use.provenance.coverageFraction).toBe(1);
++    } finally { trials.close(); }
++
++    const report = { symbols: ['BTC'], metadata: [{ symbol: 'BTC', market_id: 1, supported_price_decimals: 1, supported_size_decimals: 5 }],
++      markets: [{ marketId: 1, tradesObserved: true }], sources: await hashAcceptanceSources(root), sustainedFeedAccepted: true };
++    writeFileSync(join(runDir, 'report.json'), JSON.stringify(report));
++    const reportSha = sha256Hex(readFileSync(join(runDir, 'report.json')));
++    const feeRef = 'research/lighter-btc-standard-fee.json';
++    const feeBytes = readFileSync(resolve(root, feeRef));
++    const feeSha = sha256Hex(feeBytes);
++    const fileHash = (ref: string) => sha256Hex(readFileSync(resolve(root, ref)));
++    const { BTC_BINDING_SCHEMA, BTC_FROZEN_PLAN_ENGINE_SOURCES, REQUIRED_ENGINE_SOURCES, btcEvaluatorPlanDigest } = await import('../src/btc-preflight-binding');
++    const { BTC_EXECUTION_EVALUATOR_VERSION } = await import('../src/btc-execution-evaluator');
++    const { researchHash } = await import('../src/research-lab');
++    const btcEntries = [...REQUIRED_ENGINE_SOURCES, ...BTC_FROZEN_PLAN_ENGINE_SOURCES];
++    const btcEngine = engineIdentity(root, btcEntries);
++    const baseBinding = {
++      schema: BTC_BINDING_SCHEMA, feeArtifactSha256: feeSha,
++      evaluator: { version: BTC_EXECUTION_EVALUATOR_VERSION, ruleId: BTC_HOURLY_BREAKOUT.id, ruleVersion: BTC_HOURLY_BREAKOUT.version },
++      market: { sizeDecimals: 5, priceDecimals: 1, minBaseAmount: '0.00007' },
++      sizing: { referencePrice: '100000.0', orderQuantity: '0.01000' },
++      execution: { latencyMs: 300, maxQuoteAgeMs: 5000, attemptWindowMs: 60000, maxAttemptsPerIntent: 3 },
++      stressLatencyMs: 1000, statistics: { seed: 7, minimumPeriods: 25 }, warmup: { mode: 'in-window' as const },
++      engine: { hash: btcEngine.hash, runtime: btcEngine.runtime, platform: btcEngine.platform, arch: btcEngine.arch },
++    };
++    const planSha = btcEvaluatorPlanDigest(baseBinding);
++    const btcProto = protocol({
++      window: `${iso(T0 + HOUR)}/${iso(T0 + 28 * HOUR)}`,
++      btcEvaluatorPlanSha256: planSha,
++      candidates: [{ strategyId: BTC_HOURLY_BREAKOUT.id, params: {}, artifactHash: fileHash('src/btc-hourly-breakout.ts') }],
++      engine: { hash: btcEngine.hash, entries: btcEntries },
++      costs: { ...protocol().costs, feeTier: 'standard', makerFeeBps: 0, takerFeeBps: 0, executionDelayMs: 300, maxDepthLevels: 5, worstPriceBps: 10 },
++      uncertainty: { ...protocol().uncertainty, meanBlockSeconds: 3600, minimumTrades: 1, replications: 200 },
++      gates: {
++        'sustained-feed': { status: 'satisfied', evidence: [{ ref: `acceptance:${runId}`, sha256: reportSha }] },
++        'funding-semantics': { status: 'satisfied', evidence: [{ ref: 'research/funding-semantics.json', sha256: fileHash('research/funding-semantics.json') }] },
++        'fee-tier': { status: 'satisfied', evidence: [{ ref: feeRef, sha256: feeSha }] },
++        'evaluation-runner': { status: 'satisfied', evidence: [{ ref: 'src/btc-execution-evaluator.ts', sha256: fileHash('src/btc-execution-evaluator.ts') }] },
++      },
++    });
++    const bindingBytes = Buffer.from(JSON.stringify({ ...baseBinding, protocolSha256: researchHash(btcProto) }));
++    const inspect = async () => ({ status: 'verified-completed', sustainedFeedAccepted: true, reportSha256: reportSha });
++    expect(await materialChecks(root, btcProto, { inspect, acceptanceDirectory: () => runDir, evaluatorBindingBytes: bindingBytes })).toEqual([]);
++  } finally { setSystemTime(); rmSync(dir, { recursive: true, force: true }); }
++});
+--- a/tests/btc-trial-decision.test.ts
++++ b/tests/btc-trial-decision.test.ts
+@@ -32,6 +32,7 @@
+ test('separates unavailable evaluation, invalid data, invalid statistics and underpowered results', () => {
+   expect(decideBtcTrial(limits, { status: 'unavailable' }).verdict).toBe('unresolved');
+   expect(decideBtcTrial(limits, { status: 'invalid-data' }).verdict).toBe('void');
++  expect(decideBtcTrial(limits, { status: 'missing-marks' })).toEqual({ verdict: 'inconclusive', reason: 'missing-equity-marks' });
+   expect(decideBtcTrial(limits, { ...good, closedTrades: 7, status: 'inconclusive', intervals: null }))
+     .toEqual({ verdict: 'inconclusive', reason: 'insufficient-sample' });
+   expect(decideBtcTrial(limits, { ...good, closedTrades: 7 }).verdict).toBe('void');

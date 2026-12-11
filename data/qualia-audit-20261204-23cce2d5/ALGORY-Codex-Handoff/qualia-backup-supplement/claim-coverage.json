@@ -1,0 +1,749 @@
+{
+  "C-042ef8389b77": {
+    "mentioned_in": [
+      "algory-direction-review/carbon4-independent-review.md",
+      "algory-direction-review/replay.md"
+    ],
+    "status": "static table snapshot",
+    "record": "tables/index.json"
+  },
+  "C-048b8b83738f": {
+    "mentioned_in": [
+      "algory-direction-review/carbon4-independent-review.md",
+      "algory-direction-review/replay.md",
+      "algory-direction-review/review.md"
+    ],
+    "status": "offline claim summary with provenance",
+    "record": "RESOLVED-EVIDENCE.md"
+  },
+  "C-07b0e1b66f8d": {
+    "mentioned_in": [
+      "algory-direction-review/critic.md"
+    ],
+    "status": "offline claim summary with provenance",
+    "record": "RESOLVED-EVIDENCE.md"
+  },
+  "C-159ab203dd3c": {
+    "mentioned_in": [
+      "algory-direction-review/architecture.md"
+    ],
+    "status": "offline claim summary with provenance",
+    "record": "RESOLVED-EVIDENCE.md"
+  },
+  "C-1a73724d1362": {
+    "mentioned_in": [
+      "Trading Research.md",
+      "algory-direction-review/carbon4-independent-review.md",
+      "algory-direction-review/carbon4-master-playbook.md",
+      "algory-direction-review/review.md",
+      "algory-direction-review/roadmap-delta.md"
+    ],
+    "status": "offline claim summary with provenance",
+    "record": "FINDINGS.md"
+  },
+  "C-1f2ff64d1676": {
+    "mentioned_in": [
+      "algory-direction-review/carbon4-independent-review.md"
+    ],
+    "status": "offline claim summary with provenance",
+    "record": "RESOLVED-EVIDENCE.md"
+  },
+  "C-203f0900fa4e": {
+    "mentioned_in": [
+      "Trading Research.md",
+      "algory-direction-review/review.md"
+    ],
+    "status": "static table snapshot",
+    "record": "tables/index.json"
+  },
+  "C-263d6270dfc7": {
+    "mentioned_in": [
+      "Trading Research.md",
+      "algory-direction-review/carbon4-independent-review.md",
+      "algory-direction-review/carbon4-master-playbook.md",
+      "algory-direction-review/critic.md",
+      "algory-direction-review/operations.md",
+      "algory-direction-review/replay.md",
+      "algory-direction-review/review.md"
+    ],
+    "status": "offline claim summary with provenance",
+    "record": "RESOLVED-EVIDENCE.md"
+  },
+  "C-27bc4a95279f": {
+    "mentioned_in": [
+      "algory-direction-review/carbon4-independent-review.md"
+    ],
+    "status": "offline claim summary with provenance",
+    "record": "RESOLVED-EVIDENCE.md"
+  },
+  "C-2b2a4ba9152c": {
+    "mentioned_in": [
+      "Trading Research.md",
+      "algory-direction-review/carbon4-independent-review.md",
+      "algory-direction-review/carbon4-master-playbook.md",
+      "algory-direction-review/review.md"
+    ],
+    "status": "offline claim summary with provenance",
+    "record": "RESOLVED-EVIDENCE.md"
+  },
+  "C-34a078613c6b": {
+    "mentioned_in": [
+      "algory-direction-review/carbon4-independent-review.md"
+    ],
+    "status": "offline claim summary with provenance",
+    "record": "RESOLVED-EVIDENCE.md"
+  },
+  "C-365706e4cb8f": {
+    "mentioned_in": [
+      "algory-direction-review/carbon4-independent-review.md"
+    ],
+    "status": "offline claim summary with provenance",
+    "record": "RESOLVED-EVIDENCE.md"
+  },
+  "C-37dc64b296d7": {
+    "mentioned_in": [
+      "algory-direction-review/carbon4-independent-review.md"
+    ],
+    "status": "offline claim summary with provenance",
+    "record": "RESOLVED-EVIDENCE.md"
+  },
+  "C-394fd68887cc": {
+    "mentioned_in": [
+      "algory-direction-review/carbon4-independent-review.md"
+    ],
+    "status": "offline claim summary with provenance",
+    "record": "RESOLVED-EVIDENCE.md"
+  },
+  "C-3ae4fc5a3dc4": {
+    "mentioned_in": [
+      "Trading Research.md",
+      "algory-direction-review/carbon4-independent-review.md",
+      "algory-direction-review/carbon4-master-playbook.md",
+      "algory-direction-review/replay.md",
+      "algory-direction-review/review.md"
+    ],
+    "status": "offline claim summary with provenance",
+    "record": "RESOLVED-EVIDENCE.md"
+  },
+  "C-4333e8bb6267": {
+    "mentioned_in": [
+      "Trading Research.md",
+      "algory-direction-review/carbon4-independent-review.md",
+      "algory-direction-review/carbon4-master-playbook.md",
+      "algory-direction-review/review.md"
+    ],
+    "status": "offline claim summary with provenance",
+    "record": "RESOLVED-EVIDENCE.md"
+  },
+  "C-45ef69aeaf08": {
+    "mentioned_in": [
+      "Trading Research.md",
+      "algory-direction-review/carbon4-master-playbook.md",
+      "algory-direction-review/review.md",
+      "algory-direction-review/roadmap-delta.md"
+    ],
+    "status": "offline claim summary with provenance",
+    "record": "FINDINGS.md"
+  },
+  "C-4985bcf054e2": {
+    "mentioned_in": [
+      "Trading Research.md",
+      "algory-direction-review/carbon4-independent-review.md",
+      "algory-direction-review/carbon4-master-playbook.md",
+      "algory-direction-review/review.md",
+      "algory-direction-review/roadmap-delta.md"
+    ],
+    "status": "offline claim summary with provenance",
+    "record": "FINDINGS.md"
+  },
+  "C-49a07282e4d4": {
+    "mentioned_in": [
+      "algory-direction-review/carbon4-independent-review.md"
+    ],
+    "status": "offline claim summary with provenance",
+    "record": "RESOLVED-EVIDENCE.md"
+  },
+  "C-4e4fd3896adb": {
+    "mentioned_in": [
+      "algory-direction-review/carbon4-independent-review.md"
+    ],
+    "status": "offline claim summary with provenance",
+    "record": "RESOLVED-EVIDENCE.md"
+  },
+  "C-524754f5defc": {
+    "mentioned_in": [
+      "Trading Research.md",
+      "algory-direction-review/carbon4-master-playbook.md",
+      "algory-direction-review/review.md"
+    ],
+    "status": "offline claim summary with provenance",
+    "record": "RESOLVED-EVIDENCE.md"
+  },
+  "C-56979ef0ba13": {
+    "mentioned_in": [
+      "Trading Research.md",
+      "algory-direction-review/carbon4-independent-review.md",
+      "algory-direction-review/carbon4-master-playbook.md"
+    ],
+    "status": "offline claim summary with provenance",
+    "record": "RESOLVED-EVIDENCE.md"
+  },
+  "C-56c1f90b9ec2": {
+    "mentioned_in": [
+      "Trading Research.md",
+      "algory-direction-review/carbon4-independent-review.md",
+      "algory-direction-review/carbon4-master-playbook.md",
+      "algory-direction-review/replay.md"
+    ],
+    "status": "offline claim summary with provenance",
+    "record": "FINDINGS.md"
+  },
+  "C-576ee09722c4": {
+    "mentioned_in": [
+      "Trading Research.md",
+      "algory-direction-review/carbon4-independent-review.md",
+      "algory-direction-review/carbon4-master-playbook.md",
+      "algory-direction-review/review.md",
+      "algory-direction-review/roadmap-delta.md"
+    ],
+    "status": "offline claim summary with provenance",
+    "record": "FINDINGS.md"
+  },
+  "C-592afe316c4e": {
+    "mentioned_in": [
+      "Trading Research.md",
+      "algory-direction-review/carbon4-independent-review.md",
+      "algory-direction-review/carbon4-master-playbook.md",
+      "algory-direction-review/operations.md"
+    ],
+    "status": "offline claim summary with provenance",
+    "record": "RESOLVED-EVIDENCE.md"
+  },
+  "C-5d6356f15fa1": {
+    "mentioned_in": [
+      "algory-direction-review/critic.md"
+    ],
+    "status": "offline claim summary with provenance",
+    "record": "RESOLVED-EVIDENCE.md"
+  },
+  "C-5e2176afdb18": {
+    "mentioned_in": [
+      "algory-direction-review/carbon4-independent-review.md"
+    ],
+    "status": "offline claim summary with provenance",
+    "record": "RESOLVED-EVIDENCE.md"
+  },
+  "C-60e28b6c7420": {
+    "mentioned_in": [
+      "algory-direction-review/carbon4-independent-review.md"
+    ],
+    "status": "offline claim summary with provenance",
+    "record": "RESOLVED-EVIDENCE.md"
+  },
+  "C-61cf2ad5a261": {
+    "mentioned_in": [
+      "Trading Research.md",
+      "algory-direction-review/architecture.md",
+      "algory-direction-review/carbon4-independent-review.md",
+      "algory-direction-review/carbon4-master-playbook.md",
+      "algory-direction-review/replay.md",
+      "algory-direction-review/review.md"
+    ],
+    "status": "offline claim summary with provenance",
+    "record": "FINDINGS.md"
+  },
+  "C-63c03dc2bbb8": {
+    "mentioned_in": [
+      "algory-direction-review/statistics.md"
+    ],
+    "status": "static table snapshot",
+    "record": "tables/index.json"
+  },
+  "C-64677058ab85": {
+    "mentioned_in": [
+      "Trading Research.md",
+      "algory-direction-review/carbon4-master-playbook.md",
+      "algory-direction-review/review.md",
+      "algory-direction-review/roadmap-delta.md"
+    ],
+    "status": "offline claim summary with provenance",
+    "record": "RESOLVED-EVIDENCE.md"
+  },
+  "C-6b5ae5fbd11d": {
+    "mentioned_in": [
+      "Trading Research.md",
+      "algory-direction-review/carbon4-master-playbook.md"
+    ],
+    "status": "offline claim summary with provenance",
+    "record": "RESOLVED-EVIDENCE.md"
+  },
+  "C-709e344eee38": {
+    "mentioned_in": [
+      "Trading Research.md",
+      "algory-direction-review/carbon4-master-playbook.md",
+      "algory-direction-review/review.md"
+    ],
+    "status": "offline claim summary with provenance",
+    "record": "RESOLVED-EVIDENCE.md"
+  },
+  "C-723582ef6459": {
+    "mentioned_in": [
+      "Trading Research.md",
+      "algory-direction-review/architecture.md",
+      "algory-direction-review/carbon4-independent-review.md",
+      "algory-direction-review/carbon4-master-playbook.md",
+      "algory-direction-review/critic.md"
+    ],
+    "status": "offline claim summary with provenance",
+    "record": "RESOLVED-EVIDENCE.md"
+  },
+  "C-75f77da9f076": {
+    "mentioned_in": [
+      "algory-direction-review/architecture.md"
+    ],
+    "status": "offline claim summary with provenance",
+    "record": "RESOLVED-EVIDENCE.md"
+  },
+  "C-77da9e018b5b": {
+    "mentioned_in": [
+      "Trading Research.md",
+      "algory-direction-review/carbon4-independent-review.md",
+      "algory-direction-review/carbon4-master-playbook.md",
+      "algory-direction-review/review.md",
+      "algory-direction-review/statistics.md"
+    ],
+    "status": "offline claim summary with provenance",
+    "record": "FINDINGS.md"
+  },
+  "C-7ec04ba467f3": {
+    "mentioned_in": [
+      "Trading Research.md",
+      "algory-direction-review/carbon4-master-playbook.md",
+      "algory-direction-review/review.md",
+      "algory-direction-review/roadmap-delta.md"
+    ],
+    "status": "offline claim summary with provenance",
+    "record": "RESOLVED-EVIDENCE.md"
+  },
+  "C-83aaaeca3044": {
+    "mentioned_in": [
+      "Trading Research.md",
+      "algory-direction-review/carbon4-master-playbook.md",
+      "algory-direction-review/review.md",
+      "algory-direction-review/roadmap-delta.md"
+    ],
+    "status": "offline claim summary with provenance",
+    "record": "FINDINGS.md"
+  },
+  "C-857cf0523871": {
+    "mentioned_in": [
+      "Trading Research.md",
+      "algory-direction-review/carbon4-independent-review.md",
+      "algory-direction-review/carbon4-master-playbook.md",
+      "algory-direction-review/review.md"
+    ],
+    "status": "static table snapshot",
+    "record": "tables/index.json"
+  },
+  "C-88c27af51cc6": {
+    "mentioned_in": [
+      "algory-direction-review/carbon4-independent-review.md"
+    ],
+    "status": "offline claim summary with provenance",
+    "record": "RESOLVED-EVIDENCE.md"
+  },
+  "C-8a6054852986": {
+    "mentioned_in": [
+      "algory-direction-review/carbon4-independent-review.md"
+    ],
+    "status": "offline claim summary with provenance",
+    "record": "RESOLVED-EVIDENCE.md"
+  },
+  "C-8d3299aff43e": {
+    "mentioned_in": [
+      "Trading Research.md",
+      "algory-direction-review/carbon4-independent-review.md",
+      "algory-direction-review/carbon4-master-playbook.md",
+      "algory-direction-review/review.md",
+      "algory-direction-review/statistics.md"
+    ],
+    "status": "offline claim summary with provenance",
+    "record": "FINDINGS.md"
+  },
+  "C-8e5f46adafa7": {
+    "mentioned_in": [
+      "Trading Research.md",
+      "algory-direction-review/carbon4-independent-review.md",
+      "algory-direction-review/carbon4-master-playbook.md",
+      "algory-direction-review/replay.md"
+    ],
+    "status": "offline claim summary with provenance",
+    "record": "RESOLVED-EVIDENCE.md"
+  },
+  "C-90e7e83cc769": {
+    "mentioned_in": [
+      "Trading Research.md",
+      "algory-direction-review/architecture.md",
+      "algory-direction-review/carbon4-independent-review.md",
+      "algory-direction-review/carbon4-master-playbook.md",
+      "algory-direction-review/operations.md",
+      "algory-direction-review/review.md",
+      "algory-direction-review/roadmap-delta.md"
+    ],
+    "status": "offline claim summary with provenance",
+    "record": "FINDINGS.md"
+  },
+  "C-972373dd49c7": {
+    "mentioned_in": [
+      "Trading Research.md",
+      "algory-direction-review/carbon4-master-playbook.md",
+      "algory-direction-review/review.md"
+    ],
+    "status": "offline claim summary with provenance",
+    "record": "FINDINGS.md"
+  },
+  "C-975e5ba83603": {
+    "mentioned_in": [
+      "Trading Research.md",
+      "algory-direction-review/carbon4-independent-review.md",
+      "algory-direction-review/carbon4-master-playbook.md",
+      "algory-direction-review/review.md"
+    ],
+    "status": "offline claim summary with provenance",
+    "record": "FINDINGS.md"
+  },
+  "C-98769bf3637a": {
+    "mentioned_in": [
+      "algory-direction-review/replay.md"
+    ],
+    "status": "offline claim summary with provenance",
+    "record": "RESOLVED-EVIDENCE.md"
+  },
+  "C-a50b9a6c3ae9": {
+    "mentioned_in": [
+      "algory-direction-review/carbon4-independent-review.md"
+    ],
+    "status": "offline claim summary with provenance",
+    "record": "RESOLVED-EVIDENCE.md"
+  },
+  "C-a69513d1b83d": {
+    "mentioned_in": [
+      "Trading Research.md",
+      "algory-direction-review/carbon4-independent-review.md",
+      "algory-direction-review/carbon4-master-playbook.md",
+      "algory-direction-review/review.md",
+      "algory-direction-review/roadmap-delta.md"
+    ],
+    "status": "offline claim summary with provenance",
+    "record": "FINDINGS.md"
+  },
+  "C-a70baefa72c9": {
+    "mentioned_in": [
+      "Trading Research.md"
+    ],
+    "status": "offline claim summary with provenance",
+    "record": "RESOLVED-EVIDENCE.md"
+  },
+  "C-a7c5ea8f703b": {
+    "mentioned_in": [
+      "Trading Research.md",
+      "algory-direction-review/architecture.md",
+      "algory-direction-review/carbon4-master-playbook.md",
+      "algory-direction-review/critic.md",
+      "algory-direction-review/review.md"
+    ],
+    "status": "offline claim summary with provenance",
+    "record": "RESOLVED-EVIDENCE.md"
+  },
+  "C-a8a3cb5d63fc": {
+    "mentioned_in": [
+      "Trading Research.md",
+      "algory-direction-review/architecture.md",
+      "algory-direction-review/carbon4-independent-review.md",
+      "algory-direction-review/carbon4-master-playbook.md",
+      "algory-direction-review/review.md"
+    ],
+    "status": "offline claim summary with provenance",
+    "record": "FINDINGS.md"
+  },
+  "C-a9a15029dec0": {
+    "mentioned_in": [
+      "algory-direction-review/carbon4-independent-review.md"
+    ],
+    "status": "offline claim summary with provenance",
+    "record": "RESOLVED-EVIDENCE.md"
+  },
+  "C-aab14ec33bf2": {
+    "mentioned_in": [
+      "Trading Research.md",
+      "algory-direction-review/carbon4-master-playbook.md",
+      "algory-direction-review/review.md"
+    ],
+    "status": "offline claim summary with provenance",
+    "record": "RESOLVED-EVIDENCE.md"
+  },
+  "C-ab0cbab6235f": {
+    "mentioned_in": [
+      "algory-direction-review/carbon4-independent-review.md"
+    ],
+    "status": "offline claim summary with provenance",
+    "record": "RESOLVED-EVIDENCE.md"
+  },
+  "C-ad720ce9d251": {
+    "mentioned_in": [
+      "Trading Research.md",
+      "algory-direction-review/carbon4-independent-review.md",
+      "algory-direction-review/carbon4-master-playbook.md",
+      "algory-direction-review/replay.md",
+      "algory-direction-review/review.md",
+      "algory-direction-review/roadmap-delta.md"
+    ],
+    "status": "offline claim summary with provenance",
+    "record": "RESOLVED-EVIDENCE.md"
+  },
+  "C-ae3be97947a0": {
+    "mentioned_in": [
+      "Trading Research.md",
+      "algory-direction-review/carbon4-master-playbook.md",
+      "algory-direction-review/review.md"
+    ],
+    "status": "offline claim summary with provenance",
+    "record": "RESOLVED-EVIDENCE.md"
+  },
+  "C-b0e7c7a6d20f": {
+    "mentioned_in": [
+      "algory-direction-review/architecture.md"
+    ],
+    "status": "static table snapshot",
+    "record": "tables/index.json"
+  },
+  "C-b8a494577c1f": {
+    "mentioned_in": [
+      "algory-direction-review/carbon4-independent-review.md"
+    ],
+    "status": "offline claim summary with provenance",
+    "record": "RESOLVED-EVIDENCE.md"
+  },
+  "C-baee89306edf": {
+    "mentioned_in": [
+      "Trading Research.md",
+      "algory-direction-review/carbon4-master-playbook.md",
+      "algory-direction-review/review.md",
+      "algory-direction-review/roadmap-delta.md"
+    ],
+    "status": "offline claim summary with provenance",
+    "record": "FINDINGS.md"
+  },
+  "C-bc3ce9804c63": {
+    "mentioned_in": [
+      "algory-direction-review/carbon4-independent-review.md"
+    ],
+    "status": "offline claim summary with provenance",
+    "record": "RESOLVED-EVIDENCE.md"
+  },
+  "C-bef226ad4d67": {
+    "mentioned_in": [
+      "Trading Research.md",
+      "algory-direction-review/carbon4-independent-review.md",
+      "algory-direction-review/carbon4-master-playbook.md",
+      "algory-direction-review/review.md"
+    ],
+    "status": "offline claim summary with provenance",
+    "record": "FINDINGS.md"
+  },
+  "C-bf53e4254844": {
+    "mentioned_in": [
+      "algory-direction-review/carbon4-independent-review.md"
+    ],
+    "status": "offline claim summary with provenance",
+    "record": "RESOLVED-EVIDENCE.md"
+  },
+  "C-bff3f54c906f": {
+    "mentioned_in": [
+      "Trading Research.md",
+      "algory-direction-review/carbon4-master-playbook.md",
+      "algory-direction-review/operations.md"
+    ],
+    "status": "static table snapshot",
+    "record": "tables/index.json"
+  },
+  "C-c1119a505fd2": {
+    "mentioned_in": [
+      "Trading Research.md"
+    ],
+    "status": "offline claim summary with provenance",
+    "record": "RESOLVED-EVIDENCE.md"
+  },
+  "C-c715127d0146": {
+    "mentioned_in": [
+      "Trading Research.md",
+      "algory-direction-review/carbon4-independent-review.md",
+      "algory-direction-review/carbon4-master-playbook.md"
+    ],
+    "status": "offline claim summary with provenance",
+    "record": "RESOLVED-EVIDENCE.md"
+  },
+  "C-c8fcca682194": {
+    "mentioned_in": [
+      "Trading Research.md",
+      "algory-direction-review/carbon4-independent-review.md",
+      "algory-direction-review/carbon4-master-playbook.md",
+      "algory-direction-review/operations.md",
+      "algory-direction-review/review.md"
+    ],
+    "status": "offline claim summary with provenance",
+    "record": "FINDINGS.md"
+  },
+  "C-c903c8206ca4": {
+    "mentioned_in": [
+      "algory-direction-review/carbon4-independent-review.md"
+    ],
+    "status": "offline claim summary with provenance",
+    "record": "RESOLVED-EVIDENCE.md"
+  },
+  "C-c9816ff90f70": {
+    "mentioned_in": [
+      "Trading Research.md",
+      "algory-direction-review/carbon4-independent-review.md",
+      "algory-direction-review/carbon4-master-playbook.md",
+      "algory-direction-review/review.md"
+    ],
+    "status": "offline claim summary with provenance",
+    "record": "RESOLVED-EVIDENCE.md"
+  },
+  "C-cb94f8b047e5": {
+    "mentioned_in": [
+      "Trading Research.md",
+      "algory-direction-review/carbon4-master-playbook.md",
+      "algory-direction-review/review.md"
+    ],
+    "status": "offline claim summary with provenance",
+    "record": "FINDINGS.md"
+  },
+  "C-cf859b0d7859": {
+    "mentioned_in": [
+      "Trading Research.md",
+      "algory-direction-review/carbon4-independent-review.md",
+      "algory-direction-review/carbon4-master-playbook.md",
+      "algory-direction-review/review.md"
+    ],
+    "status": "offline claim summary with provenance",
+    "record": "RESOLVED-EVIDENCE.md"
+  },
+  "C-d071a7a04d2a": {
+    "mentioned_in": [
+      "algory-direction-review/replay.md"
+    ],
+    "status": "offline claim summary with provenance",
+    "record": "RESOLVED-EVIDENCE.md"
+  },
+  "C-d232b524fe68": {
+    "mentioned_in": [
+      "Trading Research.md",
+      "algory-direction-review/architecture.md",
+      "algory-direction-review/carbon4-independent-review.md",
+      "algory-direction-review/review.md",
+      "algory-direction-review/statistics.md"
+    ],
+    "status": "offline claim summary with provenance",
+    "record": "FINDINGS.md"
+  },
+  "C-d29ccd0941ac": {
+    "mentioned_in": [
+      "algory-direction-review/carbon4-independent-review.md"
+    ],
+    "status": "offline claim summary with provenance",
+    "record": "RESOLVED-EVIDENCE.md"
+  },
+  "C-d2c7cd60c86e": {
+    "mentioned_in": [
+      "Trading Research.md",
+      "algory-direction-review/carbon4-master-playbook.md"
+    ],
+    "status": "offline claim summary with provenance",
+    "record": "RESOLVED-EVIDENCE.md"
+  },
+  "C-de2c0cc8559a": {
+    "mentioned_in": [
+      "Trading Research.md",
+      "algory-direction-review/carbon4-master-playbook.md"
+    ],
+    "status": "offline claim summary with provenance",
+    "record": "RESOLVED-EVIDENCE.md"
+  },
+  "C-e17125f4541a": {
+    "mentioned_in": [
+      "Trading Research.md",
+      "algory-direction-review/carbon4-master-playbook.md"
+    ],
+    "status": "offline claim summary with provenance",
+    "record": "RESOLVED-EVIDENCE.md"
+  },
+  "C-e2d85f1e9257": {
+    "mentioned_in": [
+      "Trading Research.md",
+      "algory-direction-review/carbon4-independent-review.md",
+      "algory-direction-review/carbon4-master-playbook.md",
+      "algory-direction-review/replay.md"
+    ],
+    "status": "offline claim summary with provenance",
+    "record": "RESOLVED-EVIDENCE.md"
+  },
+  "C-e50b2f203925": {
+    "mentioned_in": [
+      "algory-direction-review/operations.md"
+    ],
+    "status": "omitted",
+    "record": "tables/index.json"
+  },
+  "C-e6298c87fa43": {
+    "mentioned_in": [
+      "Trading Research.md"
+    ],
+    "status": "offline claim summary with provenance",
+    "record": "FINDINGS.md"
+  },
+  "C-f271efd84240": {
+    "mentioned_in": [
+      "algory-direction-review/carbon4-independent-review.md"
+    ],
+    "status": "offline claim summary with provenance",
+    "record": "RESOLVED-EVIDENCE.md"
+  },
+  "C-f82d029b1f0b": {
+    "mentioned_in": [
+      "algory-direction-review/carbon4-independent-review.md"
+    ],
+    "status": "offline claim summary with provenance",
+    "record": "RESOLVED-EVIDENCE.md"
+  },
+  "C-fa2c75e21b5a": {
+    "mentioned_in": [
+      "Trading Research.md",
+      "algory-direction-review/carbon4-independent-review.md",
+      "algory-direction-review/carbon4-master-playbook.md",
+      "algory-direction-review/review.md"
+    ],
+    "status": "offline claim summary with provenance",
+    "record": "FINDINGS.md"
+  },
+  "C-fb3bb0359550": {
+    "mentioned_in": [
+      "Trading Research.md",
+      "algory-direction-review/carbon4-master-playbook.md",
+      "algory-direction-review/review.md"
+    ],
+    "status": "static table snapshot",
+    "record": "tables/index.json"
+  },
+  "C-fd9a7f1f1eda": {
+    "mentioned_in": [
+      "Trading Research.md",
+      "algory-direction-review/architecture.md",
+      "algory-direction-review/carbon4-independent-review.md",
+      "algory-direction-review/carbon4-master-playbook.md"
+    ],
+    "status": "offline claim summary with provenance",
+    "record": "RESOLVED-EVIDENCE.md"
+  }
+}

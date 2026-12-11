@@ -18,7 +18,7 @@
 ## Verification and evidence custody
 
 - The final recorded Stage A campaign regression passed **130 tests with 1 skip** across 14 files, with the real Python worker and a disposable copy of the registry for the operational census. TypeScript and whitespace checks passed in that run.
-- Feature pages retain exact report and engine pins, commands, and visible limitations. Links under ignored `data/` are **local evidence references**; a GitHub clone does not contain those bytes. Transfer retained receipts, raw data and pinned engine snapshots through the existing evidence-custody process. Keep runtime registries, account and signing material, and licensed feeds out of Git. Curated tracked evidence is governed by `.gitignore`.
+- Feature pages retain exact report and engine pins, commands, and visible limitations. The [December 4 Qualia archive](QUALIA_REVIEW_ARCHIVE.md) was published in a follow-up and is available in a GitHub clone. References to other ignored `data/` paths still require local custody. Transfer retained receipts, raw data and pinned engine snapshots through the existing evidence-custody process. Keep runtime registries, account and signing material, and licensed feeds out of Git. Curated tracked evidence is governed by `.gitignore`.
 - The next real screen still requires a frozen count-only budget, then an eligible development admission. A count pass establishes signal opportunity, not executable fills. Keep the previously parked trials and confirmation data sealed.
 
 ### Publication verification
@@ -35,7 +35,7 @@ The Windows tests used a canonical temporary directory. The locked-replication u
 
 ## Complete change inventory
 
-Every non-ignored added or changed file in this checkpoint is listed below. The feature links above provide verification and disposition for the underlying work.
+Every added or changed file in the original 521-file checkpoint is listed below; the separately published review archive is indexed above. The feature links above provide verification and disposition for the underlying work.
 
 ### Repository root
 

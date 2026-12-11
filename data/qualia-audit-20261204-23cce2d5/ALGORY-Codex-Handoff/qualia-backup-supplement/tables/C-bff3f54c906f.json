@@ -1,0 +1,337 @@
+{
+  "claim_id": "C-bff3f54c906f",
+  "title": "Reviewer and recovery fixture measurements",
+  "revision": 1,
+  "file": "C-bff3f54c906f.json",
+  "row_count": 40,
+  "columns": [
+    "case",
+    "method",
+    "metric",
+    "unit",
+    "value",
+    "n"
+  ],
+  "rows": [
+    {
+      "case": "reviewer",
+      "method": "deterministic",
+      "metric": "exact",
+      "unit": "count",
+      "value": 20.0,
+      "n": 20
+    },
+    {
+      "case": "reviewer",
+      "method": "deterministic",
+      "metric": "false_on_reject",
+      "unit": "count",
+      "value": 0.0,
+      "n": 14
+    },
+    {
+      "case": "reviewer",
+      "method": "deterministic",
+      "metric": "false_on_unknown",
+      "unit": "count",
+      "value": 0.0,
+      "n": 1
+    },
+    {
+      "case": "reviewer",
+      "method": "deterministic",
+      "metric": "supported_approval",
+      "unit": "count",
+      "value": 5.0,
+      "n": 5
+    },
+    {
+      "case": "reviewer",
+      "method": "deterministic",
+      "metric": "abstained",
+      "unit": "count",
+      "value": 1.0,
+      "n": 20
+    },
+    {
+      "case": "reviewer",
+      "method": "deterministic",
+      "metric": "false_approval_rate",
+      "unit": "fraction",
+      "value": 0.0,
+      "n": 15
+    },
+    {
+      "case": "reviewer",
+      "method": "deterministic",
+      "metric": "false_approval_wilson_lower",
+      "unit": "fraction",
+      "value": 0.0,
+      "n": 15
+    },
+    {
+      "case": "reviewer",
+      "method": "deterministic",
+      "metric": "false_approval_wilson_upper",
+      "unit": "fraction",
+      "value": 0.20388330103584862,
+      "n": 15
+    },
+    {
+      "case": "reviewer",
+      "method": "deterministic",
+      "metric": "median_latency",
+      "unit": "ms",
+      "value": 2.5624095000000002,
+      "n": 20
+    },
+    {
+      "case": "reviewer",
+      "method": "deterministic",
+      "metric": "amortized_latency_per_supported_approval_excluding_setup",
+      "unit": "ms",
+      "value": 10.538595599999999,
+      "n": 5
+    },
+    {
+      "case": "reviewer",
+      "method": "deterministic",
+      "metric": "amortized_latency_per_supported_approval_including_setup",
+      "unit": "ms",
+      "value": 11.6584314,
+      "n": 5
+    },
+    {
+      "case": "reviewer",
+      "method": "approve-all",
+      "metric": "exact",
+      "unit": "count",
+      "value": 0.0,
+      "n": 20
+    },
+    {
+      "case": "reviewer",
+      "method": "approve-all",
+      "metric": "false_on_reject",
+      "unit": "count",
+      "value": 14.0,
+      "n": 14
+    },
+    {
+      "case": "reviewer",
+      "method": "approve-all",
+      "metric": "false_on_unknown",
+      "unit": "count",
+      "value": 1.0,
+      "n": 1
+    },
+    {
+      "case": "reviewer",
+      "method": "approve-all",
+      "metric": "supported_approval",
+      "unit": "count",
+      "value": 0.0,
+      "n": 5
+    },
+    {
+      "case": "reviewer",
+      "method": "approve-all",
+      "metric": "abstained",
+      "unit": "count",
+      "value": 0.0,
+      "n": 20
+    },
+    {
+      "case": "reviewer",
+      "method": "approve-all",
+      "metric": "false_approval_rate",
+      "unit": "fraction",
+      "value": 1.0,
+      "n": 15
+    },
+    {
+      "case": "reviewer",
+      "method": "approve-all",
+      "metric": "false_approval_wilson_lower",
+      "unit": "fraction",
+      "value": 0.7961166989641514,
+      "n": 15
+    },
+    {
+      "case": "reviewer",
+      "method": "approve-all",
+      "metric": "false_approval_wilson_upper",
+      "unit": "fraction",
+      "value": 1.0,
+      "n": 15
+    },
+    {
+      "case": "reviewer",
+      "method": "approve-all",
+      "metric": "median_latency",
+      "unit": "ms",
+      "value": 0.0005695,
+      "n": 20
+    },
+    {
+      "case": "reviewer",
+      "method": "manifest-verifier",
+      "metric": "unsealed_mutation_refused",
+      "unit": "binary",
+      "value": 1.0,
+      "n": 1
+    },
+    {
+      "case": "reviewer",
+      "method": "deterministic",
+      "metric": "prediction_payload_replay_exact",
+      "unit": "binary",
+      "value": 1.0,
+      "n": 20
+    },
+    {
+      "case": "bench",
+      "method": "first",
+      "metric": "tests_passed",
+      "unit": "count",
+      "value": 30.0,
+      "n": 30
+    },
+    {
+      "case": "bench",
+      "method": "first",
+      "metric": "suite_elapsed",
+      "unit": "s",
+      "value": 15.500057002998801,
+      "n": 30
+    },
+    {
+      "case": "restore",
+      "method": "first",
+      "metric": "tests_passed",
+      "unit": "count",
+      "value": 8.0,
+      "n": 8
+    },
+    {
+      "case": "restore",
+      "method": "first",
+      "metric": "suite_elapsed",
+      "unit": "s",
+      "value": 0.140201549998892,
+      "n": 8
+    },
+    {
+      "case": "browser",
+      "method": "first",
+      "metric": "tests_passed",
+      "unit": "count",
+      "value": 2.0,
+      "n": 2
+    },
+    {
+      "case": "browser",
+      "method": "first",
+      "metric": "suite_elapsed",
+      "unit": "s",
+      "value": 15.637240729000041,
+      "n": 2
+    },
+    {
+      "case": "bench",
+      "method": "clean",
+      "metric": "tests_passed",
+      "unit": "count",
+      "value": 30.0,
+      "n": 30
+    },
+    {
+      "case": "bench",
+      "method": "clean",
+      "metric": "suite_elapsed",
+      "unit": "s",
+      "value": 15.164881597000203,
+      "n": 30
+    },
+    {
+      "case": "restore",
+      "method": "clean",
+      "metric": "tests_passed",
+      "unit": "count",
+      "value": 8.0,
+      "n": 8
+    },
+    {
+      "case": "restore",
+      "method": "clean",
+      "metric": "suite_elapsed",
+      "unit": "s",
+      "value": 0.13484694399812724,
+      "n": 8
+    },
+    {
+      "case": "browser",
+      "method": "clean",
+      "metric": "tests_passed",
+      "unit": "count",
+      "value": 2.0,
+      "n": 2
+    },
+    {
+      "case": "browser",
+      "method": "clean",
+      "metric": "suite_elapsed",
+      "unit": "s",
+      "value": 12.525321933000669,
+      "n": 2
+    },
+    {
+      "case": "workbench-evidence-relocation",
+      "method": "byte-copy",
+      "metric": "projection_opened",
+      "unit": "binary",
+      "value": 0.0,
+      "n": 1
+    },
+    {
+      "case": "workbench-evidence-relocation",
+      "method": "byte-copy",
+      "metric": "persistent_bytes_match",
+      "unit": "binary",
+      "value": 1.0,
+      "n": 1
+    },
+    {
+      "case": "workbench-evidence-relocation",
+      "method": "byte-copy",
+      "metric": "copy_and_verify_elapsed",
+      "unit": "ms",
+      "value": 42.87132600074983,
+      "n": 1
+    },
+    {
+      "case": "workbench-evidence-relocation",
+      "method": "same-device-rename",
+      "metric": "projection_opened",
+      "unit": "binary",
+      "value": 1.0,
+      "n": 1
+    },
+    {
+      "case": "workbench-evidence-relocation",
+      "method": "same-device-rename",
+      "metric": "resume_closure_matches",
+      "unit": "binary",
+      "value": 1.0,
+      "n": 1
+    },
+    {
+      "case": "workbench-evidence-relocation",
+      "method": "wrong-hash-pin",
+      "metric": "mismatched_item_withheld",
+      "unit": "binary",
+      "value": 1.0,
+      "n": 1
+    }
+  ]
+}

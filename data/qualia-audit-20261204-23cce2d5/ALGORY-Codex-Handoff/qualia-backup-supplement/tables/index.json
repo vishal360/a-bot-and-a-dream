@@ -1,0 +1,289 @@
+[
+  {
+    "claim_id": "C-29e26aeb9f2c",
+    "title": "Depth replay coverage by minute",
+    "revision": 3,
+    "file": "C-29e26aeb9f2c.json",
+    "row_count": 4,
+    "columns": [
+      "minute",
+      "messages",
+      "snapshots",
+      "updates",
+      "invalid_events",
+      "invalid_reason",
+      "observation_gaps",
+      "orders",
+      "accepted",
+      "full",
+      "partial",
+      "unfilled",
+      "refused",
+      "proxy_joined",
+      "availability",
+      "refusal_detail"
+    ]
+  },
+  {
+    "claim_id": "C-b1116020012a",
+    "title": "IOC cost grid by side, size and delay",
+    "revision": 1,
+    "file": "C-b1116020012a.json",
+    "row_count": 18,
+    "columns": [
+      "side",
+      "requested_size",
+      "network_delay_ms",
+      "observations",
+      "mean_filled_size",
+      "mean_actual_cost_bps",
+      "proxy_pairs",
+      "paired_mean_actual_cost_bps",
+      "paired_mean_proxy_cost_bps",
+      "paired_mean_actual_minus_proxy_bps"
+    ]
+  },
+  {
+    "claim_id": "C-ffa707c39033",
+    "title": "Binance hourly archive checks by month",
+    "revision": 1,
+    "file": "C-ffa707c39033.json",
+    "row_count": 60,
+    "columns": [
+      "year",
+      "month",
+      "expected_hours",
+      "observed_hours",
+      "duplicate_hours",
+      "missing_hours",
+      "checksum_ok",
+      "sha256",
+      "status"
+    ]
+  },
+  {
+    "claim_id": "C-6cfce2ac63c5",
+    "title": "Historical descriptive signal inventory by year",
+    "revision": 1,
+    "file": "C-6cfce2ac63c5.json",
+    "row_count": 15,
+    "columns": [
+      "year",
+      "rule",
+      "hours",
+      "long_hours",
+      "entry_signals",
+      "exit_signals",
+      "executed_entries",
+      "executed_exits",
+      "turnover_sides",
+      "exposure_fraction"
+    ]
+  },
+  {
+    "claim_id": "C-cf845775493d",
+    "title": "Development placebo matching",
+    "revision": 1,
+    "file": "C-cf845775493d.json",
+    "row_count": 11,
+    "columns": [
+      "schedule",
+      "hours",
+      "long_hours",
+      "long_runs",
+      "entry_transitions",
+      "exit_transitions",
+      "initial_long",
+      "terminal_long",
+      "holding_profile_matches_breakout",
+      "exposure_matches_breakout",
+      "run_count_matches_breakout"
+    ]
+  },
+  {
+    "claim_id": "C-f3e7c3f25004",
+    "title": "Funding settlement coverage",
+    "revision": 2,
+    "file": "C-f3e7c3f25004.json",
+    "row_count": 2,
+    "columns": [
+      "venue",
+      "instrument",
+      "requested_start",
+      "requested_end_exclusive",
+      "status",
+      "records",
+      "first_settlement",
+      "last_settlement",
+      "cadence_hours",
+      "interior_missing_intervals",
+      "positive_count",
+      "negative_count",
+      "zero_count",
+      "coverage_scope"
+    ]
+  },
+  {
+    "claim_id": "C-5b5bdf8a2353",
+    "title": "Synthetic paired cost stresses",
+    "revision": 1,
+    "file": "C-5b5bdf8a2353.json",
+    "row_count": 24,
+    "columns": [
+      "scenario",
+      "input_scope",
+      "gross_excess_bps",
+      "candidate_funding_bps",
+      "benchmark_funding_bps",
+      "funding_difference_bps",
+      "candidate_turnover",
+      "benchmark_turnover",
+      "differential_turnover",
+      "zero_cost_net_excess_bps",
+      "break_even_bps",
+      "classification",
+      "one_way_cost_bps",
+      "net_excess_bps"
+    ]
+  },
+  {
+    "claim_id": "C-54a3bf48b884",
+    "title": "Funding timestamp offsets from eight-hour grid",
+    "revision": 1,
+    "file": "C-54a3bf48b884.json",
+    "row_count": 1,
+    "columns": [
+      "records",
+      "before_grid",
+      "on_grid",
+      "after_grid",
+      "min_offset_ms",
+      "max_offset_ms"
+    ]
+  },
+  {
+    "claim_id": "C-63c03dc2bbb8",
+    "title": "Synthetic trade floor and volatility forecast checks",
+    "revision": 1,
+    "file": "C-63c03dc2bbb8.json",
+    "row_count": 1384,
+    "columns": [
+      "case",
+      "method",
+      "metric",
+      "unit",
+      "value",
+      "n"
+    ]
+  },
+  {
+    "claim_id": "C-bff3f54c906f",
+    "title": "Reviewer and recovery fixture measurements",
+    "revision": 1,
+    "file": "C-bff3f54c906f.json",
+    "row_count": 40,
+    "columns": [
+      "case",
+      "method",
+      "metric",
+      "unit",
+      "value",
+      "n"
+    ]
+  },
+  {
+    "claim_id": "C-042ef8389b77",
+    "title": "Synthetic replay and funding comparisons",
+    "revision": 1,
+    "file": "C-042ef8389b77.json",
+    "row_count": 185,
+    "columns": [
+      "case",
+      "method",
+      "metric",
+      "unit",
+      "value",
+      "n"
+    ]
+  },
+  {
+    "claim_id": "C-203f0900fa4e",
+    "title": "Archive storage at the observed single-hour byte rate",
+    "revision": 1,
+    "file": "C-203f0900fa4e.json",
+    "row_count": 3,
+    "columns": [
+      "hours",
+      "ideal_closed_round_trips",
+      "extrapolated_archive_bytes",
+      "archive_cap_bytes"
+    ]
+  },
+  {
+    "claim_id": "C-b0e7c7a6d20f",
+    "title": "Offline batch preparation parity and CPU timings",
+    "revision": 1,
+    "file": "C-b0e7c7a6d20f.json",
+    "row_count": 66,
+    "columns": [
+      "case",
+      "method",
+      "metric",
+      "unit",
+      "value",
+      "n"
+    ]
+  },
+  {
+    "claim_id": "C-857cf0523871",
+    "title": "Carbon 4 horizon trade expectations and power",
+    "revision": 1,
+    "file": "C-857cf0523871.json",
+    "row_count": 5,
+    "columns": [
+      "window_label",
+      "total_hours",
+      "executable_hours",
+      "expected_breakout_entries",
+      "power_sr_0_5",
+      "power_sr_1_0",
+      "power_sr_1_5",
+      "sr_needed_for_80pct_power"
+    ]
+  },
+  {
+    "claim_id": "C-58d4ae93137d",
+    "title": "Carbon 4 initial discriminator checks (superseded)",
+    "revision": 1,
+    "file": "C-58d4ae93137d.json",
+    "row_count": 47,
+    "columns": [
+      "case",
+      "method",
+      "metric",
+      "unit",
+      "value",
+      "n"
+    ]
+  },
+  {
+    "claim_id": "C-fb3bb0359550",
+    "title": "Carbon 4 calibrated discriminator checks",
+    "revision": 1,
+    "file": "C-fb3bb0359550.json",
+    "row_count": 47,
+    "columns": [
+      "case",
+      "method",
+      "metric",
+      "unit",
+      "value",
+      "n"
+    ]
+  },
+  {
+    "claim_id": "C-e50b2f203925",
+    "status": "omitted",
+    "reason": "Earlier reviewer case table stays out to preserve blind benchmark custody."
+  }
+]

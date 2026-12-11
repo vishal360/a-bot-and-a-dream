@@ -1,0 +1,72 @@
+inputs.json 8833f1b51d139324e83db8f0edbf834dca4ca5bafaacdc4eb437423f57b80996
+algory.json 0b8851265e47730565e79f5e8a935e3d884ec869107ef93ec623e57616ec9827
+ compared cases: golden, fresh_terminal, insufficient_cash, no_observations, interruption_prefix, depth_cap_discriminator
+observer cases: 9
+funding admission cases: 8
+inputs.json 8833f1b51d139324e83db8f0edbf834dca4ca5bafaacdc4eb437423f57b80996
+algory.json 0b8851265e47730565e79f5e8a935e3d884ec869107ef93ec623e57616ec9827
+ compared cases: golden, fresh_terminal, insufficient_cash, no_observations, interruption_prefix, depth_cap_discriminator
+observer cases: 9
+funding admission cases: 8
+{
+  "bun": "1.4.2",
+  "python": "3.12.15",
+  "git": "1429675713a9afb08bd8ed291252715b0875d5ca",
+  "inputs_and_results": {
+    "inputs.json": "8833f1b51d139324e83db8f0edbf834dca4ca5bafaacdc4eb437423f57b80996",
+    "algory.json": "0b8851265e47730565e79f5e8a935e3d884ec869107ef93ec623e57616ec9827",
+    "comparison.json": "010f657ea196080bd5703701b94c68aaae99147c974fc23917d2c88568d12777",
+    "continuity.json": "bc98c9a45ac972b5fe46c0fe2828a374a420c875655d0cff2f8a56719b68b302",
+    "funding.json": "818d6069aed8061ed3ca89ecdc7b418f1924421ef0397924e2614828b250e026"
+  },
+  "runtimes_ms": {
+    "original": {
+      "golden_ms": 73.946,
+      "oracle_ms": 67.659,
+      "continuity_ms": 34.759,
+      "funding_ms": 67.624
+    },
+    "rerun": {
+      "golden_ms": 65.943,
+      "oracle_ms": 66.87,
+      "continuity_ms": 35.278,
+      "funding_ms": 68.455
+    }
+  },
+  "harness": {
+    "golden.ts": "def444cc70714e4dbfaf65e7b545c6e5b030b93d5ae00e29592d871180781cce",
+    "oracle.py": "2316e4928cfb23108dadf52c88115a3ae2994c9ede6aaa9da996c884bc73ac2d",
+    "continuity.ts": "b182f853573a1ff67d7c67d51b055ee4c4ee35ba72ddf2112f6717f5dc2d9c6e",
+    "funding.ts": "142168165e95c02ee570ac1c5b7bce17862bfbf22084673b8eaa662cc79b3431",
+    "protocol.md": "b6b4c740906537f4c67f16d77ddb60088bc5c052522ca6d84301113595c66579",
+    "reproduce.py": "0da6be5b3e2fc0ff6545abdc0a0694ab25b1c54f247b1c04765045fdcedceb6d"
+  }
+}
+Five replay results matched prior clean hashes
+{
+  "scope": "one published exact UTC hour; linear storage scenario excludes buffers and overhead",
+  "exact_hour_observation_bytes": 221158160,
+  "cap_hours": 72,
+  "cap_at_observed_rate_hours": "38.8407",
+  "cases": [
+    {
+      "hours": 25,
+      "ideal_closed_round_trips": 0,
+      "extrapolated_archive_bytes": 5528954000,
+      "archive_cap_bytes": 8589934592
+    },
+    {
+      "hours": 72,
+      "ideal_closed_round_trips": 23,
+      "extrapolated_archive_bytes": 15923387520,
+      "archive_cap_bytes": 8589934592
+    },
+    {
+      "hours": 85,
+      "ideal_closed_round_trips": 30,
+      "extrapolated_archive_bytes": 18798443600,
+      "archive_cap_bytes": 8589934592
+    }
+  ],
+  "roadmap_open_items": 42
+}
