@@ -413,7 +413,7 @@ Local review bound release facts to the current evaluator and Standard schedule,
 
 ## What remains and what to do next
 
-For the December 4 research reset, use the [local direction assessment](ALGORY_DIRECTION_REVIEW.md) and [Quadrillion assignment](QUALIA_ALGORY_DIRECTION_BRIEF.md). The imported Quadrillion playbook and accompanying audit are under the local evidence directory `data/qualia-audit-20261204-23cce2d5/ALGORY-Codex-Handoff/algory-direction-review/`. The local checks cover holdout feasibility, continuity sensitivity, multiplicity and the funding-mark gap.
+For the December 4 research reset, use the [local direction assessment](ALGORY_DIRECTION_REVIEW.md) and [Quadrillion assignment](QUALIA_ALGORY_DIRECTION_BRIEF.md). The imported Quadrillion playbook and accompanying audit are tracked in the [Qualia review archive](QUALIA_REVIEW_ARCHIVE.md). The local checks cover holdout feasibility, continuity sensitivity, multiplicity and the funding-mark gap.
 
 The first integration increment fixes the committed BTC candidate identity check, refuses a missing hourly mark before the snapshot can be used, and reconstructs clipped holdout intervals from a pinned rolled archive with the original file digests. Continue with exact replay and paper accounting, a frozen historical development screen, and a separately locked historical validation protocol. The archive receipt can support production admission once the custody, settlement and runner requirements are satisfied. [BTC preflight and archive receipt](BTC_PREFLIGHT_BINDING.md)
 

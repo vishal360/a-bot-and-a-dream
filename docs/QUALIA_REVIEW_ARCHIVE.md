@@ -17,6 +17,8 @@ The [complete retained December 4 review archive](../data/qualia-audit-20261204-
 
 The original handoff distinguishes retained results from omitted material, including raw third-party feeds, private material, prospective holdouts, and reviewer conversations outside the supplied visible export. The archived patches are proposals against the older reference checkout. Current implementation decisions are in the [direction review](ALGORY_DIRECTION_REVIEW.md) and [continuation handoff](CONTINUE_ALGORY.md).
 
+The historical upstream snapshot includes its own Git line-ending rules. If Git reports line-ending-only changes in that snapshot, add `data/qualia-audit-20261204-23cce2d5/** -text !eol` to the repository-local `.git/info/attributes` to keep comparisons byte-for-byte.
+
 [playbook]: ../data/qualia-audit-20261204-23cce2d5/ALGORY-Codex-Handoff/algory-direction-review/carbon4-master-playbook.md
 [delta]: ../data/qualia-audit-20261204-23cce2d5/ALGORY-Codex-Handoff/algory-direction-review/roadmap-delta.md
 [review]: ../data/qualia-audit-20261204-23cce2d5/ALGORY-Codex-Handoff/algory-direction-review/carbon4-independent-review.md
