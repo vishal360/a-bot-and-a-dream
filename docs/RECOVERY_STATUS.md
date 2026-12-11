@@ -2,6 +2,10 @@
 
 This is the current post-reset recovery summary. The dated handoffs and audits linked below contain more detail; older historical sections are not current runtime evidence.
 
+## December 9 separate-host recovery
+
+The [protected terminal restore](NEXT_STAGES.md#protected-terminal-restore-on-algory-btc-observer) verified the real December 1 database and ledger on the encrypted OS disk of `algory-btc-observer`. Temporary SSH access was removed and retested. On the same VM the [signed journal fixture](../data/paper-release-observer-readback-20261209/readback.json) verified four linked actions and two historical signatures, stayed parked on reread, and rejected the older generation against the latest receipt (exit 2). These are two distinct artifacts. Recurring backups and unattended alert delivery still need independent evidence.
+
 ## Source control and recovered increment
 
 - GitHub `main` includes the recovered implementation in `58e1240` and its documentation checkpoint in `cc5cbe6`. A fresh fetch confirmed `cc5cbe6` as the shared baseline before the 2026-11-28 update.
@@ -23,6 +27,12 @@ Historical recovery verification ran against commit `58e1240` on 2026-11-26 usin
 - Playwright browser flows were **not** rerun in this verification. No server, model API, feed acceptance run or venue order was started.
 
 These are software checks, not proof of strategy profitability, feed continuity, venue conformance, operational reliability or live readiness.
+
+### Local SQLite restore acceptance (2026-12-09)
+
+The offline backup verifier checks both SQLite page integrity (`PRAGMA integrity_check`) and declared foreign keys (`PRAGMA foreign_key_check`). An older manifest with a matching SHA-256 and byte count is still rechecked. If a referenced parent row is missing, restore fails before creating the destination directory.
+
+Reproduce with `bun test ./tests/backup-verification.test.ts`. The fixture first restores a valid parent/child pair, then removes the parent with foreign-key enforcement disabled. Page integrity still reports `ok`; the snapshot cannot be sealed or restored even with a matching manifest. This is a local check of declared constraints; it does not verify relationships stored only in application payloads or establish off-machine recovery. The independent Python terminal inventory reader now checks foreign keys too. Its fixture reproduced the earlier false acceptance with matching snapshot and ledger pins. Run `python -B -m unittest discover -s research -p test_verify_terminal_restore_inventory.py`.
 
 ## Recovered private/runtime data
 
@@ -54,7 +64,7 @@ Chronological fixed-parameter folds and cost sensitivity are screens only. Strat
 
 No live execution route is enabled. Testnet coordinator/adapter sources are isolated foundations and no real signer, testnet submission, authenticated account/fill reconciliation, normalized portfolio-currency risk, native protective-order management or independent exposure watchdog has been validated. Local stop monitoring cannot operate while the server is down.
 
-Backups/alerts have local primitives, but independent remote durability, encrypted offsite storage, clean-machine restore, independent host monitoring and a separately hosted alert path still require operational setup and drills. No 24-hour feed acceptance or multiweek forward record is asserted here.
+The December 9 drill verified a protected copy and independent restore on the Azure VM. The attended console drill verified publisher-loss delivery and recovery. Recurring offsite backup and an unattended operator alert path remain open. No 24-hour feed acceptance or multiweek forward record is asserted here.
 
 ## Next steps (evidence-first)
 

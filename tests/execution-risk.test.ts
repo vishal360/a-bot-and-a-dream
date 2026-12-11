@@ -93,3 +93,21 @@ test('two database connections share budget and rejection does not insert a rese
     second.invalidate(); expect(() => first.reserve({ ...intent, id: 'second' }, now)).toThrow('reconciliation');
   } finally { a.db.close(); b.db.close(); rmSync(dir, { recursive: true, force: true }); }
 });
+test('a pre-midnight observation cannot pin the next UTC opening baseline or release a reservation', () => {
+  const s = new Store(':memory:'), r = new ExecutionRisk(s);
+  const midnight = Date.parse('2026-01-03T00:00:00Z');
+  try {
+    s.set('allocationPct', 100);
+    r.reconcile({ ...snapshot, observedAt: midnight - 2 }, midnight - 2);
+    r.reserve(intent, midnight - 2);
+    const mislabeled = { ...snapshot, day: '2026-01-03', observedAt: midnight - 1 };
+    expect(() => r.settle(intent.id, intent.generation, 'canceled', mislabeled, midnight)).toThrow('Invalid reconciliation');
+    expect(r.pending()).toEqual([intent]);
+    expect(() => r.reserve({ ...intent, id: 'next' }, midnight)).toThrow('reconciliation');
+
+    const current = { ...mislabeled, observedAt: midnight, startEquity: snapshot.equity + 1 };
+    r.settle(intent.id, intent.generation, 'canceled', current, midnight);
+    expect(r.pending()).toHaveLength(0);
+    expect(r.reserve({ ...intent, id: 'next' }, midnight).id).toBe('next');
+  } finally { s.db.close(); }
+});

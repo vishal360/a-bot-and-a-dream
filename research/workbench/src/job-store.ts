@@ -1,11 +1,12 @@
 /** Synthetic job storage and read views. The terminal can inspect these records
  * without loading the standalone LangGraph worker or its optional dependencies. */
 import { Database } from 'bun:sqlite';
-import { existsSync, lstatSync, writeFileSync } from 'node:fs';
+import { existsSync, lstatSync, mkdtempSync, renameSync, rmdirSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { hostname } from 'node:os';
 import { assertSafePath } from '../../../src/path-safety';
 import { holderLiveness } from './process-identity';
+import { approvalReferences } from './job-approval';
 import { validateHypothesis, type SyntheticHypothesis } from './hypothesis';
 import { UUID, canonicalHash, canonicalJson, deterministicUuid } from './ids';
 import { checkSqliteCompanions, immediate, type Workspace } from './workspace';
@@ -14,6 +15,7 @@ export const JOBS_FILE = 'jobs.sqlite';
 const JOBS_APP_ID = 0x414c574a; // 'ALWJ'
 export const JOBS_SCHEMA = 'algory-workbench-jobs-v1';
 export const JOB_REQUEST_VERSION = 'algory-workbench-job-request-v1';
+export const BOUNDED_JOB_REQUEST_VERSION = 'algory-workbench-job-request-v2';
 export const JOB_STATES = ['queued', 'running', 'cancel-requested', 'succeeded', 'failed', 'interrupted', 'cancelled'] as const;
 export type JobState = typeof JOB_STATES[number];
 export const TERMINAL_JOB_STATES: readonly JobState[] = ['succeeded', 'cancelled'];
@@ -53,7 +55,15 @@ const expectedLayout = () => {
   return layout;
 };
 
-export type JobRequest = { version: typeof JOB_REQUEST_VERSION; workspaceId: string; run: string; hypothesis: SyntheticHypothesis };
+export type JobRequest = { approval?: unknown; workspaceId: string; run: string; hypothesis: SyntheticHypothesis } & (
+  { version: typeof JOB_REQUEST_VERSION; maxAttempts?: never } |
+  { version: typeof BOUNDED_JOB_REQUEST_VERSION; maxAttempts: number }
+);
+function checkAttemptPolicy(request: JobRequest) {
+  if (request.version === JOB_REQUEST_VERSION && !Object.hasOwn(request, 'maxAttempts')) return;
+  if (request.version === BOUNDED_JOB_REQUEST_VERSION && Number.isSafeInteger(request.maxAttempts) && request.maxAttempts >= 1) return;
+  throw new Error('Invalid synthetic job attempt policy');
+}
 /** `start` is the process start identity (absent in records written before it existed). */
 export type JobWorker = { token: string; host: string; pid: number; start?: string };
 export type JobEvent = { seq: number; at: string; state: JobState; attempt: number; detail: Record<string, unknown> };
@@ -68,6 +78,38 @@ const isLive = (w: JobWorker | null) => !!w && w.host === jobHost() && holderLiv
 
 export const jobIdFor = (workspaceId: string, requestSha256: string) => deterministicUuid('algory-workbench-job-v1', { workspaceId, requestSha256 });
 
+/** Readers only open the public path. Commit and close a private database before
+ * making it visible; concurrent Workbench publishers serialize on the workspace DB. */
+function initializeJobStore(ws: Workspace, path: string) {
+  const staging = mkdtempSync(join(ws.dir, '.job-store-init-'));
+  const staged = join(staging, JOBS_FILE);
+  try {
+    writeFileSync(staged, '', { flag: 'wx', mode: 0o600 });
+    const db = new Database(staged);
+    try {
+      db.exec('PRAGMA journal_mode=DELETE; PRAGMA synchronous=FULL');
+      immediate(db, () => {
+        db.exec(JOBS_DDL);
+        const q = db.query('INSERT INTO jobs_meta VALUES (?,?)');
+        q.run('schema', JOBS_SCHEMA);
+        q.run('workspace', ws.id);
+        db.exec(`PRAGMA application_id=${JOBS_APP_ID}`);
+      });
+    } finally { db.close(); }
+    immediate(ws.store, () => {
+      if (existsSync(assertSafePath(path, ws.dir))) return; // Validate the winner in open().
+      // A journal belonging to an unrelated database must not be paired with this one.
+      for (const suffix of ['-journal', '-wal', '-shm']) {
+        if (existsSync(assertSafePath(path + suffix, ws.dir))) throw new Error('Orphan jobs.sqlite sidecar; refusing to publish');
+      }
+      renameSync(staged, path);
+    });
+  } finally {
+    if (existsSync(staged)) unlinkSync(staged);
+    rmdirSync(staging);
+  }
+}
+
 /** The workspace's job store. Created only on first submit; never adopted from an existing file. */
 export class JobStore {
   private constructor(readonly db: Database, readonly ws: Workspace, readonly path: string) {}
@@ -75,38 +117,14 @@ export class JobStore {
   /** Returns null for a workspace without jobs when not creating. */
   static open(ws: Workspace, options: { create?: boolean; readonly?: boolean } = {}): JobStore | null {
     const path = JobStore.path(ws);
-    if (!existsSync(path) && (!options.create || options.readonly)) return null;
-    checkSqliteCompanions(ws.dir, [JOBS_FILE]);
-    const ordinary = () => {
-      const stat = lstatSync(path);
-      if (!stat.isFile() || stat.isSymbolicLink() || stat.nlink > 1) throw new Error('jobs.sqlite is not an ordinary unlinked file');
-    };
-    if (options.create && !options.readonly) {
-      // Exclusive create; a concurrent creator gets EEXIST and joins the same initialization below.
-      try { writeFileSync(path, '', { flag: 'wx' }); } catch (error) { if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error; }
-      ordinary();
-      {
-        const db = new Database(path);
-        try {
-          db.exec('PRAGMA busy_timeout=5000; PRAGMA synchronous=FULL');
-          // Initialize only a genuinely empty file, under the write lock; anything else is verified below.
-          const empty = () => lstatSync(path).size === 0 && !db.query(MASTER).all().length && (db.query('PRAGMA application_id').get() as { application_id: number }).application_id === 0 &&
-            (db.query('PRAGMA user_version').get() as { user_version: number }).user_version === 0;
-          if (empty()) immediate(db, () => {
-            if (!empty()) return; // a concurrent initializer won the race
-            db.exec(JOBS_DDL);
-            const q = db.query('INSERT INTO jobs_meta VALUES (?,?)'); q.run('schema', JOBS_SCHEMA); q.run('workspace', ws.id);
-            db.exec(`PRAGMA application_id=${JOBS_APP_ID}`);
-          });
-        } catch (error) {
-          db.close();
-          if (/not a database/i.test((error as Error).message)) throw new Error('jobs.sqlite is not an exact Agent Workbench job store; nothing was changed');
-          throw error;
-        }
-        db.close();
-      }
+    if (!existsSync(path)) {
+      if (!options.create || options.readonly) return null;
+      initializeJobStore(ws, path);
     }
-    ordinary();
+    checkSqliteCompanions(ws.dir, [JOBS_FILE]);
+    const stat = lstatSync(path);
+    if (!stat.isFile() || stat.isSymbolicLink() || stat.nlink > 1) throw new Error('jobs.sqlite is not an ordinary unlinked file');
+    if (!stat.size) throw new Error('jobs.sqlite is not an exact Agent Workbench job store; nothing was changed');
     const db = options.readonly ? new Database(path, { readonly: true }) : new Database(path);
     try {
       db.exec('PRAGMA busy_timeout=5000');
@@ -127,13 +145,30 @@ export class JobStore {
   }
   close() { this.db.close(); }
 
+  // Rebuild the signed plan from the immutable request. Work may start after the
+  // submission cutoff; recheck the signature against the store's own admission timestamp.
+  private checkApproval(request: JobRequest, submittedAt: string) {
+    const key = this.ws.sentinel.approvalKey;
+    if (!key) {
+      if (request.approval !== undefined) throw new Error('Unexpected approval on an unprotected workspace');
+      return;
+    }
+    if (!request.maxAttempts) throw new Error('Approved jobs require a bounded attempt policy');
+    const h = request.hypothesis;
+    const original = { ...h, references: h.references.slice(0, -3) };
+    const expected = approvalReferences(key, this.ws.id, request.run, original, request.maxAttempts, request.approval, submittedAt);
+    if (canonicalJson(h.references) !== canonicalJson(expected)) throw new Error('Job approval references differ from the signed decision');
+  }
+
   private requestRow(jobId: string) {
     const r = this.db.query('SELECT * FROM job_requests WHERE job_id=?').get(jobId) as { job_id: string; request_sha256: string; run_name: string; submitted_at: string; request: string } | null;
     if (!r) return null;
     const request = JSON.parse(r.request) as JobRequest;
     if (canonicalHash(request) !== r.request_sha256 || jobIdFor(this.ws.id, r.request_sha256) !== r.job_id || request.run !== r.run_name ||
-        request.workspaceId !== this.ws.id || request.version !== JOB_REQUEST_VERSION) throw new Error(`Job ${jobId} request failed its identity check (tampered store)`);
+        request.workspaceId !== this.ws.id) throw new Error(`Job ${jobId} request failed its identity check (tampered store)`);
+    checkAttemptPolicy(request);
     validateHypothesis(request.hypothesis);
+    this.checkApproval(request, r.submitted_at);
     return { ...r, request };
   }
   private events(jobId: string, limit: number = JOB_LIMITS.eventsShown): JobEvent[] {
@@ -146,12 +181,15 @@ export class JobStore {
     const text = canonicalJson(detail);
     if (Buffer.byteLength(text) > JOB_LIMITS.detailBytes) throw new Error('Job event detail exceeds bound');
     const write = () => {
-      if (!this.requestRow(jobId)) throw new Error('Unknown job');
+      const request = this.request(jobId);
       const current = this.last(jobId), from = current?.state ?? 'none';
       if (options.expectedSeq !== undefined && current?.seq !== options.expectedSeq) throw new Error(`Job ${jobId} changed since it was read; refusing the transition to ${to}`);
       if (options.from && !options.from.includes(from as JobState)) throw new Error(`Job ${jobId} is ${from}, not ${options.from.join(' or ')}; refusing the transition to ${to}`);
       if (!JOB_TRANSITIONS[from].includes(to)) throw new Error(`Illegal job transition ${from} -> ${to}`);
-      const attempt = options.attempt ?? current?.attempt ?? 1;
+      const attempt = (current?.attempt ?? 1) + (current && to === 'queued' ? 1 : 0);
+      if (options.attempt !== undefined && options.attempt !== attempt) throw new Error('Invalid job attempt transition');
+      if (to === 'queued' && request.maxAttempts !== undefined && attempt > request.maxAttempts)
+        throw new Error(`Job attempt limit reached (${request.maxAttempts} total attempts)`);
       this.db.query('INSERT INTO job_events (job_id, at, state, attempt, detail) VALUES (?,?,?,?,?)').run(jobId, new Date().toISOString(), to, attempt, text);
       return this.last(jobId)!;
     };
@@ -160,6 +198,7 @@ export class JobStore {
   }
   /** Immutable deduplicated submission: the same request returns the same job. */
   submit(request: JobRequest): { job: JobView; deduplicated: boolean } {
+    checkAttemptPolicy(request);
     const text = canonicalJson(request), requestSha256 = canonicalHash(request), jobId = jobIdFor(this.ws.id, requestSha256);
     if (Buffer.byteLength(text) > JOB_LIMITS.requestBytes) throw new Error('Job request exceeds bound');
     const deduplicated = immediate(this.db, () => {
@@ -168,7 +207,9 @@ export class JobStore {
         if (existing.request_sha256 !== requestSha256) throw new Error(`Run name ${request.run} already belongs to job ${existing.job_id} with a different request; choose a new run name`);
         return true;
       }
-      this.db.query('INSERT INTO job_requests (job_id, request_sha256, run_name, submitted_at, request) VALUES (?,?,?,?,?)').run(jobId, requestSha256, request.run, new Date().toISOString(), text);
+      const submittedAt = new Date().toISOString();
+      this.checkApproval(request, submittedAt);
+      this.db.query('INSERT INTO job_requests (job_id, request_sha256, run_name, submitted_at, request) VALUES (?,?,?,?,?)').run(jobId, requestSha256, request.run, submittedAt, text);
       this.db.query('INSERT INTO job_events (job_id, at, state, attempt, detail) VALUES (?,?,?,?,?)').run(jobId, new Date().toISOString(), 'queued', 1, canonicalJson({ reason: 'submitted' }));
       return false;
     });
@@ -194,6 +235,11 @@ export class JobStore {
       hypothesis: { name: h.name, seed: h.seed, bars: h.bars }, events, synthetic: true, approval: false };
   }
   request(jobId: string): JobRequest { const r = this.requestRow(jobId); if (!r) throw new Error('Unknown job'); return r.request; }
+  requestForRun(name: string): JobRequest {
+    const row = this.db.query('SELECT job_id FROM job_requests WHERE run_name=?').get(name) as { job_id: string } | null;
+    if (!row) throw new Error('No signed job request for this run');
+    return this.request(row.job_id);
+  }
   list(limit = 50): JobView[] {
     const n = Math.max(1, Math.min(JOB_LIMITS.listMax, Math.trunc(limit)));
     return (this.db.query('SELECT job_id FROM job_requests ORDER BY seq DESC LIMIT ?').all(n) as { job_id: string }[]).map(r => this.view(r.job_id)!);

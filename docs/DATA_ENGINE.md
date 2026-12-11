@@ -106,6 +106,102 @@ The watchdog is a separate process and reads only the recorder's status and reta
 
 The December 3 Windows watchdog for `fdc80627-4162-4bc0-9ff7-2dfd005a9f33` recorded the final failed continuity verdict in `data/btc-archive-watch-fdc80627/current.json` and independently replayed all 142,785 accepted frames. Its one-shot check of the earlier retry reproduced that failed status and 151,179 accepted frames. The watchdog runs on the collecting PC. Its `checkedAt` timestamp shows the last check if the PC or watchdog stops. Off-machine monitoring remains a separate operations milestone.
 
+### Independent archive heartbeat
+
+Use the local watchdog in follow mode on the recorder host. Its `current.json`
+binds the sample to the recorder directory's UUID. The Azure mirror publisher
+ships only the status, clocks, counters and source digest. The independent
+reader can run on another host after the recorder or its publisher stops.
+This path is for BTC research archive observations. Use the existing Azure
+acceptance dashboard for a 24-hour feed acceptance run.
+
+Use a private Azure blob named `btc-archive-watch/<run-id>.json`. Issue two
+separate HTTPS-only blob SAS URLs for that object with short expirations. The
+publisher needs `w` or `cw`. The reader needs `r`. The tool checks `sr=b`,
+`spr=https`, the exact run UUID in the object path and the allowed permissions
+before contacting Azure. Keep each private configuration on its own host and
+outside Git. [Azure read capability](https://learn.microsoft.com/en-us/rest/api/storageservices/get-blob) · [Azure write capability](https://learn.microsoft.com/en-us/rest/api/storageservices/put-blob)
+
+```json
+{"runId":"<run-id>","watchDirectory":"<watchdog-output-directory>","writeUrl":"<single-blob-write-SAS-URL>"}
+```
+
+```json
+{"runId":"<run-id>","readUrl":"<single-blob-read-SAS-URL>"}
+```
+
+```powershell
+python -B scripts/azure/btc_archive_monitor.py publish <publisher-config.json>
+python -B scripts/azure/btc_archive_monitor.py inspect <reader-config.json> --text
+```
+
+Schedule each command independently at 15-second intervals on its host and
+allow only one publisher invocation at a time. Omit `--text` when scheduling
+the reader to retain its one-line JSON receipt in the independent host's log.
+Exit `0` covers fresh startup, healthy
+recording, verification in progress, or a finalized archive replay attested
+by the source watchdog. Exit `1` identifies a recorder failure. Exit `2`
+covers degraded, stale, unavailable, malformed or unverified observations.
+The reader uses the Azure response clock for age checks, rejects future
+timestamps and checks three liveness layers separately.
+
+| Reader state | Meaning |
+| --- | --- |
+| `clock-invalid` | The HTTP response date differs from reader UTC at read completion by more than five seconds in either direction, or the mirror clocks violate their ordering tolerance. Check reader clock synchronization and response freshness before attributing an outage. The [Windows watchdog regression](../data/algory-watchdog-reader-clock-20261209T172057014Z-windows.log) covers a frozen response body and date. |
+| `publisher-stale` | Azure served the run blob, but its publication time is over 45 seconds old. The collecting host or publisher may have stopped. |
+| `watchdog-stale` | The publisher recently ran, but the watchdog has gone over 45 seconds without a check. |
+| `recorder-stale` | The watcher has checked recently, but the recorder heartbeat has exceeded its applicable deadline. |
+| `watchdog-stopped` | The source watchdog completed its watch budget before the recorder finalized. |
+| `mirror-unreachable` | The reader could not get the blob. Inspect connectivity, storage availability and the read capability before attributing it to the collector. |
+| `failed` or `unverified-final` | Preserve the final source status and investigate the retained archive. |
+
+The [two-host publisher drill](WATCHDOG_PUBLISHER_DRILL.md) can be run with an existing private share instead of provisioning a cloud service. The [portable ZIP](../data/watchdog-publisher-drill.zip) (SHA-256 `98f6c23fc620624089e9ab617ef80a7968439aefe70719e0e620c2b327f97294`) includes the reader, synthetic source and instructions. An attended reader logs an acknowledgement only after the operator types the alert ID. This tests a console notification, not an external paging service.
+
+The [Windows rehearsal](../data/watchdog-publisher-drill-local-receipt.json) recorded healthy, publisher-stale at publication age 45.218 seconds, and recovered. The watchdog kept the same process and advanced 32 ticks during the pause. Both roles exited 0. Automated mode explicitly recorded no operator acknowledgement and no second physical host. The initial ZIP failed to publish its first mirror on Windows; the verified ZIP uses workers with detached standard input.
+
+For a Linux VM with an existing SSH route, the [SSH handoff](WATCHDOG_LINUX_VM.md) copies only the synthetic heartbeat, preserving its publication time and bytes while the publisher is stopped. The [SSH drill ZIP](../data/watchdog-ssh-drill.zip) includes both roles. Its [local rehearsal](../data/watchdog-ssh-drill-local-receipt.json) matched the stopped digest to the alert and saw 32 advancing watchdog ticks; it did not contact a VM. The subsequent [VM drill receipt](../data/watchdog-ssh-drill-ce5bd1d1-62b7-40a9-915b-563d92071720/verification.json) matched the VM alert digest to the frozen Windows publisher and counted 32 watchdog ticks during the pause. An independent VM readback saw the resumed mirror at tick 53. The attended reader recorded only healthy and alert-displayed before timeout. In the [attended retry](../data/watchdog-ssh-drill-2b4b1529-dc13-4001-8563-872ff296aba6/verification.json), the VM reader displayed the stale alert at age 45.161 seconds with the stopped publisher digest at tick 90. Watchdog ticks 92-123 were consecutive during the pause and the source resumed at tick 123. The relay deadline expired while the controller waited for the reader. The independently hash-matched VM log contains no acknowledgement or recovery; no VM reader exit receipt was collected.
+
+[SSH drill v2](../data/watchdog-ssh-drill-v2.zip) (SHA-256 `ec202655d7d57514fa419adb6889278557d67136c355bd97ec312b420de34729`) separates relay setup from the publisher outage. The VM acknowledgement of the source's frozen digest starts the eight-minute outage window once. The reader starts a five-minute ID-entry window when the alert appears, and a one-minute recovery window on acknowledgement. All 35 [Windows tests](../data/watchdog-v2-windows-tests.log) passed; 34 [WSL tests](../data/watchdog-v2-wsl-tests.log) passed with one Bun-dependent test skipped. The [Linux terminal check](../data/watchdog-v2-wsl-pty-check.json) exercised complete and partial lines against the packaged reader. The earlier VM attempts remain incomplete. The [attended v2 receipt](../data/watchdog-ssh-drill-4b31af65-6b82-4f6d-9ed6-531c1e3871ff/verification.json) verifies the Windows publisher-only outage on the Azure VM. The VM displayed the alert at publication age 45.272 seconds, recorded the matching operator acknowledgement, and recovered at tick 133 (frozen tick 70). The source watchdog advanced for 32 ticks during the pause. Reader, receiver, source and supervisor exited 0. This proves the attended reader-console channel, not unattended paging.
+
+For the deployment drill, first retain a healthy receipt on the independent
+host. Then stop only the publisher during a synthetic run and retain the
+`publisher-stale` receipt after the 45-second cutoff. Restart publishing,
+stop only the watchdog, and retain `watchdog-stale`. Restore the components
+and verify a current sample. After finalization, retain the source status,
+source digest and independent readback, then stop publishing. The terminal
+verdict remains visible as long as the read capability and blob are valid.
+The receipt carries `ordersAuthorized: false` and `executionQualified: false`
+for every outcome. Use the archive inspector for research evidence.
+
+## Lossless BTC archive transport
+
+Use the standard-library ZIP64 tool on a stable archive directory. It accepts the archive index SHA-256 retained separately from the source. It reads each capture from its canonical date and filename, verifies the raw hash against the index and detached manifest, and retains the original index bytes. The export decompresses its own package for readback before publishing `manifest.json`.
+
+```powershell
+python -B research/btc_archive_bundle.py export <source-archive> <pinned-index-sha256> <new-package-directory>
+python -B research/btc_archive_bundle.py restore <received-package-directory> <pinned-manifest-sha256> <new-archive-directory>
+bun scripts/audit-archive.ts --archive <new-archive-directory> --market BTC
+```
+
+Retain the printed `manifestSha256` separately from the package. The destination directories must be new and outside their source trees. Copy both `archive.zip` and `manifest.json` to the restore host. The ZIP inventory consists of the original index, indexed capture files and their detached manifests. The restore checks the ZIP file hash, exact member list and content digest. It verifies the bytes read back from each restored file, then publishes `index.jsonl` last. It rejects altered or missing files, linked files, ZIP paths outside the canonical inventory, overlapping source and destination directories, and conflicting index rows. Identical duplicate index rows survive byte for byte.
+
+For a finalized BTC recorder run, keep its `status.json`, `metadata.json`, `archive-audit.json` and, when present, `archive-continuity.json` alongside the package. Restore under `<new-probe-directory>/archive`, place those receipts in the new probe directory, and run `bun scripts/inspect-btc-archive-probe.ts <new-probe-directory> --expect-status-sha256 <retained-watchdog-pin>`. The inspector checks replay against the same original status and captured coverage interval.
+
+The restored archive is for evidence inspection. The original index records its collecting host's file paths, which the offline auditor resolves using the canonical layout. A writable recorder startup has its own index and storage location. Keep SQLite backups on the terminal restore path. This tool supplies byte integrity and local replay evidence. Independent storage, encryption at rest and separate-host restoration require their own checks.
+
+Run the transport tests with `python -B -m unittest discover -s research -p test_btc_archive_bundle.py`. A simulated disk-write failure exercises cleanup before publishing an index. If the OS terminates the process during a write, the archive directory becomes usable only after its index has been published and audited. The compressed package is consumable once its independently pinned manifest has been published.
+
+### Local replay drills
+
+| Original run | Indexed content | ZIP bytes | Result after restore |
+| --- | ---: | ---: | --- |
+| Windows exact-hour retry `fdc80627` | 77 captures, 220,336,187 bytes | 27,897,296 | All 142,785 frames matched. The original audit digest `6828f4a6…5e31ff` and failed continuity verdict reproduced. Inspector exit 1 is the recorded failure. |
+| Published Windows smoke `2723710f` | One capture, 4,776,832 bytes | 578,440 | All 1,693 frames matched. The audit digest `f88c3aae…4e194` and verified status reproduced. Inspector exit 0. |
+
+The exact-hour package is under `data/btc-archive-transport-fdc80627-20261205/package`. Its manifest SHA-256 is `729a0cf2e98876f94fa50dc0a0cf5f10828d12745595eae8d00802e5ff6e39f0`. Its ZIP SHA-256 is `f2276c35d923fdc24ade1cd08ba702b560eda22d1684868a1c85bf23ec24af19`. The smoke package is under `data/btc-archive-transport-2723710f-20261205/package`. Its manifest SHA-256 is `eb915a3512160e1f3cd59b089ad43906377e7753cb41a0a43ba3060882bfde69`. Both parents contain the export, restore and replay receipts.
+
+The exact-hour drill directory also contains `audit-verifier-sources.zip` and `audit-verifier-engine.json`. All 28 pinned verifier sources matched, including the exact audit engine bytes in the retained report. The ZIP includes the transport script and dependency files with 31 members total. SHA-256 `0fb0c48185e4cb5dc9db29f02744dfb63bebba85efcb56b8e6980901430a4bda`. Running the inspector from the extracted copy reproduced both audits. Use those exact source bytes for historical replay, including their original line endings.
+
 In PowerShell 7 from the checkout, use `./scripts/check-status.ps1 -ArchiveWatch -Watch` for the live terminal view. Omit `-Watch` for one sample, or supply the recording's `-RunId` to select its status directory. The view displays local target times, counters, and final disk replay. It flags an out-of-date watchdog timestamp separately from the last recorded recorder state.
 
 On Windows, use `./scripts/inspect-windows-clock-slew.ps1` to log a short

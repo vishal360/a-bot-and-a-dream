@@ -1,0 +1,13 @@
+{
+  "study": "item43-selected-rule-path-reuse-v1",
+  "families": 1024,
+  "firstSeed": 18643000,
+  "independentSeedOffset": 3000000,
+  "stepBps": [20, 60],
+  "priorPlanSha256": "b328d3730f5052c21ef0fb937514deb17102ff34a695969cd52ed0faedff2a85",
+  "null": "Use the prior shared-candle plan's symmetric cent changes, 90 days and zero funding. New disjoint seed ranges for the selection and independent paths. Within each seed reuse price-move signs across the two step sizes; never pool the cells.",
+  "rules": ["btc-hourly-trend-breadth-v1", "btc-hourly-failed-auction-v1"],
+  "screen": "On the full selection path rank both funded rules by final candidate equity minus starting capital in integer micros, at 5 bps per side. Choose the higher score, tie to index 0. Always choose one, even if both scores are negative. No use of independent data or interval outcomes for selection.",
+  "evaluation": "Apply the previous funded gate unchanged, including two-rule confidence correction, at 5 and 10 bps to the chosen rule on the selection path and on a separately seeded 90-day path. No reselection or retuning. This synthetic screen is not an assertion about how the historical hypotheses were chosen.",
+  "analysis": "Use all 1024 paired draws per step size. Count both, neither, reuse-only and independent-only passes. Report marginal pass rates and paired difference = (reuseOnly - independentOnly)/1024. Conservative at-least-95% interval for the difference: subtract the upper from lower and lower from upper endpoints of separate two-sided 97.5% exact Clopper-Pearson intervals on the two discordance probabilities (Bonferroni). No pooling, interim stopping or retrospective thresholds."
+}

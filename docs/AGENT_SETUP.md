@@ -44,7 +44,10 @@ Set-Content -NoNewline -Path .env -Value "GEMINI_API_KEY=AIza...your-key..."
    `Paper.agentOrder()` runs agent orders through the same executor behind a
    session-only `agentEnabled` latch (cleared and audited on restart) and an
    `agentAllocationPct` envelope fail-closed at 0%, bounded by agent-attributed
-   open notional. Reductions are never latch-blocked. Decision journaling for
+   opening cost still held. ALGORY allocates reductions across opening contributions
+   to the shared market position, including manual and protective exits. The
+   envelope is checked at reservation and again with the fill and current equity.
+   Reductions are never latch-blocked. Decision journaling for
    agent proposals arrives with proposal contracts (step 2).
 2. **Proposal contracts — SHIPPED 2026-10-30.** Typed, expiring direction opinions
    (src/agent-contract.ts): the runtime owns identity and timestamps (the model

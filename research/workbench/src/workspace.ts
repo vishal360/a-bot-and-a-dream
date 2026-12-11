@@ -10,10 +10,11 @@ import { Database } from 'bun:sqlite';
 import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { hostname } from 'node:os';
+import { validateApprovalKey } from './job-approval';
 import { assertSafePath } from '../../../src/path-safety';
 import { ResearchTrials } from '../../../src/research-trials';
 import { holderLiveness, isSelf, leaseStart, leaseToken, type Liveness } from './process-identity';
-import { HEX64, UUID, canonicalJson, sha256 } from './ids';
+import { HEX64, NAME, UUID, canonicalJson, sha256 } from './ids';
 
 export const REPO_ROOT = resolve(import.meta.dir, '..', '..', '..');
 export const LAB_ROOT = join(REPO_ROOT, 'data', 'lab');
@@ -22,7 +23,7 @@ export const SENTINEL_FILE = 'workbench.json';
 export const STORE_FILES = Object.freeze({ store: 'workbench.sqlite', checkpoints: 'checkpoints.sqlite', registry: 'trials.sqlite' });
 const STORE_APP_ID = 0x414c5742, CHECKPOINT_APP_ID = 0x414c5743; // 'ALWB', 'ALWC'
 const STORE_SCHEMA = 'algory-workbench-store-v2', CHECKPOINT_SCHEMA = 'algory-workbench-checkpoints-v1';
-export const NAME = /^[a-z0-9][a-z0-9-]{0,47}$/;
+export { NAME } from './ids';
 export const ARTIFACT_KINDS = ['research-proposal', 'backtest-result', 'review'] as const;
 export type ArtifactKind = typeof ARTIFACT_KINDS[number];
 const MAX_ARTIFACT_BYTES = 256 * 1024, MAX_INPUT_BYTES = 16 * 1024, MAX_REGISTRY_GROUPS = 10000;
@@ -38,6 +39,14 @@ const STORE_DDL = `CREATE TABLE workbench_meta (key TEXT PRIMARY KEY, value TEXT
   CREATE TRIGGER runs_no_delete BEFORE DELETE ON runs BEGIN SELECT RAISE(ABORT, 'workbench records are immutable'); END;
   CREATE TRIGGER artifacts_no_update BEFORE UPDATE ON artifacts BEGIN SELECT RAISE(ABORT, 'workbench records are immutable'); END;
   CREATE TRIGGER artifacts_no_delete BEFORE DELETE ON artifacts BEGIN SELECT RAISE(ABORT, 'workbench records are immutable'); END;`;
+const ROLE_DDL = `CREATE TABLE evidence_role_runs (run_id TEXT PRIMARY KEY REFERENCES runs(run_id));
+  CREATE TABLE evidence_role_receipts (run_id TEXT NOT NULL REFERENCES evidence_role_runs(run_id),
+    role TEXT NOT NULL CHECK (role IN ('researcher','reviewer')), sha256 TEXT NOT NULL, bytes INTEGER NOT NULL, body TEXT NOT NULL,
+    PRIMARY KEY (run_id, role));
+  CREATE TRIGGER evidence_role_runs_no_update BEFORE UPDATE ON evidence_role_runs BEGIN SELECT RAISE(ABORT, 'workbench records are immutable'); END;
+  CREATE TRIGGER evidence_role_runs_no_delete BEFORE DELETE ON evidence_role_runs BEGIN SELECT RAISE(ABORT, 'workbench records are immutable'); END;
+  CREATE TRIGGER evidence_role_receipts_no_update BEFORE UPDATE ON evidence_role_receipts BEGIN SELECT RAISE(ABORT, 'workbench records are immutable'); END;
+  CREATE TRIGGER evidence_role_receipts_no_delete BEFORE DELETE ON evidence_role_receipts BEGIN SELECT RAISE(ABORT, 'workbench records are immutable'); END;`;
 const CHECKPOINT_DDL = `CREATE TABLE workbench_checkpoint_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
   CREATE TRIGGER workbench_checkpoint_meta_no_update BEFORE UPDATE ON workbench_checkpoint_meta BEGIN SELECT RAISE(ABORT, 'workbench records are immutable'); END;
   CREATE TRIGGER workbench_checkpoint_meta_no_delete BEFORE DELETE ON workbench_checkpoint_meta BEGIN SELECT RAISE(ABORT, 'workbench records are immutable'); END;`;
@@ -47,11 +56,25 @@ const CHECKPOINT_ALLOWED = new Set(['workbench_checkpoint_meta', 'sqlite_autoind
 
 type MasterRow = { type: string; name: string; tbl_name: string; sql: string | null };
 const MASTER = 'SELECT type, name, tbl_name, sql FROM sqlite_master ORDER BY type, name';
-let storeLayout: string | null = null;
-const expectedStoreLayout = () => {
-  if (storeLayout === null) { const m = new Database(':memory:'); try { m.exec(STORE_DDL); storeLayout = JSON.stringify(m.query(MASTER).all()); } finally { m.close(); } }
-  return storeLayout;
-};
+let storeLayouts: { base: string; withRoles: string } | null = null;
+function expectedStoreLayouts() {
+  if (!storeLayouts) {
+    const db = new Database(':memory:');
+    try {
+      db.exec(STORE_DDL);
+      const base = JSON.stringify(db.query(MASTER).all());
+      db.exec(ROLE_DDL);
+      storeLayouts = { base, withRoles: JSON.stringify(db.query(MASTER).all()) };
+    } finally { db.close(); }
+  }
+  return storeLayouts;
+}
+function hasEvidenceRoleLayout(store: Database) {
+  const actual = JSON.stringify(store.query(MASTER).all()), expected = expectedStoreLayouts();
+  if (actual === expected.withRoles) return true;
+  if (actual === expected.base) return false;
+  throw new Error('workbench.sqlite is not an exact Agent Workbench store');
+}
 /** Explicit BEGIN IMMEDIATE/COMMIT (Bun's transaction wrapper keeps Windows file handles open). */
 export function immediate<T>(db: Database, fn: () => T): T {
   db.exec('BEGIN IMMEDIATE');
@@ -67,9 +90,11 @@ const openDb = (path: string, readonly = false) => {
 const meta = (db: Database, table: string) => Object.fromEntries((db.query(`SELECT key, value FROM ${table}`).all() as { key: string; value: string }[]).map(r => [r.key, r.value]));
 const appId = (db: Database) => (db.query('PRAGMA application_id').get() as { application_id: number }).application_id;
 
-export type Sentinel = { kind: 'algory-agent-workbench'; version: 2; workspaceId: string; createdAt: string; synthetic: true; stores: typeof STORE_FILES; note: string };
+export type Sentinel = { kind: 'algory-agent-workbench'; version: 2; workspaceId: string; createdAt: string; synthetic: true; stores: typeof STORE_FILES; approvalKey?: string; note: string };
 export type RunRecord = { runId: string; name: string; createdAt: string; inputSha256: string; input: unknown; trialId: string };
 export type Artifact = { runId: string; kind: ArtifactKind; sha256: string; bytes: number; body: any; publishedAt: string };
+export type EvidenceRole = 'researcher' | 'reviewer';
+export type RoleReceipt = { role: EvidenceRole; sha256: string; body: unknown };
 
 /** Resolve the workspace directory: a bounded name under data/lab, or an explicit run directory. */
 export function workspaceDir(options: { workspace?: string; labDir?: string }): string {
@@ -83,7 +108,8 @@ export function workspaceDir(options: { workspace?: string; labDir?: string }): 
 }
 
 /** Create a NEW workspace directory and its three stores; the sentinel is written last. */
-export function initWorkspace(dir: string): Sentinel {
+export function initWorkspace(dir: string, approvalKey?: string): Sentinel {
+  if (approvalKey !== undefined) validateApprovalKey(approvalKey);
   const full = assertSafePath(resolve(dir));
   if (full === LAB_ROOT || dirname(full) === full) throw new Error('Workspace must be its own new directory');
   if (dirname(full) === LAB_ROOT) mkdirSync(LAB_ROOT, { recursive: true });
@@ -101,17 +127,18 @@ export function initWorkspace(dir: string): Sentinel {
   try {
     immediate(store, () => {
       store.exec(STORE_DDL);
+      store.exec(ROLE_DDL);
       bind(store, 'workbench_meta', STORE_SCHEMA, workspaceId);
       store.query('INSERT INTO workbench_meta VALUES (?,?)').run('registry-file', registryIdentity);
+      if (approvalKey !== undefined) store.query('INSERT INTO workbench_meta VALUES (?,?)').run('approval-key', approvalKey);
       store.exec(`PRAGMA application_id=${STORE_APP_ID}`);
     });
     store.exec('PRAGMA journal_mode=WAL');
   }
   finally { store.close(); }
-  const checkpoints = openDb(fresh(STORE_FILES.checkpoints));
-  try { immediate(checkpoints, () => { checkpoints.exec(CHECKPOINT_DDL); bind(checkpoints, 'workbench_checkpoint_meta', CHECKPOINT_SCHEMA, workspaceId); checkpoints.exec(`PRAGMA application_id=${CHECKPOINT_APP_ID}`); }); }
-  finally { checkpoints.close(); }
+  initCheckpointDb(join(full, STORE_FILES.checkpoints), workspaceId);
   const sentinel: Sentinel = { kind: 'algory-agent-workbench', version: 2, workspaceId, createdAt: new Date().toISOString(), synthetic: true, stores: { ...STORE_FILES },
+    ...(approvalKey !== undefined ? { approvalKey } : {}),
     note: 'Synthetic fixture workspace. Not market data, not the operator trial registry, not evidence or approval.' };
   writeFileSync(join(full, SENTINEL_FILE), JSON.stringify(sentinel, null, 1) + '\n', { flag: 'wx' });
   return sentinel;
@@ -119,6 +146,41 @@ export function initWorkspace(dir: string): Sentinel {
 function bind(db: Database, table: string, schema: string, workspaceId: string) {
   const q = db.query(`INSERT INTO ${table} VALUES (?,?)`);
   q.run('schema', schema); q.run('workspace', workspaceId);
+}
+
+export function initCheckpointDb(path: string, workspaceId: string) {
+  const file = assertSafePath(path);
+  writeFileSync(file, '', { flag: 'wx' });
+  const db = openDb(file);
+  try {
+    immediate(db, () => {
+      db.exec(CHECKPOINT_DDL);
+      bind(db, 'workbench_checkpoint_meta', CHECKPOINT_SCHEMA, workspaceId);
+      db.exec(`PRAGMA application_id=${CHECKPOINT_APP_ID}`);
+    });
+  } finally { db.close(); }
+}
+
+export function acquireRunLease(store: Database, runId: string) {
+  const host = hostname().slice(0, 120), token = leaseToken();
+  return immediate(store, () => {
+    const held = store.query('SELECT * FROM leases WHERE run_id=?').get(runId) as { token: string; host: string; pid: number; acquired_at: string } | null;
+    let reason: 'dead' | 'pid-reused' = 'dead';
+    if (held) {
+      const holder = { pid: held.pid, start: leaseStart(held.token) };
+      const liveness: Liveness | 'other-host' | 'self' = held.host !== host ? 'other-host' : isSelf(holder) ? 'self' : holderLiveness(holder);
+      if (liveness !== 'dead' && liveness !== 'pid-reused')
+        throw new Error(`Run is held by another worker (host ${held.host}, pid ${held.pid}, since ${held.acquired_at}${liveness === 'unknown' ? '; its liveness cannot be determined' : ''}); refusing to race its checkpoint writes`);
+      reason = liveness;
+      store.query('DELETE FROM leases WHERE run_id=?').run(runId);
+    }
+    store.query('INSERT INTO leases VALUES (?,?,?,?,?)').run(runId, token, host, process.pid, new Date().toISOString());
+    return { token, takenOverFrom: held ? { pid: held.pid, acquiredAt: held.acquired_at, reason } : null };
+  });
+}
+
+export function releaseRunLease(store: Database, runId: string, token: string) {
+  immediate(store, () => store.query('DELETE FROM leases WHERE run_id=? AND token=?').run(runId, token));
 }
 
 function ordinaryFile(dir: string, name: string, limit?: number): string {
@@ -150,6 +212,7 @@ export function checkSqliteCompanions(dir: string, files: readonly string[] = Ob
 function readSentinel(dir: string): Sentinel {
   const raw = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(readFileSync(ordinaryFile(dir, SENTINEL_FILE, 4096))));
   const keys = ['kind', 'version', 'workspaceId', 'createdAt', 'synthetic', 'stores', 'note'];
+  if (raw && Object.hasOwn(raw, 'approvalKey')) { validateApprovalKey(raw.approvalKey); keys.push('approvalKey'); }
   if (!raw || Object.keys(raw).length !== keys.length || keys.some(k => !Object.hasOwn(raw, k)) || raw.kind !== 'algory-agent-workbench' || raw.version !== 2 ||
       !UUID.test(raw.workspaceId) || raw.synthetic !== true || canonicalJson(raw.stores) !== canonicalJson(STORE_FILES) || !Number.isFinite(Date.parse(raw.createdAt)))
     throw new Error('Workspace sentinel is not a valid Agent Workbench sentinel');
@@ -178,7 +241,8 @@ export class Workspace {
   readonly store: Database;
   readonly checkpointPath: string;
   readonly registry: ResearchTrials;
-  private constructor(readonly dir: string, readonly sentinel: Sentinel, store: Database, registry: ResearchTrials, checkpointPath: string) {
+  private constructor(readonly dir: string, readonly sentinel: Sentinel, store: Database, registry: ResearchTrials, checkpointPath: string,
+    private readonly roleLayout: boolean) {
     this.store = store; this.registry = registry; this.checkpointPath = checkpointPath;
   }
   get id() { return this.sentinel.workspaceId; }
@@ -192,10 +256,13 @@ export class Workspace {
     const store = openDb(storePath, options.readonly);
     let registry: ResearchTrials | null = null;
     try {
+      let roleLayout = false;
       immediateRead(store, () => {
-        if (appId(store) !== STORE_APP_ID || JSON.stringify(store.query(MASTER).all()) !== expectedStoreLayout()) throw new Error('workbench.sqlite is not an exact Agent Workbench store');
+        if (appId(store) !== STORE_APP_ID) throw new Error('workbench.sqlite is not an exact Agent Workbench store');
+        roleLayout = hasEvidenceRoleLayout(store);
         const m = meta(store, 'workbench_meta');
-        if (Object.keys(m).length !== 3 || m.schema !== STORE_SCHEMA || m.workspace !== sentinel.workspaceId) throw new Error('workbench.sqlite is bound to a different workspace');
+        if (m['approval-key'] !== sentinel.approvalKey) throw new Error('Workspace approval key does not match its bound metadata');
+        if (Object.keys(m).length !== (sentinel.approvalKey ? 4 : 3) || m.schema !== STORE_SCHEMA || m.workspace !== sentinel.workspaceId) throw new Error('workbench.sqlite is bound to a different workspace');
         if (m['registry-file'] !== fileIdentity(registryPath)) throw new Error('trials.sqlite is bound to a different workspace or was replaced');
       });
       checkCheckpointDb(checkpointPath, sentinel.workspaceId);
@@ -203,13 +270,19 @@ export class Workspace {
       const foreign = (registry.db.query("SELECT COUNT(*) AS n FROM trial_groups WHERE json_extract(owner, '$.entry') IS NOT ? OR lane IS NOT 'research-lab'").get(WORKBENCH_ENTRY) as { n: number }).n;
       const total = (registry.db.query('SELECT COUNT(*) AS n FROM trial_groups').get() as { n: number }).n;
       if (foreign || total > MAX_REGISTRY_GROUPS) throw new Error('trials.sqlite contains trial groups not written by this workbench; refusing to adopt it');
-      return new Workspace(full, sentinel, store, registry, checkpointPath);
+      if (!roleLayout && !options.readonly) {
+        immediate(store, () => {
+          if (!hasEvidenceRoleLayout(store)) store.exec(ROLE_DDL);
+        });
+        roleLayout = true;
+      }
+      return new Workspace(full, sentinel, store, registry, checkpointPath, roleLayout);
     } catch (error) { store.close(); registry?.close(); throw error; }
   }
   close() { this.store.close(); this.registry.close(); }
 
   /** Record a run once. Same name + same input reuses it; anything else is a conflict. */
-  ensureRun(run: Omit<RunRecord, 'createdAt' | 'input'> & { input: unknown }): RunRecord {
+  ensureRun(run: Omit<RunRecord, 'createdAt' | 'input'> & { input: unknown }, withEvidenceRoles = false): RunRecord {
     const input = canonicalJson(run.input);
     if (Buffer.byteLength(input) > MAX_INPUT_BYTES || sha256(input) !== run.inputSha256 || !UUID.test(run.runId) || !UUID.test(run.trialId) || !NAME.test(run.name)) throw new Error('Invalid run record');
     return immediate(this.store, () => {
@@ -220,6 +293,7 @@ export class Workspace {
         return existing;
       }
       this.store.query('INSERT INTO runs VALUES (?,?,?,?,?,?)').run(run.runId, run.name, new Date().toISOString(), run.inputSha256, input, run.trialId);
+      if (withEvidenceRoles) this.store.query('INSERT INTO evidence_role_runs VALUES (?)').run(run.runId);
       return this.run(run.name)!;
     });
   }
@@ -254,27 +328,38 @@ export class Workspace {
     if (!HEX64.test(r.sha256) || sha256(r.body) !== r.sha256 || Buffer.byteLength(r.body) !== r.bytes) throw new Error(`Artifact ${kind} of run ${runId} failed its digest check (tampered store)`);
     return { runId: r.run_id, kind: r.kind, sha256: r.sha256, bytes: r.bytes, body: JSON.parse(r.body), publishedAt: r.published_at };
   }
+  evidenceRolesEnabled(runId: string): boolean {
+    return this.roleLayout && this.store.query('SELECT 1 FROM evidence_role_runs WHERE run_id=?').get(runId) !== null;
+  }
+  roleReceipt(runId: string, role: EvidenceRole): RoleReceipt | null {
+    if (!this.roleLayout) return null;
+    const row = this.store.query('SELECT sha256, bytes, body FROM evidence_role_receipts WHERE run_id=? AND role=?')
+      .get(runId, role) as { sha256: string; bytes: number; body: string } | null;
+    if (!row) return null;
+    if (!HEX64.test(row.sha256) || row.bytes > MAX_ARTIFACT_BYTES || Buffer.byteLength(row.body) !== row.bytes || sha256(row.body) !== row.sha256) {
+      throw new Error(`Role receipt ${role} failed its digest check`);
+    }
+    return { role, sha256: row.sha256, body: JSON.parse(row.body) };
+  }
+  publishRoleReceipt(runId: string, role: EvidenceRole, body: unknown): RoleReceipt {
+    const text = canonicalJson(body), digest = sha256(text), bytes = Buffer.byteLength(text);
+    if (bytes > MAX_ARTIFACT_BYTES) throw new Error('Role receipt exceeds 256 KiB');
+    return immediate(this.store, () => {
+      if (!this.evidenceRolesEnabled(runId)) throw new Error('Run has no evidence role profile');
+      const previous = this.roleReceipt(runId, role);
+      if (previous) {
+        if (previous.sha256 !== digest) throw new Error(`Role receipt ${role} already recorded with different content`);
+        return previous;
+      }
+      this.store.query('INSERT INTO evidence_role_receipts VALUES (?,?,?,?,?)').run(runId, role, digest, bytes, text);
+      return { role, sha256: digest, body: JSON.parse(text) };
+    });
+  }
   /** One worker per run. Refused while the holder is live, is this very process, runs on another
    *  host, or cannot be judged (start identity unknown). Taken over only from a holder that is
    *  definitely gone: no such process, or its PID now runs with a different start identity. */
-  acquireLease(runId: string): { token: string; takenOverFrom: { pid: number; acquiredAt: string; reason: Exclude<Liveness, 'alive' | 'unknown'> } | null } {
-    const host = hostname().slice(0, 120), token = leaseToken();
-    return immediate(this.store, () => {
-      const held = this.store.query('SELECT * FROM leases WHERE run_id=?').get(runId) as { token: string; host: string; pid: number; acquired_at: string } | null;
-      let reason: 'dead' | 'pid-reused' = 'dead';
-      if (held) {
-        const holder = { pid: held.pid, start: leaseStart(held.token) };
-        const liveness: Liveness | 'other-host' | 'self' = held.host !== host ? 'other-host' : isSelf(holder) ? 'self' : holderLiveness(holder);
-        if (liveness !== 'dead' && liveness !== 'pid-reused')
-          throw new Error(`Run is held by another worker (host ${held.host}, pid ${held.pid}, since ${held.acquired_at}${liveness === 'unknown' ? '; its liveness cannot be determined' : ''}); refusing to race its checkpoint writes`);
-        reason = liveness;
-        this.store.query('DELETE FROM leases WHERE run_id=?').run(runId);
-      }
-      this.store.query('INSERT INTO leases VALUES (?,?,?,?,?)').run(runId, token, host, process.pid, new Date().toISOString());
-      return { token, takenOverFrom: held ? { pid: held.pid, acquiredAt: held.acquired_at, reason } : null };
-    });
-  }
-  releaseLease(runId: string, token: string) { immediate(this.store, () => this.store.query('DELETE FROM leases WHERE run_id=? AND token=?').run(runId, token)); }
+  acquireLease(runId: string) { return acquireRunLease(this.store, runId); }
+  releaseLease(runId: string, token: string) { releaseRunLease(this.store, runId, token); }
   /** Lease holder with its recorded start identity (null for legacy tokens), for liveness checks. */
   leaseHolder(runId: string) {
     const row = this.store.query('SELECT token, host, pid, acquired_at AS acquiredAt FROM leases WHERE run_id=?')

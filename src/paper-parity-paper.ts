@@ -4,6 +4,8 @@ import type { Fill } from './ledger';
 import { units } from './paper-math';
 import { paperBalance } from './paper-ledger';
 import { readPaperEvents } from './paper-funding';
+import { paperBookPublication, paperLiquidityWitnessKey, verifyPaperLiquidityReleases } from './paper-liquidity';
+import { paperLevelsWithinCollar, parsePaperBtcExecution, verifyPaperBtcReceipts } from './paper-btc-execution';
 import {
   PARITY_TRACE_SCHEMA, unknown, isUnknown, type ExecutionLeg, type IntegrityCheck, type Known, type LifecycleEvent,
   type Outcome, type ParityAttempt, type ParityFunding, type ParityTrace, type ParityVenue,
@@ -50,6 +52,7 @@ export type PaperProvenance = {
   lifecycleAudit: { auditId: number; action: string; event: LifecycleEvent }[];
   funding: { table: 'paper_funding'; rowid: number; ordinal: number; eventSha256: string; timestamp: number; recordedAt: string }[];
   liquidity: { table: 'paper_liquidity'; key: string; consumed: string }[];
+  liquidityReleases?: { key: string; throughFill: number; consumed: string; observationId: string; observationSha256: string }[];
 };
 const sha = (s: string) => createHash('sha256').update(s).digest('hex');
 
@@ -84,13 +87,22 @@ export function observedTraceFromPaperStore(store: Store, venue: ParityVenue): {
   const consumed = new Map<string, bigint>(); // `${side}:${priceAtoms}` -> venue size atoms consumed so far
   let consumedKnown = { buy: true as boolean | string, sell: true as boolean | string };
   const unbound: string[] = [], economics: string[] = [], metadata: string[] = [];
+  const releases = new Map<string, ReturnType<typeof verifyPaperLiquidityReleases>[number]>();
+  let releaseError: string | null = null;
+  try {
+    const witnesses = verifyPaperLiquidityReleases(store);
+    for (const witness of witnesses) releases.set(paperLiquidityWitnessKey(witness.key, witness.through_fill), witness);
+    if (witnesses.length) provenance.liquidityReleases = witnesses.map(row => ({ key: row.key, throughFill: row.through_fill,
+      consumed: row.consumed, observationId: row.observation_id, observationSha256: row.observation_sha256 }));
+  } catch (error) { releaseError = (error as Error).message; }
 
   for (const row of orderRows) {
     const order = JSON.parse(row.payload), bound = parseParityOrderId(row.id);
     if (!bound) { unbound.push(row.id); continue; }
     const fillRow = fills.get(row.id) ?? null, fill = fillRow?.fill ?? null, settlement = fill?.settlement;
     const observation = order.observationId ? store.db.query('SELECT payload FROM paper_observations WHERE id=?').get(order.observationId) as { payload: string } | null : null;
-    const market = observation ? JSON.parse(observation.payload).market : null;
+    const quoteEvidence = observation ? JSON.parse(observation.payload) : null;
+    const market = quoteEvidence?.market ?? null;
     if (market && (market.market_id !== venue.marketId || market.symbol !== venue.symbol || market.supported_size_decimals !== venue.sizeDecimals || market.supported_price_decimals !== venue.priceDecimals))
       metadata.push(`${row.id}: recorded market ${market.market_id}/${market.symbol} ${market.supported_size_decimals}/${market.supported_price_decimals}`);
     const side: 'buy' | 'sell' = order.side;
@@ -104,6 +116,18 @@ export function observedTraceFromPaperStore(store: Store, venue: ParityVenue): {
     const executed = outcome === 'filled' || outcome === 'partial';
     if (!isUnknown(outcome) && executed !== !!fill) { economics.push(`${row.id}: terminal/fill mismatch`); outcome = unknown('terminal status contradicts fill presence'); }
     if (fill && (fill.symbol !== symbol || fill.side !== side)) economics.push(`${row.id}: fill symbol/side mismatch`);
+    if (fill && (order.reservationObservationId || order.intent?.btcExecution !== undefined)) {
+      try {
+        const policy = parsePaperBtcExecution(order.intent?.btcExecution);
+        const reservation = store.db.query('SELECT payload FROM paper_observations WHERE id=?').get(order.reservationObservationId ?? '') as { payload: string } | null;
+        if (!reservation || !observation) throw new Error('Frozen BTC book receipts are incomplete');
+        verifyPaperBtcReceipts(policy, order, reservation.payload, observation.payload, fill.time);
+        const depth = paperLevelsWithinCollar(side === 'buy' ? quoteEvidence.asks : quoteEvidence.bids, policy.priceDecimals, policy.adverseCapBps);
+        if (order.source !== 'bot' || order.type !== 'market' || order.leverage !== 1 || settlement?.feeMicros !== '0' ||
+            !Array.isArray(order.executions) || order.executions.length > policy.maxDepthLevels ||
+            order.executions.some((leg: { price: number }) => !depth.some(level => level.price === leg.price))) throw new Error('Frozen BTC fill violates execution policy');
+      } catch (error) { economics.push(`${row.id}: ${(error as Error).message}`); }
+    }
     const feeOf = (): Known<string> => {
       if (!executed) return isUnknown(outcome) ? unknown('outcome unknown') : '0';
       if (!settlement || !/^\d+$/.test(settlement.feeMicros)) return unknown('fill has no integer settlement fee');
@@ -119,16 +143,50 @@ export function observedTraceFromPaperStore(store: Store, venue: ParityVenue): {
       const bad = legs.find((l: any) => isUnknown(l.priceAtoms) || isUnknown(l.sizeAtoms));
       executions = bad ? unknown(`execution leg: ${(isUnknown(bad.priceAtoms) ? bad.priceAtoms : bad.sizeAtoms).unknown}`) : legs as ExecutionLeg[];
     }
-    // Policy evidence: liquidity consumed on this side by earlier recorded executions,
-    // reconstructed exactly the way PaperOrders.recover() reconstructs paper_liquidity.
+    // Reconstruct the prior consumption applied to the execution legs. If a rejected
+    // attempt has no bound quote, there is no evidence of the release used for that attempt.
+    const applied = new Map<string, bigint>();
+    const references = order.liquidityWitnesses ?? [];
+    if (!Array.isArray(references)) releaseError = `${row.id}: invalid liquidity release references`;
+    for (const witness of Array.isArray(references) ? references : []) {
+      if (!witness || typeof witness.key !== 'string') { releaseError = `${row.id}: invalid liquidity release reference`; continue; }
+      const release = releases.get(paperLiquidityWitnessKey(witness.key, witness.throughFill));
+      const published = quoteEvidence && paperBookPublication(quoteEvidence);
+      const [marketId, releaseSide, price] = witness.key.split(':');
+      const atomPrice = atoms(Number(price), venue.priceDecimals, 'liquidity release price');
+      const available = release && venueSize(BigInt(release.consumed), venue, 'liquidity release size');
+      if (!release || !fillRow || release.through_fill >= fillRow.rowid || !published || published <= release.published ||
+          release.observation_id !== witness.observationId || Number(marketId) !== venue.marketId || releaseSide !== side ||
+          isUnknown(atomPrice) || !available || isUnknown(available) || !Array.isArray(executions) ||
+          !executions.some(leg => leg.priceAtoms === atomPrice) || applied.has(`${side}:${atomPrice}`) ||
+          BigInt(available) > (consumed.get(`${side}:${atomPrice}`) ?? 0n)) {
+        releaseError = `${row.id}: unverified liquidity release reference`;
+      } else applied.set(`${side}:${atomPrice}`, BigInt(available));
+    }
+    const noAttemptWitness = !quoteEvidence && provenance.liquidityReleases?.some(witness =>
+      witness.key.startsWith(`${venue.marketId}:${side}:`) && consumed.has(`${side}:${atoms(Number(witness.key.split(':')[2]), venue.priceDecimals, 'release price')}`));
     const known = consumedKnown[side];
-    const before: Known<ExecutionLeg[]> = known === true
-      ? [...consumed].filter(([k, q]) => k.startsWith(`${side}:`) && q > 0n).map(([k, q]) => ({ priceAtoms: k.split(':')[1], sizeAtoms: q.toString() }))
+    const before: Known<ExecutionLeg[]> = releaseError || noAttemptWitness ? unknown(releaseError ?? 'attempt has no quote bound to the liquidity release')
+      : known === true
+      ? [...consumed].filter(([k]) => k.startsWith(`${side}:`)).map(([k, q]) => ({ priceAtoms: k.split(':')[1], sizeAtoms: (q - (applied.get(k) ?? 0n)).toString() }))
+          .filter(row => row.sizeAtoms !== '0')
           .sort((a, b) => (BigInt(a.priceAtoms) < BigInt(b.priceAtoms) ? -1 : 1))
       : unknown(known as string);
     if (executed) {
       if (isUnknown(executions)) consumedKnown[side] = `earlier execution ${row.id} has no exact legs`;
-      else for (const l of executions) consumed.set(`${side}:${l.priceAtoms}`, (consumed.get(`${side}:${l.priceAtoms}`) ?? 0n) + BigInt(l.sizeAtoms));
+      else {
+        const observed = side === 'buy' ? quoteEvidence?.asks : quoteEvidence?.bids;
+        for (const leg of executions) {
+          const key = `${side}:${leg.priceAtoms}`, before = consumed.get(key) ?? 0n;
+          const level = Array.isArray(observed) && observed.find(item => atoms(item?.price, venue.priceDecimals, 'observed depth price') === leg.priceAtoms);
+          const shown = atoms(level?.quantity, venue.sizeDecimals, 'observed depth size');
+          const after = before + BigInt(leg.sizeAtoms);
+          if (isUnknown(shown) || after - (applied.get(key) ?? 0n) > BigInt(shown)) {
+            economics.push(`${row.id}: execution exceeds observed depth after verified consumption`);
+          }
+          consumed.set(key, after);
+        }
+      }
     }
     const canceled: Known<string | null> = outcome === 'rejected' ? null : order.canceled === undefined && outcome === 'filled' ? '0'
       : order.canceled === undefined ? unknown('order record has no canceled remainder') : atoms(order.canceled, venue.sizeDecimals, 'canceled remainder');
@@ -183,6 +241,9 @@ export function observedTraceFromPaperStore(store: Store, venue: ParityVenue): {
       if ((consumed.get(key) ?? 0n) !== (ledgerConsumed.get(key) ?? 0n)) liquidityIssues.push(`${key}: legs ${consumed.get(key) ?? 0n} vs paper_liquidity ${ledgerConsumed.get(key) ?? 0n}`);
   } else liquidityIssues.push(`cannot verify paper_liquidity: ${[consumedKnown.buy, consumedKnown.sell].filter(v => v !== true).join('; ')}`);
   check('liquidity-ledger', !liquidityIssues.length, liquidityIssues.length ? liquidityIssues.join('; ') : 'paper_liquidity equals cumulative recorded execution legs');
+  if (provenance.liquidityReleases?.length || releaseError) {
+    check('liquidity-release-witnesses', !releaseError, releaseError ?? 'Every liquidity release replays against the retained quote and prior executions');
+  }
 
   // Lifecycle from the append-only audit table (autoincrement id order).
   let lifecycle: Known<LifecycleEvent[]>;

@@ -6,6 +6,7 @@ import { StrategyRegistry } from '../src/strategies/registry';
 import { breakoutV1 } from '../src/strategies/builtin';
 import { researchStrategies } from '../src/strategies/research';
 import { Store } from '../src/store';
+import { paperAnalytics } from '../src/paper-ledger';
 
 const marketMeta = { symbol: 'BTC', market_id: 0, supported_price_decimals: 2, supported_size_decimals: 4, min_base_amount: 0.001, min_quote_amount: 10 };
 // Pin the fixture date to the harness's fixed fake clock (wall starts 2026-10-27T10:00:00Z).
@@ -19,8 +20,13 @@ function harness(options: { paper?: any; feed?: any; fills?: any[] } = {}) {
   for (const fill of options.fills ?? []) store.db.query('INSERT OR REPLACE INTO fills VALUES (?,?,?,?)').run('paper-mainnet', fill.id, fill.time, JSON.stringify(fill));
   const submitted: any[] = [];
   const paper: FleetPaper = {
-    status: () => ({ markets: [marketMeta], halted: false, risk: { maxOrderNotional: 40000, maxGrossNotional: 90000, dailyLoss: 1000 },
-      analytics: { equity: 10000, realized: 0, positions: [], trades: [], bots: [] }, ...options.paper }) as any,
+    status: () => {
+      const rows = store.db.query("SELECT payload FROM fills WHERE account='paper-mainnet' ORDER BY time,rowid").all() as { payload: string }[];
+      const analytics = rows.length ? paperAnalytics(rows.map(row => JSON.parse(row.payload)), [], 10000)
+        : { equity: 10000, realized: 0, positions: [], trades: [], bots: [] };
+      return { markets: [marketMeta], halted: false, risk: { maxOrderNotional: 40000, maxGrossNotional: 90000, dailyLoss: 1000 },
+        analytics, ...options.paper } as any;
+    },
     botOrder: async (body: any) => { submitted.push(body); return { id: body.id, status: 'filled', filled: body.quantity, price: 101 }; }
   };
   const feed: FleetFeed = {
@@ -226,8 +232,9 @@ test('one net direction per market: opposite opens are refused, same-direction a
   expect(skips.some((r: any) => r.rationale.includes('One net direction per market'))).toBe(true);
 });
 
-test('deletion requires pause and zero attributed notional', () => {
-  const { fleet } = harness({ fills: [{ id: 'f1', account: 'paper-mainnet', botId: 'fleet-hold', symbol: 'BTC-USD', side: 'buy', quantity: 1, price: 100, fee: 0, multiplier: 1, source: 'paper', time: '2026-10-27T00:00:00Z', settlement: { version: 2, effect: 'open', quantityAtoms: '100000000', quoteMicros: '100000000', feeMicros: '200', leverage: 1 } }] });
+test('fleet notional and deletion follow remaining cost basis after manual or bot reductions', () => {
+  const open = { id: 'f1', account: 'paper-mainnet', botId: 'fleet-hold', symbol: 'BTC-USD', side: 'buy', quantity: 1, price: 100, fee: 0, multiplier: 1, source: 'paper', time: '2026-10-27T00:00:00Z', settlement: { version: 2, effect: 'open', quantityAtoms: '100000000', quoteMicros: '100000000', feeMicros: '200', leverage: 1 } };
+  const { fleet, store } = harness({ fills: [open] });
   fleet.create({ slug: 'gone', strategyId: 'breakout-v1', symbol: 'BTC' });
   fleet.startBot({ id: 'fleet-gone' });
   expect(() => fleet.delete({ id: 'fleet-gone' })).toThrow('Pause the bot');
@@ -235,8 +242,17 @@ test('deletion requires pause and zero attributed notional', () => {
   fleet.delete({ id: 'fleet-gone' });
   fleet.create({ slug: 'hold', strategyId: 'breakout-v1', symbol: 'BTC' });
   fleet.pauseBot({ id: 'fleet-hold' });
+  const close = { ...open, id: 'f2', side: 'sell', quantity: 0.5, price: 205,
+    settlement: { ...open.settlement, effect: 'reduce', quantityAtoms: '50000000', quoteMicros: '102500000' } };
+  const insert = (payload: typeof close) => store.db.query('INSERT INTO fills VALUES (?,?,?,?)').run(payload.account, payload.id, payload.time, JSON.stringify(payload));
+  insert(close);
+  expect(fleet.status().bots[0].openNotionalUsd).toBe(50);
   expect(() => fleet.delete({ id: 'fleet-hold' })).toThrow('close its positions');
-  expect(fleet.status().bots.map((b: any) => b.id)).toEqual(['fleet-hold']);
+  insert({ ...close, id: 'f3', botId: 'orion', price: 50, settlement: { ...close.settlement, quoteMicros: '25000000' } });
+  expect(fleet.status().bots[0].openNotionalUsd).toBe(0);
+  fleet.delete({ id: 'fleet-hold' });
+  expect(fleet.status().bots).toHaveLength(0);
+  store.db.close();
 });
 
 test('journal queries are exposed through status for the dashboard', async () => {

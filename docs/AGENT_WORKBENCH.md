@@ -99,7 +99,7 @@ A workspace is one directory under `data/lab/<name>` (git-ignored) or a new `--l
 | `checkpoints.sqlite` | LangGraph checkpoints. App ID `ALWC` and a binding row; only `SqliteSaver`'s own `checkpoints`/`writes` tables may be added |
 | `trials.sqlite` | A workspace-private research trials registry, created fresh as exact v2 |
 
-The workbench database binds its trial registry by filesystem device and file identity. It refuses a replaced registry, including a genuine empty ALGORY registry. Keep the workspace on its original filesystem. Use `init` for a new fixture on another machine or in a copied directory.
+The workbench database binds its trial registry by filesystem device and file identity. It refuses a replaced registry, including a genuine empty ALGORY registry. To move an existing closed synthetic job to a physical copy, use the [explicit transfer procedure](AGENT_WORKBENCH_JOBS.md#explicit-transfer-of-a-closed-synthetic-job-workspace). Use `init` for an independent fixture with new identities.
 
 These are separate from `data/terminal.sqlite`, the operator trial registry
 (`data/research-trials.sqlite`) and the archive. The workbench never calls `trialsPath()` and

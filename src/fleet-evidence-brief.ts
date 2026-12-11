@@ -8,6 +8,19 @@ type Fact = { evidenceId: string; field: string; value: string | number | boolea
 
 const boundedNumber = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value) && Math.abs(value) <= 1e12;
 
+// Evidence cutoffs use millisecond instants. Date.parse alone assumes the host
+// zone for local times, normalizes invalid dates and truncates fractional ms.
+function evidenceTimeMs(value: unknown): number {
+  if (typeof value !== 'string') return NaN;
+  const match = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})(?:\.(\d{1,3})0*)?(Z|[+-]\d{2}:\d{2})$/i.exec(value);
+  if (!match) return NaN;
+  const [, local, fraction = '', zone] = match;
+  const civil = `${local.toUpperCase()}.${fraction.padEnd(3, '0')}`;
+  const utc = Date.parse(`${civil}Z`);
+  if (!Number.isFinite(utc) || new Date(utc).toISOString() !== `${civil}Z`) return NaN;
+  return Date.parse(civil + zone.toUpperCase());
+}
+
 // One explicitly selected BTC Fleet record, at its own observation time. Only
 // typed facts are handed to the analyst, independently of UI labels and text.
 export function btcFleetEvidenceBrief(journal: Pick<DecisionJournal, 'historyBeforeId'>, id: number) {
@@ -15,7 +28,7 @@ export function btcFleetEvidenceBrief(journal: Pick<DecisionJournal, 'historyBef
   const [row] = journal.historyBeforeId(id + 1, 1);
   if (!row || row.id !== id || row.symbol !== 'BTC' || !knownKinds.has(row.decision) ||
       !label.test(row.bot_id) || row.bot_id.startsWith('agent-') || !label.test(row.strategy_id)) throw new Error('BTC Fleet evidence is unavailable');
-  const asOfMs = Date.parse(row.time);
+  const asOfMs = evidenceTimeMs(row.time);
   if (!Number.isFinite(asOfMs)) throw new Error('Invalid Fleet evidence time');
 
   const facts: Fact[] = [];
@@ -29,7 +42,7 @@ export function btcFleetEvidenceBrief(journal: Pick<DecisionJournal, 'historyBef
   const inputs = row.inputs?.evidenceVersion === 1 ? row.inputs : undefined;
   const recordedStage = inputs?.stage;
   const stage = typeof recordedStage === 'string' && knownStages.has(recordedStage) ? add('stage', recordedStage) : null;
-  const receivedMs = typeof inputs?.bookReceivedAt === 'string' ? Date.parse(inputs.bookReceivedAt) : NaN;
+  const receivedMs = evidenceTimeMs(inputs?.bookReceivedAt);
   const bookPublishedMs = inputs?.bookPublicationTimeMs;
   const quoteObservedByDecision = Number.isFinite(receivedMs) && receivedMs <= asOfMs &&
     (bookPublishedMs == null || (typeof bookPublishedMs === 'number' && Number.isSafeInteger(bookPublishedMs) && bookPublishedMs > 0 && bookPublishedMs <= receivedMs));
@@ -56,6 +69,7 @@ export function btcFleetEvidenceBrief(journal: Pick<DecisionJournal, 'historyBef
   }
   const failedChecks = checks.filter(check => check.value === false);
   return { version: 1, scope: 'recorded-btc-fleet-decision', asOf: new Date(asOfMs).toISOString(), journalId: id,
-    botId: row.bot_id, completeness: rawChecks.length === checks.length && (row.risk_checks?.length ?? 0) === checks.length ? 'bounded' : 'partial',
+    botId: row.bot_id, completeness: (row.risk_checks == null || Array.isArray(row.risk_checks)) &&
+      rawChecks.length === checks.length && (row.risk_checks?.length ?? 0) === checks.length ? 'bounded' : 'partial',
     answer: { decision, strategy, stage, failedChecks, fields }, facts };
 }

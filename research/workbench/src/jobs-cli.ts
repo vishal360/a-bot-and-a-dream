@@ -1,6 +1,6 @@
 /** Agent Workbench job controls CLI (docs/AGENT_WORKBENCH_JOBS.md). Synthetic fixture only.
  *
- *    bun run src/jobs-cli.ts submit    (--workspace <name> | --lab-dir <path>) --run <name> --hypothesis <catalog-name> [--seed N] [--bars N] [--ref id=sha256]...
+ *    bun run src/jobs-cli.ts submit    (--workspace <name> | --lab-dir <path>) --run <name> --hypothesis <catalog-name> [--seed N] [--bars N] [--max-attempts N] [--ref id=sha256]... [--approval <envelope-json>]
  *    bun run src/jobs-cli.ts status    (--workspace | --lab-dir) --job <uuid>
  *    bun run src/jobs-cli.ts list      (--workspace | --lab-dir) [--limit N]
  *    bun run src/jobs-cli.ts cancel    (--workspace | --lab-dir) --job <uuid> [--reason <text>]
@@ -21,7 +21,7 @@ class Usage extends Error {}
 const print = (value: unknown) => console.log(JSON.stringify(value, null, 1));
 const COMMANDS = ['submit', 'status', 'list', 'cancel', 'retry', 'work', 'reconcile', 'exec'] as const;
 const FLAGS: Record<string, string[]> = {
-  submit: ['run', 'hypothesis', 'seed', 'bars', 'ref'], status: ['job'], list: ['limit'], cancel: ['job', 'reason'], retry: ['job'], work: ['job', 'max'], reconcile: [], exec: [],
+  submit: ['run', 'hypothesis', 'seed', 'bars', 'max-attempts', 'ref', 'approval'], status: ['job'], list: ['limit'], cancel: ['job', 'reason'], retry: ['job'], work: ['job', 'max'], reconcile: [], exec: [],
 };
 
 export function commandFromArgv(argv: string[]): { location: { workspace?: string; labDir?: string }; command: Record<string, unknown> | 'stdin' } {
@@ -41,7 +41,12 @@ export function commandFromArgv(argv: string[]): { location: { workspace?: strin
   if (name === 'exec') return { location, command: 'stdin' };
   const command: Record<string, unknown> = { type: name };
   if (flags.has('job')) command.jobId = flags.get('job');
-  if (name === 'submit') Object.assign(command, { run: flags.get('run'), hypothesis: flags.get('hypothesis'), seed: int('seed'), bars: int('bars'), references: refs.length ? refs.map(parseReference) : undefined });
+  if (name === 'submit') Object.assign(command, { run: flags.get('run'), hypothesis: flags.get('hypothesis'), seed: int('seed'), bars: int('bars'), maxAttempts: int('max-attempts'), references: refs.length ? refs.map(parseReference) : undefined });
+  if (flags.has('approval')) {
+    const json = flags.get('approval')!;
+    if (Buffer.byteLength(json) > JOB_LIMITS.commandBytes) throw new Usage('--approval exceeds command size limit');
+    try { command.approval = JSON.parse(json); } catch { throw new Usage('--approval requires a JSON object'); }
+  }
   if (name === 'list') command.limit = int('limit');
   if (name === 'cancel' && flags.has('reason')) command.reason = flags.get('reason');
   if (name === 'work') command.maxJobs = int('max');

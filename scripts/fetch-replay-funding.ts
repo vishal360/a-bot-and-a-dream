@@ -1,10 +1,11 @@
 /** Read-only public history export. No keys, account endpoints or trading imports. */
 import { dirname, join, resolve } from 'node:path';
-import { mkdirSync, linkSync, unlinkSync, writeFileSync, existsSync, lstatSync, readFileSync } from 'node:fs';
+import { mkdirSync, linkSync, unlinkSync, writeFileSync, existsSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
-import { FUNDING_RESPONSE_MAX_BYTES, describePublicFundingBundle, publicFundingEndpoint, verifyPublicFundingBundle } from '../src/lighter-funding-bundle';
+import { FUNDING_RESPONSE_MAX_BYTES, describePublicFundingBundle, publicFundingEndpoint } from '../src/lighter-funding-bundle';
 import { assertSafePath } from '../src/path-safety';
 import { writeFlushedFile } from '../src/backup-verification';
+import { readPublicFundingBundle } from './read-lighter-funding-bundle';
 
 const args = process.argv.slice(2);
 if (args.includes('--help')) {
@@ -18,15 +19,7 @@ if (args.includes('--help')) {
 }
 if (args[0] === '--verify-bundle') {
   if (args.length !== 4 || !args[1] || args[2] !== '--expect-manifest-sha256' || !/^[a-f0-9]{64}$/.test(args[3])) throw new Error('Expected --verify-bundle DIRECTORY --expect-manifest-sha256 HEX');
-  const root = assertSafePath(resolve(args[1]));
-  const read = (name: string, limit: number) => {
-    const path = assertSafePath(join(root, name), root), stat = lstatSync(path);
-    if (!stat.isFile() || stat.size > limit) throw new Error(`Invalid or oversized ${name}`);
-    const data = readFileSync(path);
-    if (data.length !== stat.size) throw new Error(`Funding bundle changed during read: ${name}`);
-    return data;
-  };
-  const verified = verifyPublicFundingBundle(read('manifest.json', 8 * 1024), args[3], read('response.json', FUNDING_RESPONSE_MAX_BYTES), read('history.json', 256 * 1024));
+  const verified = readPublicFundingBundle(args[1], args[3]);
   console.log(JSON.stringify({ status: 'verified-public-funding-bundle', manifestSha256: verified.manifestSha256, ...verified.manifest }, null, 2));
   process.exit(0);
 }

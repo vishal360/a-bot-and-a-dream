@@ -1,5 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import type { btcFleetEvidenceBrief } from '../fleet-evidence-brief';
+import FleetBtcDeployment from './FleetBtcDeployment';
+import type { FleetManager } from '../fleet';
 import './fleet.css';
 
 type ParamSpec = { key: string; label: string; min: number; max: number; default: number; integer?: boolean };
@@ -8,7 +10,7 @@ type FleetBot = {
   id: string; name: string; strategyId: string; params: Record<string, number>; symbol: string; leverage: number;
   maxNotionalPerOrder: number; maxOpenNotional: number; maxOrdersPerHour: number; cooldownMs: number; maxDailyLossUsd: number;
   status: string; stats: { orders: number; fills: number; rejected: number; lastDecisionAt: string | null; lastError: string | null };
-  windowSamples: number; openNotionalUsd: number; dayRealizedUsd: number;
+  windowSamples: number; openNotionalUsd: number | null; dayRealizedUsd: number;
   attribution: { realized: number; fees: number; trades: number; winRate: number; fills: number; volume: number } | null;
 };
 type JournalEntry = {
@@ -19,6 +21,7 @@ type JournalEntry = {
   risk_checks: { check: string; pass: boolean; detail?: string }[] | null;
 };
 type FleetState = {
+  btcDeployment?: ReturnType<FleetManager['status']>['btcDeployment'];
   enabled: boolean;
   guard: { state: string; reason: string | null; healthyFraction: { fraction: number; samples: number } | null; counters: Record<string, number>; lastSampleAt: string | null };
   strategies: StrategyMeta[];
@@ -120,6 +123,7 @@ function DecisionDetail({ entry }: { entry: JournalEntry }) {
 
 export default function FleetConsole() {
   const [data, setData] = useState<FleetState | null>(null), [error, setError] = useState(''), [notice, setNotice] = useState(''), [busy, setBusy] = useState(false);
+  const [stale, setStale] = useState(false);
   const [captures, setCaptures] = useState<Capture[]>([]);
   const [form, setForm] = useState<{ slug: string; name: string; strategyId: string; symbol: string; leverage: number; maxNotionalPerOrder: number; maxOpenNotional: number; maxOrdersPerHour: number; maxDailyLossUsd: number; params: Record<string, number> }>({ slug: '', name: '', strategyId: '', symbol: 'BTC', leverage: 1, maxNotionalPerOrder: 1000, maxOpenNotional: 2000, maxOrdersPerHour: 30, maxDailyLossUsd: 100, params: {} });
   const [replay, setReplay] = useState<{ captureId: string; strategyId: string; symbol: string; notionalPerOrderUsd: number; capital: number; feeBps: number }>({ captureId: '', strategyId: '', symbol: 'BTC', notionalPerOrderUsd: 1000, capital: 10000, feeBps: 2 });
@@ -133,7 +137,21 @@ export default function FleetConsole() {
   const journalRows = historyPage ?? data?.journal ?? [];
   const oldestVisibleId = journalRows.at(-1)?.id;
   const historyEnd = oldestVisibleId === oldestRetainedId;
-  const refresh = async () => { const r = await fetch('/api/fleet'); if (!r.ok) throw new Error('Unable to read fleet state'); setData(await r.json()); };
+  const refreshId = useRef(0);
+  const refresh = async () => {
+    const id = ++refreshId.current;
+    try {
+      const r = await fetch('/api/fleet', { signal: AbortSignal.timeout(6000) });
+      if (!r.ok) throw new Error('Unable to read fleet state');
+      const next: FleetState = await r.json();
+      if (id === refreshId.current) {
+        setData(next);
+        setStale(false);
+      }
+    } catch {
+      if (id === refreshId.current) setStale(true);
+    }
+  };
   const showEarlier = async () => {
     const beforeId = oldestVisibleId;
     if (!beforeId || historyBusy) return;
@@ -152,10 +170,15 @@ export default function FleetConsole() {
     }
   };
   useEffect(() => {
-    refresh().catch(e => setError(e.message));
+    let active = true;
+    let timer: ReturnType<typeof setTimeout>;
+    const poll = async () => {
+      await refresh();
+      if (active) timer = setTimeout(poll, 3000);
+    };
+    void poll();
     fetch('/api/feeds/lighter/captures').then(r => r.json()).then(c => setCaptures(c.captures ?? [])).catch(() => {});
-    const timer = setInterval(() => refresh().catch(e => setError(e.message)), 3000);
-    return () => clearInterval(timer);
+    return () => { active = false; ++refreshId.current; clearTimeout(timer); };
   }, []);
   const act = async (path: string, body: unknown) => {
     setBusy(true); setError(''); setNotice('');
@@ -163,9 +186,9 @@ export default function FleetConsole() {
       const r = await fetch('/api/' + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
       const res = await r.json(); if (!r.ok) throw new Error(res.error || 'Request failed');
       setNotice(res.bots ? 'Fleet updated.' : 'Done.'); await refresh(); return res;
-    } catch (e) { setError((e as Error).message); await refresh().catch(() => {}); } finally { setBusy(false); }
+    } catch (e) { setError((e as Error).message); await refresh(); } finally { setBusy(false); }
   };
-  if (!data) return <section className="panel">{error || 'Connecting to the fleet control plane…'}</section>;
+  if (!data) return <section className="panel">{stale ? 'Unable to read fleet state.' : 'Connecting to the fleet control plane…'}</section>;
   const strategy = data.strategies.find(s => s.id === (form.strategyId || data.strategies[0]?.id));
   const active = data.bots.filter(b => b.status === 'running').length;
   const dayPnl = data.bots.reduce((s, b) => s + b.dayRealizedUsd, 0);
@@ -174,6 +197,7 @@ export default function FleetConsole() {
   const metric = (label: string, value: string, note: string, pnl = false) => <div className="metric"><span>{label}</span><strong className={pnl ? (value.startsWith('-') ? 'red' : 'green') : ''}>{value}</strong><small>{note}</small></div>;
   const replayStrategy = data.strategies.find(s => s.id === (replay.strategyId || data.strategies[0]?.id));
   return <div className="fleet-console">
+    <FleetBtcDeployment deployment={data.btcDeployment} stale={stale}/>
     <div className="fleet-kpis">{metric('FLEET DAY P&L', signed(dayPnl), 'Closing-leg attribution · UTC day', true)}{metric('FLEET REALIZED', signed(realized), 'All closed bot legs', true)}{metric('ACTIVE BOTS', `${active}/${data.bots.length}`, `${orders} orders · ${fills} fills`)}{metric('FEED HEALTH', data.guard.state.toUpperCase(), data.guard.healthyFraction ? `${(data.guard.healthyFraction.fraction * 100).toFixed(2)}% healthy · ${data.guard.counters.disconnects ?? 0} disconnects` : 'waiting for samples', true)}</div>
     {error && <div className="error" role="alert">{error}<button onClick={() => setError('')}>Dismiss</button></div>}
     {notice && <div className="banner" role="status">{notice}</div>}

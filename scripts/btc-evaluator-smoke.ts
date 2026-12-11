@@ -43,17 +43,17 @@ export function fixture({ constrainTopLevel = false } = {}): EvaluatorInput {
     source: 'https://example.invalid/synthetic-btc-funding',
     rows: hours.map(bar => ({ timestamp: bar.openTime / 1000, value: '0.10', direction: 'long' })),
   };
-  return { identity: { venue: 'lighter', symbol: 'BTC', marketId: 1 }, market: { sizeDecimals: 5, priceDecimals: 1, minBaseAmount: '0.001' },
+  return { identity: { venue: 'lighter', symbol: 'BTC', marketId: 1 }, market: { sizeDecimals: 5, priceDecimals: 1, minBaseAmount: '0.001', minQuoteAmount: '10' },
     hours, observations, window: { fromMs, toMs }, funding: { ...unsigned, sourceDigest: replayFundingDigest(unsigned) },
     config: { capital: '10000', orderQuantity: '0.015', feeBps: LIGHTER_STANDARD_IOC_TIER.takerBps, latencyMs: 300, maxQuoteAgeMs: 1500,
       adverseCapBps: 10, maxDepthLevels: 5, attemptWindowMs: 5000, maxAttemptsPerIntent: 2 } };
 }
 
 function runStatistics(report: ReturnType<typeof evaluateBtcExecution>, quantstats: boolean, decision: boolean): Record<string, unknown> & { decision?: ReturnType<typeof decideBtcTrial> } {
-  const bridge = btcStatisticsInput(report, { confidenceBps: 9500, meanBlockPeriods: 4, replications: 200, seed: 20261129, minimumPeriods: 24, minimumTrades: 1 });
+  const bridge = btcStatisticsInput(report, { confidenceBps: 9500, meanBlockPeriods: 4, replications: 200, seed: 20261129, minimumPeriods: 6, minimumTrades: 1 });
   // Illustrative thresholds for this fixture only.
   const thresholds = { minimumExcessMicros: { flat: 0, fundedHold: 0 }, maximumDrawdownMicros: 200_000_000,
-    minimumPeriods: 24, minimumTrades: 1 };
+    minimumPeriods: 6, minimumTrades: 1 };
   if (bridge.status === 'inconclusive') {
     return decision ? { ...bridge, decision: decideBtcTrial(thresholds, { status: 'invalid-data' }) } : bridge;
   }

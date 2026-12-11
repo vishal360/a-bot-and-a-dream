@@ -1,11 +1,11 @@
 import { test, expect } from '@playwright/test';
 import { spawn } from 'node:child_process';
-import { cpSync, mkdtempSync, rmSync } from 'node:fs';
+import { cpSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
 test('pending reservations push to the browser and local cancellation wins without a fill', async ({ page }) => {
-  const dir = mkdtempSync(join(tmpdir(), 'dream-cancel-browser-'));
+  const dir = mkdtempSync(join(realpathSync.native(tmpdir()), 'dream-cancel-browser-'));
   cpSync(resolve('dist'), join(dir, 'dist'), { recursive: true });
   const port = 32000 + Math.floor(Math.random() * 10000), base = `http://127.0.0.1:${port}`;
   const child = spawn('bun', ['--preload', resolve('e2e/market-preload.ts'), resolve('src/server.ts')], { cwd: dir,

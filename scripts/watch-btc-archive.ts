@@ -1,7 +1,7 @@
 /** Independent, local-only watchdog for one public BTC archive probe. */
 import { createHash } from 'node:crypto';
 import { constants, closeSync, fstatSync, lstatSync, mkdirSync, openSync, readSync, writeSync, fsyncSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { basename, join, resolve } from 'node:path';
 import { assertOutsideRoot } from '../src/archive-audit';
 import { atomicWrite } from '../src/backup-verification';
 import { assertSafePath } from '../src/path-safety';
@@ -98,7 +98,11 @@ export function readBtcArchiveWatchStatus(directory: string, now = Date.now()): 
 }
 
 const usage = 'Usage: bun scripts/watch-btc-archive.ts <run-directory> [--follow <new-output-directory> <max-minutes>]';
-const signalEnvelope = (check: Check) => ({ schema: 'algory-btc-archive-watch-v1', ...check, ordersAuthorized: false, executionQualified: false });
+const signalEnvelope = (check: Check, directory: string) => {
+  const name = basename(resolve(directory));
+  const runId = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(name) ? name : null;
+  return { schema: 'algory-btc-archive-watch-v1', runId, ...check, ordersAuthorized: false, executionQualified: false };
+};
 const exitFor = (state: WatchState) => ['healthy', 'starting', 'verifying', 'verified'].includes(state) ? 0 : state === 'failed' ? 1 : 2;
 
 if (import.meta.main) {
@@ -108,7 +112,7 @@ if (import.meta.main) {
     else if (!runArg || runArg.startsWith('--') || (flag !== undefined && (flag !== '--follow' || !output || !/^\d{1,4}$/.test(cap ?? '') || Number(cap) < 1 || Number(cap) > 4500 || extra.length))) throw new Error(usage);
     else if (!flag) {
       const check = readBtcArchiveWatchStatus(runArg);
-      console.log(JSON.stringify(signalEnvelope(check), null, 2));
+      console.log(JSON.stringify(signalEnvelope(check, runArg), null, 2));
       process.exitCode = exitFor(check.state);
     } else {
       const run = assertSafePath(resolve(runArg)), root = assertSafePath(resolve(output));
@@ -119,7 +123,7 @@ if (import.meta.main) {
       let previous: WatchState | null = null;
       try {
         for (;;) {
-          const result = signalEnvelope(readBtcArchiveWatchStatus(run));
+          const result = signalEnvelope(readBtcArchiveWatchStatus(run), run);
           const terminal = ['failed', 'verified', 'unverified-final'].includes(result.state);
           const timedOut = performance.now() >= deadline;
           const status = { ...result, watching: !terminal && !timedOut, stopReason: terminal ? 'recorder-finalized' : timedOut ? 'watch-budget-ended' : null };

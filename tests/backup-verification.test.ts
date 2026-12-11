@@ -1,17 +1,30 @@
 import { test, expect } from 'bun:test';
-import { mkdtempSync, writeFileSync, readFileSync, existsSync, mkdirSync, rmSync, rmdirSync, symlinkSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { mkdtempSync, realpathSync, writeFileSync, readFileSync, existsSync, mkdirSync, rmSync, rmdirSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Database } from 'bun:sqlite';
-import { assertSafePath, copyAndVerify, createManifest, restoreCheck, verifyBackup, verifiedIndependentCopy, writeManifest } from '../src/backup-verification';
+import { assertSafePath, copyAndVerify, createManifest, digestFile, restoreCheck, verifyBackup, verifiedIndependentCopy, writeManifest } from '../src/backup-verification';
 
 function fixture() {
-  const root = mkdtempSync(join(tmpdir(), 'abad-verify-'));
+  const root = mkdtempSync(join(realpathSync.native(tmpdir()), 'abad-verify-'));
   const file = join(root, 'evidence.sqlite');
   const db = new Database(file); db.run('CREATE TABLE evidence(value TEXT)'); db.run("INSERT INTO evidence VALUES ('durable')"); db.close();
   writeManifest(file, createManifest(file, 'sqlite'));
   return { root, file, clean: () => rmSync(root, { recursive: true, force: true }) };
 }
+test('streams exact SHA-256 and byte counts across buffer boundaries and refuses directory inputs', () => {
+  const f = fixture();
+  try {
+    const archive = join(f.root, 'roll.bin');
+    const bytes = Buffer.concat([Buffer.alloc(1024 * 1024, 0x04), Buffer.alloc(1024 * 1024, 0xaa), Buffer.from([5, 6, 7])]);
+    for (const body of [bytes, Buffer.alloc(0)]) {
+      writeFileSync(archive, body);
+      expect(digestFile(archive)).toEqual({ sha256: createHash('sha256').update(body).digest('hex'), bytes: body.length });
+    }
+    expect(() => digestFile(f.root)).toThrow('ordinary bounded backup file');
+  } finally { f.clean(); }
+});
 test('manifest records SHA256 bytes integrity and unimplemented encryption; offline restore to new target', () => {
   const f = fixture();
   try {
@@ -41,6 +54,34 @@ test('integrity_check independently rejects non-SQLite bytes even with valid SHA
   const f = fixture();
   try { writeFileSync(f.file, 'corruption'); expect(() => createManifest(f.file, 'sqlite')).toThrow(); }
   finally { f.clean(); }
+});
+test('SQLite restore rejects orphaned rows even with healthy pages and a matching manifest', () => {
+  const f = fixture();
+  try {
+    const db = new Database(f.file);
+    try {
+      db.exec(`PRAGMA foreign_keys = ON;
+        CREATE TABLE parent(id INTEGER PRIMARY KEY);
+        CREATE TABLE child(parent_id INTEGER REFERENCES parent(id));
+        INSERT INTO parent VALUES (1);
+        INSERT INTO child VALUES (1);`);
+    } finally { db.close(); }
+    const manifest = createManifest(f.file, 'sqlite');
+    writeManifest(f.file, manifest);
+    expect(restoreCheck(f.file, join(f.root, 'healthy')).ok).toBe(true);
+
+    const writer = new Database(f.file);
+    try {
+      writer.exec('PRAGMA foreign_keys = OFF; DELETE FROM parent');
+      expect(writer.query('PRAGMA integrity_check').get()).toEqual({ integrity_check: 'ok' });
+    } finally { writer.close(); }
+    // Simulate a legacy manifest that passed page integrity checks on the orphaned database.
+    writeManifest(f.file, { ...manifest, ...digestFile(f.file) });
+    const target = join(f.root, 'orphaned');
+    expect(() => createManifest(f.file, 'sqlite')).toThrow('foreign_key_check');
+    expect(() => restoreCheck(f.file, target)).toThrow('foreign_key_check');
+    expect(existsSync(target)).toBe(false);
+  } finally { f.clean(); }
 });
 test('copy checksum mismatch never removes local source and mounted metadata is not receipt authority', () => {
   const f = fixture();

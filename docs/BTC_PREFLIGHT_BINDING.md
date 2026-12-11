@@ -1,8 +1,8 @@
 # BTC evaluator protocol binding and input preflight (offline P1)
 
 `src/btc-preflight-binding.ts` maps a prospective BTC protocol and separately hashed binding
-to the v3 evaluator. It checks the structure and exact byte identity of candles, observed
-books, funding and the fee artifact before the eventual scored runner can use them.
+to the selected v5 or v6 evaluator. It checks the structure and exact byte identity of candles, observed
+books, funding, the fee artifact and the venue mark grid when selected before a scored runner can use them.
 The caller supplies the bytes, current checkout's engine identity and verification time. The module is offline
 and records checks without evaluating trading lanes. Every result reports
 `authority: { scoring, holdoutAdmission, registryWrite, orders, promotion, economicClaim }` all
@@ -11,7 +11,7 @@ continuity, venue provenance, the registered freeze and release evidence are sep
 
 ## Why a separate binding document
 
-The frozen protocol (`algory-holdout-protocol-v1`) cannot express the v3 configuration. It has no
+The frozen protocol (`algory-holdout-protocol-v1`) cannot express the evaluator configuration. It has no
 order quantity, quote freshness, attempt window, attempt limit, market precision, minimum size,
 bootstrap seed or minimum periods. The `algory-btc-evaluator-binding-v1` document supplies these
 settings and names the protocol by its canonical SHA-256 and the fee artifact by its byte SHA-256.
@@ -24,16 +24,17 @@ settings and names the protocol by its canonical SHA-256 and the fee artifact by
 
 The plan pins the Standard baseline, higher latency, Plus-fee sensitivity, and one-level depth sensitivity through the engine's scenario source hash. The engine must also include the snapshot, frozen evaluator, decision and statistics worker sources. Older protocol records without the plan field remain inspectable. They have no committed scenario plan. The protocol's existing material gates still apply at registration.
 
-## Mapping (protocol + binding -> evaluator v3)
+## Mapping (protocol + binding to the evaluator)
 
 Each row is exact. Anything else is rejected with `{ field, value, reason }`.
 
 | Evaluator value | Source | Rule |
 | --- | --- | --- |
 | `capital` | `protocol.config.capital` | Exact USDC micros via `units(.., 6)`; float drift (for example `10000.0000001`) is rejected. |
-| `orderQuantity` | `binding.sizing.orderQuantity` | Must equal `floor(notionalPerOrderUsd / referencePrice)` at size precision, in BigInt atoms; never rounded up; at least `minBaseAmount`. |
-| (benchmark) | `protocol.benchmarks.fundingInclusive` | `perp-hold-long` only, and its notional must equal the order notional (v3 runs the funded long with the same quantity). `perp-hold-short` is rejected. |
-| (leverage) | `protocol.config.leverage` | Must be `1`: v3 is cash collateral only. |
+| Valuation | `binding.evaluator.version` | `btc-execution-evaluator/v5` selects best bid. `btc-execution-evaluator/v6` selects the causal Lighter venue mark grid and requires a committed evaluator plan. |
+| `orderQuantity` | `binding.sizing.orderQuantity` | Must equal `floor(notionalPerOrderUsd / referencePrice)` at size precision, in BigInt atoms. The quantity and its reference quote notional must meet both venue minima. The full opening reservation at the reference price must fit initial capital. |
+| (benchmark) | `protocol.benchmarks.fundingInclusive` | `perp-hold-long` only, and its notional must equal the order notional. The funded long uses the same quantity. |
+| (leverage) | `protocol.config.leverage` | Must be `1` for the cash-collateral model. |
 | `feeBps` | `protocol.costs.takerFeeBps` | Fee artifact bytes must pass the existing `verifyLighterBtcFeeBinding` for the protocol's tier; the binding must name those exact bytes; a satisfied `fee-tier` gate must reference them. Standard is 0 bps. |
 | `latencyMs` | `protocol.costs.executionDelayMs` | The binding's tested latency must equal it, and it must be at least the tier's published regular IOC taker delay (`LIGHTER_REGULAR_IOC_TIERS`; Standard: 300 ms). 299 ms is rejected. |
 | `adverseCapBps` | `protocol.costs.worstPriceBps` | At most 50 (evaluator cap). The protocol allows up to 1000; those values are rejected, not clipped. |
@@ -43,11 +44,11 @@ Each row is exact. Anything else is rejected with `{ field, value, reason }`.
 | `confidenceBps` | `protocol.uncertainty.alpha` | `10000 - units(alpha, 4)`; the statistics worker accepts 8000..9990. Alphas needing more than 4 decimals are rejected. Interpreted as a two-sided percentile interval at `1 - alpha`. |
 | `meanBlockPeriods` | `protocol.uncertainty.meanBlockSeconds` | Whole hours only (`seconds % 3600 == 0`). |
 | `replications`, `minimumTrades` | protocol | 100–5,000 bootstrap replications and 1–10,000 minimum closed round trips. The worker's tail rule is `replications x (1 - confidence) / 2 >= 1`. |
-| `seed`, `minimumPeriods` | binding | `seed` in 0..2^32-1. `minimumPeriods` must be greater than the block length and at most the number of hourly returns. |
+| `seed`, `minimumPeriods` | binding | `seed` in 0..2^32-1. `minimumPeriods` must be greater than the block length and at most the number of post-warmup hourly returns. |
 | candidate | `protocol.candidates` | Exactly one: `btc-hourly-breakout-draft`, `params: {}`, and `artifactHash` equal to the SHA-256 of `src/btc-hourly-breakout.ts` inside the locked engine closure. |
 
 `verifyEvaluatorReportBinding(preflight, report)` lets a future runner check that a report used
-exactly the preflight's version, identity, rule, window, market, configuration and input digests.
+exactly the preflight's version, identity, rule, window, post-warmup start, market, configuration and input digests.
 
 ## Inputs bound by exact bytes, and why
 
@@ -127,7 +128,7 @@ bun scripts/verify-btc-candle-bundle.ts data/btc-roadmap/btc-5m-20260830-2026112
 
 1. A scoring runner that calls admission before evaluation, then the evaluator, statistics and seal.
 2. A registered protocol with a committed evaluator plan and a prospective window.
-3. A candidate path for the unregistered BTC rule (freeze resolves candidates through the strategy registry).
+3. Eligibility evidence for the fixed rule. The committed BTC freeze binds the exact rule source and empty parameter map through the evaluator plan. Generic holdouts still resolve their candidates through the strategy registry.
 4. Run the committed stress cases and [economic decision policy](BTC_TRIAL_STATISTICS.md) after one-use admission. The synthetic rehearsal exercises this sequence.
 5. Verified snapshot-rooted depth and capture coverage against `minimumCoverageFraction`.
 6. Price and executable sizing evidence plus explicitly scoped base and adverse lanes. The mapping
@@ -164,6 +165,32 @@ admission has to enforce verified raw lineage and the other evidence gates.
 
 For registered fixtures with a plan commitment, `evaluateFrozenBtcTrial` evaluates the four cases from the verifier's private snapshot. It applies committed bootstrap settings and risk thresholds to the real Python worker results. It distinguishes invalid input or output, unavailable evaluation, and statistically inconclusive results. The fixture test seals the result against the one-use trial and verifies it after reopening SQLite.
 
+Snapshot description and verification require a causal, fresh quote for every hourly boundary after the opening cash point, including the closing boundary. Structural preflight still reports the count for diagnosis. The registration stays unused when the snapshot cannot support the grid. A missing equity mark discovered in evaluation yields an inconclusive result.
+
+### Rolled archive receipt
+
+```powershell
+bun scripts/verify-btc-holdout-archive.ts <archive-directory> <UTC-start>/<UTC-end> <pinned-index-sha256>
+```
+
+Use the index digest retained independently when the archive was sealed. The verifier replays the archive for the exact window, requires one continuous BTC market 1 connection and checks the chain of physical rolls. The receipt retains each original interval and raw file SHA-256 alongside the clipped interval used for the registry coverage check. The registry supports up to 50,000 canonical capture references per prospective trial.
+
+When the depth source supplies `expectedIndexSha256`, lineage verification also reproduces the archive receipt and confirms every projected fragment belongs to that connection and matches its raw file digest. Include `src/btc-depth-provenance.ts`, `src/btc-holdout-archive.ts`, `src/btc-archive-continuity.ts`, and `src/archive-audit.ts` in the frozen engine entries for this path. The receipt proves replay coverage of the pinned public data. Account settlement, custody of an untouched window, and production admission remain separate.
+
+### Research audit for separate candle warmup
+
+The fixed hourly rule and funded-long benchmark start with cash and cannot place an IOC before the 25th complete candle closes. The exact depth requirement starts one maximum quote age before that close, so it covers the oldest valid reservation quote. The archive witness rounds that start down to a UTC hour. On a 36-hour fixture it asks for 12 continuous hours of archive coverage and retains all 36 hours of verified candles. Coverage from this supported start through the end still requires one snapshot-rooted connection. Keep funding evidence for the entire modeled window.
+
+```powershell
+bun scripts/verify-btc-candle-bundle.ts <sealed-candle-directory> <trusted-manifest-sha256>
+bun scripts/inspect-btc-warmup-coverage.ts <archive-directory> <trusted-index-sha256> <verified-klines.json> <candleSha256> <UTC-start>/<UTC-end> <max-quote-age-ms>
+bun scripts/btc-gap-rehearsal.ts
+```
+
+Use the `candleSha256` from the first command and the independently retained index pin. The inspector rechecks the normalized candle bytes, validates that each required hour has twelve complete five-minute bars, derives the first actionable close, and reproduces the archive proof. Exit 0 means the research coverage receipt reproduced. Exit 2 means the inputs, horizon or active archive could not establish that proof. The receipt carries no scoring or admission authority. The strict full-window preflight and production evidence requirements still apply.
+
+The synthetic gap rehearsal uses evaluator v5 and the four required cost and depth scenarios. Removing 74 observations before the reservation lookback preserved every compared trace, valuation, funding cash flow and round trip. Seven outage cases touched required depth. Six changed at least one lane in every scenario, including a single hidden liquidity-release observation. Removing all opening opportunities suppressed a losing round trip and raised Standard fixture cash by 105.1025 USDC. The remaining gap happened to reproduce the reference result. The policy refused all seven based on the coverage interval alone, before comparing any outcome. Rehearsal body SHA-256 `6b91c8c98bbfde9f89574964c5fe195bf392bc7dfadada33c10707103b3031eb`.
+
 ## Retained source lineage
 
 Add `src/btc-input-lineage.ts` to the frozen engine entries when using the
@@ -173,9 +200,8 @@ The canonical lineage receipt binds the candle page manifest, normalized candle
 digest, depth projection digest, archive audit digest, raw market metadata digest,
 exact snapshot digest, and registration ID. Supply the pinned lineage and snapshot
 digests at recheck. The metadata must identify a single active Lighter BTC perpetual
-market 1. The size and price precision and minimum base quantity must match the
-preflight. The registered receipt also records the minimum quote amount and its
-precision. The verified December 2 capture reported five size decimals, one price
+market 1. The price and size precision, minimum base quantity and minimum quote
+notional must match the binding. Quote precision must be six decimals. The verified December 2 capture reported five size decimals, one price
 decimal, six quote decimals, a 0.00007 BTC minimum and a 10 USDC minimum. These are
 observations from the retained response. Reconfirm current metadata, the applicable
 account tier and feasible notional when freezing a real trial.
@@ -186,3 +212,17 @@ The lineage entry requires an input manifest. These hashes change on relevant
 byte edits and independently carry local reproducibility evidence. Venue funding
 settlement, prior access, independently confirmed coverage, and scoring authority
 remain separate checks.
+
+### Source-bound venue marks in v6
+
+Set `binding.evaluator.version` to `btc-execution-evaluator/v6` before computing the plan digest. Lock `src/btc-input-lineage.ts` and its venue-mark provenance closure in the engine. After the window ends, project the marks from the same separately pinned index and continuous BTC connection used for depth. Use the frozen `maxQuoteAgeMs`. The projection hashes every source file again on read and records the original capture ID, file digest and frame ordinal for each selected price.
+
+```powershell
+bun scripts/extract-btc-venue-marks.ts <archive-root> <trusted-index-sha256> <from-ms> <to-ms> <max-age-ms>
+bun test ./tests/archive-audit.test.ts --test-name-pattern 'venue marks follow'
+bun test ./tests/btc-preflight-binding.test.ts --test-name-pattern 'v6 admits'
+```
+
+Retain the projection `sha256` separately. At lineage verification, supply it as `depth.venueMarks.expectedProjectionSha256` along with `depth.venueMarks.maxAgeMs` and `depth.expectedIndexSha256`. The verifier reproduces the projection from source and pins the normalized bytes in the snapshot. The latest stats at a boundary must satisfy publication ≤ receipt ≤ boundary and the frozen age limit. A future-at-receipt update makes that point unavailable. The terminal point uses receipts strictly before the exclusive end. A structurally valid array with missing points cannot make a registered v6 snapshot, and byte-valid structural snapshots alone cannot invoke frozen v6 statistics.
+
+The isolated 36-hour Windows rehearsal verified a continuous connection spanning physical rolls, admitted only its derived capture list and sent all four scenarios through the real Python worker. A substituted projection or capture list left the registration unconsumed. The archived one-hour Windows failure remains refused. In a separate real-data check, two complete connection subsets were derived from the pinned `1e88d7a3…a3d803f` multisession archive index with every raw file and detached sidecar verified. The three geometrically aligned hours inside those connection spans all failed the continuous-archive gate. The subsets and refusal logs are retained in `data/btc-v6-real-mark-probe-20261205`. Prospective venue capture custody, the eligible strategy, and authenticated account settlement remain open.

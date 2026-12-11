@@ -13,6 +13,9 @@ import { fixture as evaluatorFixture } from '../scripts/btc-evaluator-smoke';
 import { evaluateBtcExecution } from '../src/btc-execution-evaluator';
 import { verifyBtcDepthProjection } from '../src/btc-depth-provenance';
 import { btcArchiveContinuityWindows, verifyBtcArchiveContinuity } from '../src/btc-archive-continuity';
+import { verifyBtcHoldoutArchive } from '../src/btc-holdout-archive';
+import { projectBtcVenueMarks } from '../src/btc-venue-mark-provenance';
+import { inspectBtcWarmupCoverage } from '../src/btc-warmup-coverage';
 
 // Windows creates directory junctions without symlink privilege (same pattern as tests/backup-verification.test.ts).
 const dirLink = process.platform === 'win32' ? 'junction' : 'dir';
@@ -36,7 +39,7 @@ function stream(steps: number, market = BTC, start = T0, options: { stats?: bool
       : { type: 'update/order_book', channel: `order_book:${market.market_id}`, timestamp: wall, order_book: { code: 0, begin_nonce: nonce, nonce: ++nonce, bids: [level(100 + (k % 3) / 100)], asks: [level(101)] } };
     raws.push({ wall, mono, raw: JSON.stringify(book) });
     if (options.stats !== false) raws.push({ wall, mono, raw: JSON.stringify({ type: k ? 'update/market_stats' : 'subscribed/market_stats', channel: `market_stats:${market.market_id}`, timestamp: wall,
-      market_stats: { market_id: market.market_id, symbol: market.symbol, mark_price: '100.50', index_price: '100.40', last_trade_price: '100.50', funding_rate: '0.0012', current_funding_rate: '0.0010', funding_timestamp: T0 } }) });
+      market_stats: { market_id: market.market_id, symbol: market.symbol, mark_price: '100.50', index_price: '100.40', last_trade_price: '100.50', funding_rate: '0.0012', current_funding_rate: '0.0010', funding_timestamp: Math.min(T0, start) } }) });
     if (options.trades && k % 10 === 0) raws.push({ wall, mono, raw: JSON.stringify({ type: 'update/trade', channel: `trade:${market.market_id}`, nonce: tradeNonce++, liquidation_trades: [],
       trades: [{ market_id: market.market_id, trade_id: 1000 + k, type: 'trade', is_maker_ask: true, block_height: 5 + k, timestamp: wall, transaction_time: 0, tx_hash: 'ab'.repeat(16), price: '100.50', size: '0.10000' }] }) });
   }
@@ -88,6 +91,68 @@ const entry = (report: any, id: string) => report.captures.entries.find((e: any)
 const registry = () => { const r = new StrategyRegistry(); for (const s of [...builtinStrategies, ...researchStrategies]) r.register(s); return r; };
 const depthRequest = { fromMs: T0 + 1_000, toMs: T0 + 8_000, levels: 1, maxObservations: 20, priceDecimals: 2, sizeDecimals: 5 };
 
+test('venue marks follow verified roll hashes and exclude feedback at the terminal cut', () => withDir(dir => {
+  const hour = 3_600_000, end = T0 + hour;
+  const raws = stream(903, BTC, T0 - 4000, { cadenceMs: 4000 });
+  const statsAt = (wall: number) => raws.find(row => row.wall === wall && JSON.parse(row.raw).channel === 'market_stats:1')!;
+  const setMark = (wall: number, mark: string, lead = 0) => {
+    const row = statsAt(wall), frame = JSON.parse(row.raw);
+    row.raw = JSON.stringify({ ...frame, timestamp: wall + lead, market_stats: { ...frame.market_stats, mark_price: mark } });
+  };
+  setMark(end, '999.99');
+  setMark(end - 4000, '100.12345678');
+  const root = archive(join(dir, 'archive'), rolled(crypto.randomUUID(), raws, 800));
+  const window = { fromMs: T0, toMs: end };
+  const receipt = verifyBtcHoldoutArchive(root, window, sha(readFileSync(join(root, 'index.jsonl'))));
+  const latest = receipt.members.at(-1)!;
+  expect(projectBtcVenueMarks(root, receipt, 5000).grid.points).toEqual([{ t: end, observation: {
+    receivedMs: end - 4000, publicationMs: end - 4000, price: '100.12345678', captureId: latest.raw.captureId,
+    fileSha256: latest.raw.fileSha256, frame: expect.any(Number),
+  } }]);
+  expect(projectBtcVenueMarks(root, receipt, 3999).grid.points).toEqual([{ t: end, observation: null }]);
+  const file = join(root, canonicalRelativePath(latest.raw.startedMs, latest.raw.captureId));
+  writeFileSync(file, '\n', { flag: 'a' });
+  expect(() => projectBtcVenueMarks(root, receipt, 5000)).toThrow('differs from its verified archive member');
+  setMark(end - 4000, '100.12345678', 100);
+  const future = archive(join(dir, 'future'), rolled(crypto.randomUUID(), raws, 800));
+  const futureReceipt = verifyBtcHoldoutArchive(future, window, sha(readFileSync(join(future, 'index.jsonl'))));
+  expect(projectBtcVenueMarks(future, futureReceipt, 5000).grid.points).toEqual([{ t: end, observation: null }]);
+}));
+
+test('BTC holdout clips a pinned rolled archive and retains each original file digest and interval', () => withDir(dir => {
+  const epoch = crypto.randomUUID(), hour = 3_600_000;
+  const captures = rolled(epoch, stream(903, BTC, T0 - 4000, { cadenceMs: 4000 }), 800);
+  const root = archive(join(dir, 'archive'), captures);
+  const index = join(root, 'index.jsonl');
+  const pin = sha(readFileSync(index)), window = { fromMs: T0, toMs: T0 + hour };
+  const receipt = verifyBtcHoldoutArchive(root, window, pin);
+  expect(receipt.continuity.segmentId).toBe(epoch);
+  expect(receipt.members.map(member => member.capture.captureId)).toEqual([epoch, `${epoch}-r1`, `${epoch}-r2`]);
+  expect(receipt.members[0].raw.startedMs).toBeLessThan(window.fromMs);
+  expect(receipt.members[0].capture.startedMs).toBe(window.fromMs);
+  expect(receipt.members.at(-1)!.raw.endedMs).toBeGreaterThan(window.toMs);
+  expect(receipt.members.at(-1)!.capture.endedMs).toBe(window.toMs);
+  expect(receipt.members.map(member => member.capture.endedMs - member.capture.startedMs).reduce((a, b) => a + b)).toBe(hour);
+  for (const { raw, capture } of receipt.members) {
+    const file = join(root, canonicalRelativePath(raw.startedMs, raw.captureId));
+    expect(capture.sha256).toBe(sha(readFileSync(file)));
+  }
+  const request = { ...depthRequest, ...window, maxObservations: 1000 };
+  const projected = extractBtcArchiveDepth(root, request);
+  const verified = verifyBtcDepthProjection(root, request, projected.sha256, pin);
+  expect(verified.archive?.sha256).toBe(receipt.sha256);
+  expect(verified.report.observations.length).toBe(900);
+  const cli = Bun.spawnSync([process.execPath, resolve('scripts/verify-btc-holdout-archive.ts'), root,
+    '2026-11-11T00:00:00Z/2026-11-11T01:00:00Z', pin], { stdout: 'pipe', stderr: 'pipe' });
+  expect(cli.exitCode).toBe(0);
+  expect(JSON.parse(cli.stdout.toString()).sha256).toBe(receipt.sha256);
+  const missing = join(root, canonicalRelativePath(captures[1].manifest.startedMs, captures[1].manifest.id));
+  unlinkSync(missing);
+  expect(() => verifyBtcHoldoutArchive(root, window, pin)).toThrow('continuous qualified archive');
+  writeFileSync(index, '\n', { flag: 'a' });
+  expect(() => verifyBtcHoldoutArchive(root, window, pin)).toThrow('pinned index');
+}));
+
 test('a 25-hour UTC window reproduces from disk through overlapping exact slices of one rolled segment', () => withDir(dir => {
   const HOUR = 3_600_000;
   const root = archive(join(dir, 'archive'), rolled('long-roll', stream(25 * 900, BTC, T0, { cadenceMs: 4000 })));
@@ -100,6 +165,46 @@ test('a 25-hour UTC window reproduces from disk through overlapping exact slices
   ]);
   expect(new Set(outcome.slices.map(slice => slice.segmentId)).size).toBe(1);
   expect(outcome.segmentId).not.toBeNull();
+}), 30_000);
+
+test('separately pinned candles supply warmup while disk replay still requires one active-window connection', () => withDir(dir => {
+  const hour = 3_600_000, step = 300_000;
+  const fromMs = T0, toMs = T0 + 27 * hour, activeFrom = T0 + 24 * hour;
+  const candleBytes = Buffer.from(JSON.stringify(Array.from({ length: (toMs - fromMs) / step }, (_, i) => {
+    const openTime = fromMs + i * step;
+    const close = openTime >= activeFrom ? 102 : 100;
+    return { openTime, closeTime: openTime + step - 1, open: close, high: close + 1, low: close - 1, close, volume: 1 };
+  })));
+  const candlePath = join(dir, 'klines.json');
+  writeFileSync(candlePath, candleBytes);
+  const epoch = crypto.randomUUID(), archiveRoot = archive(join(dir, 'active'),
+    rolled(epoch, stream(3 * 900, BTC, activeFrom, { cadenceMs: 4000 })));
+  const args = { archiveRoot, expectedIndexSha256: sha(readFileSync(join(archiveRoot, 'index.jsonl'))), candleBytes,
+    expectedCandleSha256: sha(candleBytes), window: { fromMs, toMs }, maxQuoteAgeMs: 1500 };
+  expect(() => verifyBtcHoldoutArchive(archiveRoot, args.window, args.expectedIndexSha256)).toThrow('continuous qualified archive');
+  const receipt = inspectBtcWarmupCoverage(args);
+  expect(receipt).toMatchObject({
+    requirement: { scoringStartMs: T0 + 25 * hour, exactDepthWindow: { fromMs: T0 + 25 * hour - 1500, toMs },
+      archiveWindow: { fromMs: activeFrom, toMs } },
+    archive: { continuity: { continuous: true, segmentId: epoch } },
+    scope: { researchOnly: true, admissionAuthorized: false, scoringAuthorized: false },
+  });
+  const cli = Bun.spawnSync([process.execPath, resolve('scripts/inspect-btc-warmup-coverage.ts'), archiveRoot,
+    args.expectedIndexSha256, candlePath, args.expectedCandleSha256,
+    '2026-11-11T00:00:00Z/2026-11-12T03:00:00Z', '1500'], { stdout: 'pipe', stderr: 'pipe' });
+  expect(cli.stderr.toString()).toBe('');
+  expect(cli.exitCode).toBe(0);
+  expect(JSON.parse(cli.stdout.toString()).sha256).toBe(receipt.sha256);
+  expect(() => inspectBtcWarmupCoverage({ ...args, candleBytes: Buffer.concat([candleBytes, Buffer.from('\n')]) }))
+    .toThrow('pinned digest');
+  expect(() => inspectBtcWarmupCoverage({ ...args, expectedIndexSha256: '0'.repeat(64) })).toThrow('pinned index');
+
+  const broken = archive(join(dir, 'interrupted'), [
+    ...rolled(crypto.randomUUID(), stream(900, BTC, activeFrom, { cadenceMs: 4000 })),
+    ...rolled(crypto.randomUUID(), stream(1798, BTC, activeFrom + hour + 8000, { cadenceMs: 4000 })),
+  ]);
+  expect(() => inspectBtcWarmupCoverage({ ...args, archiveRoot: broken, expectedIndexSha256: sha(readFileSync(join(broken, 'index.jsonl'))) }))
+    .toThrow('continuous qualified archive');
 }), 30_000);
 
 test('two overlapping valid slices cannot concatenate different BTC segments and index changes fail closed', () => {

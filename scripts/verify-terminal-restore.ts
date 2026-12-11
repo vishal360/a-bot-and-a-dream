@@ -2,7 +2,8 @@
 import { Database } from 'bun:sqlite';
 import { createHash } from 'node:crypto';
 import { lstatSync } from 'node:fs';
-import { assertSafePath, digestFile, restoreCheck, verifyBackup } from '../src/backup-verification';
+import { assertSafePath, createManifest, digestFile, restoreCheck, verifyBackup, writeManifest } from '../src/backup-verification';
+import { withRcloneBackupReadback, type RcloneCommand } from '../src/rclone-verification';
 
 const sha256Pattern = /^[a-f0-9]{64}$/;
 const tables = {
@@ -59,16 +60,38 @@ export function rehearseTerminalRestore(file: string, target: string, expectedSn
   return { ...inventory, restored, restoredLedgerVerified: true, independentHostVerified: false } as const;
 }
 
-const usage = 'Usage:\n  bun scripts/verify-terminal-restore.ts inventory <snapshot> <snapshot-sha256>\n  bun scripts/verify-terminal-restore.ts restore <snapshot> <snapshot-sha256> <ledger-sha256> <new-directory>';
+export function rehearseRemoteTerminalRestore(remote: string, target: string, expectedSnapshotSha256: string,
+                                               expectedBytes: number, expectedLedgerSha256: string, command?: RcloneCommand) {
+  if (!sha256Pattern.test(expectedLedgerSha256)) throw new Error('A separately recorded terminal ledger digest is required');
+  if (!Number.isSafeInteger(expectedBytes) || expectedBytes <= 0) throw new Error('A positive pinned terminal snapshot byte count is required');
+  const destination = assertSafePath(target);
+  if (lstatSync(destination, { throwIfNoEntry: false })) throw new Error('restore target must be a new unique directory');
+  return withRcloneBackupReadback({ remote }, { sha256: expectedSnapshotSha256, bytes: expectedBytes }, (file, readback) => {
+    rejectSidecars(file);
+    const manifest = createManifest(file, 'sqlite');
+    if (manifest.sha256 !== expectedSnapshotSha256 || manifest.bytes !== expectedBytes) throw new Error('Staged snapshot changed during readback');
+    writeManifest(file, manifest);
+    const receipt = rehearseTerminalRestore(file, destination, expectedSnapshotSha256, expectedLedgerSha256);
+    return { ...receipt, remoteReadback: readback };
+  }, command);
+}
+
+const usage = 'Usage:\n  bun scripts/verify-terminal-restore.ts inventory <snapshot> <snapshot-sha256>\n' +
+  '  bun scripts/verify-terminal-restore.ts restore <snapshot> <snapshot-sha256> <ledger-sha256> <new-directory>\n' +
+  '  bun scripts/verify-terminal-restore.ts restore-remote <remote:path> <snapshot-sha256> <snapshot-bytes> <ledger-sha256> <new-directory>';
 
 if (import.meta.main) {
   try {
-    const [action, source, sha256, ledgerSha256, target, ...extra] = Bun.argv.slice(2);
-    if (action === '--help' && !source) console.log(usage);
-    else if (action === 'inventory' && source && sha256 && !ledgerSha256) console.log(JSON.stringify(inspectTerminalSnapshot(source, sha256), null, 2));
-    else if (action === 'restore' && source && sha256 && ledgerSha256 && target && !extra.length) {
-      console.log(JSON.stringify(rehearseTerminalRestore(source, target, sha256, ledgerSha256), null, 2));
+    const [action, ...args] = Bun.argv.slice(2);
+    const [source, sha256, third, fourth, fifth] = args;
+    let result: unknown;
+    if (action === '--help' && !args.length) console.log(usage);
+    else if (action === 'inventory' && args.length === 2) result = inspectTerminalSnapshot(source, sha256);
+    else if (action === 'restore' && args.length === 4) result = rehearseTerminalRestore(source, fourth, sha256, third);
+    else if (action === 'restore-remote' && args.length === 5 && /^[1-9]\d{0,15}$/.test(third)) {
+      result = rehearseRemoteTerminalRestore(source, fifth, sha256, Number(third), fourth);
     } else throw new Error(usage);
+    if (result) console.log(JSON.stringify(result, null, 2));
   } catch (error) {
     console.error(`terminal restore: ${error instanceof Error ? error.message : String(error)}`);
     process.exitCode = 1;

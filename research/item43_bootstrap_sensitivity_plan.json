@@ -1,0 +1,40 @@
+{
+  "study": "item43-bootstrap-sensitivity-v3",
+  "families": 200,
+  "firstSeed": 730000,
+  "stride": 10,
+  "bootstrapStart": 2729000,
+  "hours": 720,
+  "members": [
+    "A",
+    "B",
+    "C",
+    "D"
+  ],
+  "taps": 27,
+  "scale": 8000,
+  "activeEffects": [
+    0,
+    4000,
+    12000
+  ],
+  "meanBlockHours": [
+    24,
+    72
+  ],
+  "replications": [
+    500,
+    2000
+  ],
+  "confidenceBps": 9750,
+  "generator": "Identical v2 long-dependence generator, conditional exposure, noise prehistory base+1000000, offsets 1..4, market offset 0. Fresh family i=0..199. Only A gets known effects. 30 synthetic cycles, worker v1 capital, no real inputs.",
+  "pairing": "Same equity paths in all four cells. Bootstrap seed bootstrapStart+i for all cells and members; the smaller replication schedule is the prefix at a fixed block length. Nominal family alpha 0.05 Bonferroni divided by 4 (1.25% lower tail); both cash and matched-exposure lower bounds must strictly exceed zero.",
+  "endpoints": "At zero effect count any member passing; at each positive effect count only A passing. Report marginal Wilson 95% intervals. For every endpoint compare each one-factor increase holding the other fixed: record gains (0->1), losses (1->0), and net percentage-point change. Families paired across cells, not independent. Describe interaction by difference of simple effects. No inferential ranking, setting selection, alpha changes or interim stopping.",
+  "cost": "4800 paired worker evaluations, all 200 families required. No v1/v2 results reused as fresh observations.",
+  "pins": {
+    "btc_trial_statistics.py": "9adda96b7e3fa1f598ed6275f6319dbd86fa62467953abe36208089f47f71bde",
+    "item43_dependence_family.py": "14c244458de4666e7ee3b70eee326caa6d9dad1a11534485d1a999fc0e62343b",
+    "item43_synthetic_power.py": "34d8d18ac8475d8ae19470c185cb8b58f6c482008905f0a3546266b6fe95ee4f",
+    "item43_synthetic_power_plan.json": "dabab4ce8a129e53b8cc25522f227d4fcfa9bdc0e6b9b4c0c351dfcdaf87c45e"
+  }
+}

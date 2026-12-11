@@ -32,6 +32,7 @@ type Interval = { lower: number; upper: number };
 export type BtcDecisionInput =
   | { status: 'invalid-data' }
   | { status: 'unavailable' }
+  | { status: 'missing-marks' }
   | {
     status: 'estimated' | 'inconclusive';
     capitalMicros: number;
@@ -54,6 +55,7 @@ export function decideBtcTrial(thresholds: BtcDecisionThresholds, input: BtcDeci
   }
   if (input.status === 'invalid-data') return { verdict: 'void', reason: 'invalid-data' } as const;
   if (input.status === 'unavailable') return { verdict: 'unresolved', reason: 'evaluation-unavailable' } as const;
+  if (input.status === 'missing-marks') return { verdict: 'inconclusive', reason: 'missing-equity-marks' } as const;
   if (!safeCount(input.capitalMicros, 1) || !safeCount(input.periods, 1) ||
       !safeCount(input.closedTrades, 0) || !safeCount(input.drawdownMicros, 0)) {
     return { verdict: 'void', reason: 'invalid-statistics' } as const;

@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { execFileSync, spawn, spawnSync, type ChildProcess } from 'node:child_process';
-import { cpSync, existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -9,7 +9,7 @@ import { join, resolve } from 'node:path';
 // same durable view after a restart. Keyboard-only for the forms. Runs on desktop and mobile Edge.
 test('Workbench dashboard actions drive synthetic fixture jobs through the durable store', async ({ page }) => {
   test.setTimeout(60000);
-  const dir = mkdtempSync(join(tmpdir(), 'algory-workbench-ui-'));
+  const dir = mkdtempSync(join(realpathSync.native(tmpdir()), 'algory-workbench-ui-'));
   cpSync(resolve('dist'), join(dir, 'dist'), { recursive: true });
   const port = 42000 + Math.floor(Math.random() * 10000), base = `http://127.0.0.1:${port}`;
   const pinned = existsSync(resolve('research/workbench/node_modules/@langchain/langgraph-checkpoint-sqlite/package.json'));
@@ -63,6 +63,8 @@ test('Workbench dashboard actions drive synthetic fixture jobs through the durab
       await page.getByRole('button', { name: 'Refresh status' }).click();
       await expect(page.getByText('ui-run · Completed', { exact: true })).toBeVisible();
       await expect(page.getByText('Review · fixture-consistent')).toBeVisible();
+      await expect(page.getByText('6 evidence claims verified')).toBeVisible();
+      await expect(page.getByText('8 evidence claims verified')).toBeVisible();
     } else {
       await expect(page.getByText(/Last dashboard worker note: .*langgraph-checkpoint-sqlite/)).toBeVisible({ timeout: 30000 });
       await expect(jobs()).toContainText('ui-run · Queued');

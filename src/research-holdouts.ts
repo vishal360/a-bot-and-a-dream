@@ -12,6 +12,7 @@ import { FUNDING_HOUR_SECONDS, MAX_FUNDING_HOURS, requiredFundingHours } from '.
 
 export const HOLDOUT_PROTOCOL_VERSION = 'algory-holdout-protocol-v1';
 export const HOLDOUT_LANE = 'prospective-holdout';
+export const BTC_PRODUCTION_HOLDOUT_ENTRY = 'src/btc-holdout-runner.ts';
 /** BTC research only: the venue block must equal this exactly. */
 export const HOLDOUT_VENUE = Object.freeze({ venue: 'lighter-mainnet', symbol: 'BTC', marketId: 1, product: 'perpetual',
   streamSource: 'wss://mainnet.zklighter.elliot.ai/stream?readonly=true', fundingSource: 'https://mainnet.zklighter.elliot.ai/api/v1/fundings' });
@@ -24,7 +25,9 @@ export const HOLDOUT_GATE_WORK: Readonly<Record<HoldoutGate, string>> = Object.f
   'evaluation-runner': 'A frozen scored evaluation runner; its entry file must be in engine.entries and its hash must match.',
 });
 export const HOLDOUT_LIMITS = Object.freeze({ protocolBytes: 32 * 1024, candidates: 50, evidence: 10, engineEntries: 20,
+  captures: 50_000,
   minWindowSeconds: 3600, maxWindowSeconds: 31 * 86400, maxLeadSeconds: 366 * 86400, maxFreezeAgeSeconds: 7 * 86400 });
+export const HOLDOUT_CAPTURE_ID = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}(?:-r[1-9]\d{0,8})?$/;
 
 export type HoldoutCandidate = { strategyId: string; params: Record<string, number>; artifactHash: string };
 export type HoldoutGateEntry = { status: 'satisfied'; evidence: { ref: string; sha256: string }[] } | { status: 'open'; reason: string };
@@ -34,6 +37,7 @@ export type HoldoutProtocol = {
   candidates: HoldoutCandidate[]; config: { capital: number; notionalPerOrderUsd: number; leverage: number };
   engine: { hash: string; entries: string[] };
   btcEvaluatorPlanSha256?: string;
+  btcStageAQualificationSha256?: string;
   benchmarks: { flat: { kind: 'flat-cash' }; fundingInclusive: { kind: 'perp-hold-long' | 'perp-hold-short'; notionalUsd: number } };
   costs: { feeTier: string; makerFeeBps: number; takerFeeBps: number; executionDelayMs: number; maxDepthLevels: number; worstPriceBps: number; fillModel: 'recorded-book-walk' };
   funding: { model: 'lighter-hourly-public-history'; coverage: 'complete-window'; onMissing: 'reject' };
@@ -78,11 +82,14 @@ export function validateHoldoutProtocol(raw: unknown): HoldoutValidation {
   const literal = <T extends string>(v: unknown, path: string, allowed: readonly T[]) => allowed.includes(v as T) ? v as T : (v == null ? undefined : fail(path, `one of ${allowed.join(' | ')} required`));
   const hex = (v: unknown, path: string) => typeof v === 'string' && HEX64.test(v) ? v : (v == null ? undefined : fail(path, 'lowercase sha256 hex required'));
 
-  const p = obj(raw, 'protocol', ['version', 'title', 'hypothesis', 'frozenAt', 'venue', 'window', 'data', 'candidates', 'config', 'engine', 'benchmarks', 'costs', 'funding', 'uncertainty', 'rejection', 'gates'], ['btcEvaluatorPlanSha256']);
+  const p = obj(raw, 'protocol', ['version', 'title', 'hypothesis', 'frozenAt', 'venue', 'window', 'data', 'candidates', 'config', 'engine', 'benchmarks', 'costs', 'funding', 'uncertainty', 'rejection', 'gates'], ['btcEvaluatorPlanSha256', 'btcStageAQualificationSha256']);
   if (!p) return { errors, openGates, draft: false, protocol: null, canonical: null, protocolSha256: null };
   if (p.version !== undefined && p.version !== HOLDOUT_PROTOCOL_VERSION) fail('version', `must be ${HOLDOUT_PROTOCOL_VERSION}`);
   if (Object.hasOwn(p, 'btcEvaluatorPlanSha256') && (typeof p.btcEvaluatorPlanSha256 !== 'string' || !HEX64.test(p.btcEvaluatorPlanSha256))) {
     fail('btcEvaluatorPlanSha256', 'lowercase sha256 hex required');
+  }
+  if (Object.hasOwn(p, 'btcStageAQualificationSha256') && (typeof p.btcStageAQualificationSha256 !== 'string' || !HEX64.test(p.btcStageAQualificationSha256))) {
+    fail('btcStageAQualificationSha256', 'lowercase sha256 hex required');
   }
   text(p.title, 'title', 120); text(p.hypothesis, 'hypothesis', 1000);
   if (p.frozenAt != null && parseUtcSecond(p.frozenAt) === null) fail('frozenAt', 'UTC instant YYYY-MM-DDTHH:MM:SSZ required');
@@ -184,11 +191,13 @@ export type HoldoutProvenance = { captures: HoldoutCapture[]; funding: HoldoutFu
  *  binds them to the frozen window and venue, it does not re-read bytes. */
 export function checkHoldoutProvenance(protocol: HoldoutProtocol, provenance: HoldoutProvenance) {
   const errors: string[] = [], window = parseUtcWindow(protocol.window)!;
-  const captures = Array.isArray(provenance?.captures) ? [...provenance.captures] : [];
-  if (!captures.length || captures.length > 1000) errors.push('1-1000 captures required');
+  if (!Array.isArray(provenance?.captures) || !provenance.captures.length || provenance.captures.length > HOLDOUT_LIMITS.captures) {
+    return { errors: [`1-${HOLDOUT_LIMITS.captures} captures required`], coverageFraction: 0, captures: [] };
+  }
+  const captures = [...provenance.captures];
   const ids = new Set<string>();
   for (const c of captures) {
-    if (!c || !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(c.captureId) || ids.has(c.captureId) || !HEX64.test(c.sha256) ||
+    if (!c || !HOLDOUT_CAPTURE_ID.test(c.captureId) || ids.has(c.captureId) || !HEX64.test(c.sha256) ||
         !Number.isSafeInteger(c.startedMs) || !Number.isSafeInteger(c.endedMs) || c.endedMs <= c.startedMs || !Number.isSafeInteger(c.frames) || c.frames < 1) { errors.push('malformed, duplicate or open-ended capture'); continue; }
     ids.add(c.captureId);
     if (c.marketId !== HOLDOUT_VENUE.marketId || c.symbol !== HOLDOUT_VENUE.symbol || c.source !== HOLDOUT_VENUE.streamSource) errors.push(`capture ${c.captureId} is not Lighter mainnet BTC market 1`);

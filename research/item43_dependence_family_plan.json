@@ -1,0 +1,31 @@
+{
+  "study": "item43-dependence-family-v2",
+  "basePlanLfSha256": "dabab4ce8a129e53b8cc25522f227d4fcfa9bdc0e6b9b4c0c351dfcdaf87c45e",
+  "baseReceiptSha256": "5ea31411c9820fed6e0f7d08f0d1361e4d3ccc806698b109ca43067591f7065d",
+  "comparisons": "Frozen 2x2 factorial on the same 200 families as v1. Reuse pinned v1 conditional MA(3), two-member cell; evaluate other three cells. No fixed mix, real data, additional seeds or endpoint selection.",
+  "families": 200,
+  "hours": 720,
+  "widths": [
+    2,
+    4
+  ],
+  "effectsActiveMicros": [
+    0,
+    4000,
+    12000
+  ],
+  "kernels": [
+    [
+      3,
+      24000
+    ],
+    [
+      27,
+      8000
+    ]
+  ],
+  "noise": "Rolling sum of 3 or 27 independent Rademacher hourly innovations, multiplied by 24000 or 8000 micros respectively, paid only in the first 12 hours UTC. Equal marginal active-hour variance. Each member's last 2 prehistory and 720 hourly signs use original v1 generator; for 27 taps prepend 24 fresh prehistory signs with seed 1430000+10*i+memberOffset. No wraparound or padding.",
+  "streams": "As v1: family i=0..199, market seed 430000+10*i, member offsets A..D=1..4. Identical market, A/B innovations, synthetic active schedule, matched conditional exposure, cash comparator, capital, and 30 stipulated cycles across cells. Only A receives nonzero effects.",
+  "worker": "Unchanged paired worker pinned by v1; stationary bootstrap, 500 replicates, mean block 24, seed 1429675+i, shared across comparisons. Family alpha .05 one-sided Bonferroni, member tails .025 and .0125; two-sided confidenceBps 9500 and 9750. Both cash and matched-control lower bounds must be strictly positive. No additional split for intersection. Finite tail resolution reported.",
+  "endpoints": "Family false pass = any member clears both bounds in zero-effect scenario. Power = A alone clears both with declared effect. Report counts and marginal Wilson 95% intervals for all cells; display paired changes across width/dependence descriptively. Cells and effect comparisons are paired, not independent. Keep per-family bounds. No threshold tuning or candidate promotion."
+}

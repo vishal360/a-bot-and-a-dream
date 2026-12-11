@@ -7,6 +7,11 @@ export type ReconciledRisk = {
   equity: number; usedMargin: number; grossNotional: number;
   startEquity: number; netCashFlow: number;
 };
+/** Inputs use one quote-currency scale; deposits are positive, withdrawals negative. */
+export function dailyLossLimitReached(startEquity: number, netCashFlow: number, equity: number) {
+  const loss = BigInt(startEquity) + BigInt(netCashFlow) - BigInt(equity);
+  return loss * 100n >= BigInt(startEquity) * 6n;
+}
 export type Reservation = { id: string; generation: string; margin: number; notional: number };
 const uint = (n: number) => Number.isSafeInteger(n) && n >= 0;
 function total(a: number, b: number) {
@@ -27,10 +32,10 @@ export class ExecutionRisk {
   reconcile(snapshot: ReconciledRisk, now = Date.now()) {
     if (!Number.isSafeInteger(now) || typeof snapshot.generation !== 'string' || !snapshot.generation || snapshot.day !== new Date(now).toISOString().slice(0, 10) ||
         !Number.isSafeInteger(snapshot.observedAt) || now - snapshot.observedAt < 0 || now - snapshot.observedAt > 30000 ||
+        snapshot.day !== new Date(snapshot.observedAt).toISOString().slice(0, 10) ||
         ![snapshot.equity, snapshot.usedMargin, snapshot.grossNotional, snapshot.startEquity].every(uint) ||
         snapshot.startEquity === 0 || !Number.isSafeInteger(snapshot.netCashFlow)) throw new Error('Invalid reconciliation');
     // The future venue adapter must supply a verified UTC opening baseline and cumulative cash flows.
-    const loss = BigInt(snapshot.startEquity) + BigInt(snapshot.netCashFlow) - BigInt(snapshot.equity);
     this.store.db.transaction(() => {
       const baselineKey = `executionBaseline:${snapshot.generation}:${snapshot.day}`;
       const baseline = this.store.get(baselineKey);
@@ -42,7 +47,7 @@ export class ExecutionRisk {
       this.store.set(baselineKey, snapshot.startEquity);
       this.store.set(watermarkKey, snapshot);
       this.store.set('executionRiskSnapshot', snapshot);
-      if (loss * 100n >= BigInt(snapshot.startEquity) * 6n) {
+      if (dailyLossLimitReached(snapshot.startEquity, snapshot.netCashFlow, snapshot.equity)) {
         this.store.set('executionLossHalt', true);
         this.store.audit('EXECUTION_LOSS_HALT', '6% cash-flow-adjusted UTC loss reached; no automatic reset');
       }

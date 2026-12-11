@@ -1,0 +1,57 @@
+{
+  "study": "item43-locked-replication-v1",
+  "cells": {
+    "null": {
+      "receipt": "data/item43-prior-adjustment/evidence.json",
+      "sha256": "49ac196e9b7eaba3e30d2d555ea8154ff81c72d316585ea4e275d31772e382e2",
+      "firstSeed": 29458000,
+      "paths": 2048,
+      "creditBps": 0
+    },
+    "edge": {
+      "receipt": "data/item43-after-cost-power/evidence.json",
+      "sha256": "c1d479bcb89594bb4b051cd36ef9ed874bb178f13b2d7c241562635e60af72b5",
+      "firstSeed": 30100000,
+      "paths": 1024,
+      "creditBps": 35
+    }
+  },
+  "days": 90,
+  "initialCents": 6000000,
+  "stepBps": 20,
+  "fromMs": 946684800000,
+  "currentFamily": [
+    "btc-hourly-trend-breadth-v1",
+    "btc-hourly-failed-auction-v1"
+  ],
+  "priorChoicesByConfidence": {
+    "9750": 0,
+    "9875": 2
+  },
+  "policy": {
+    "capitalMicros": 10000000000,
+    "minimumExcessBps": 25,
+    "maximumDrawdownBps": 1200,
+    "seed": 20261205
+  },
+  "lock": "Use the specified retained 20-bps development rows only. For each confidence level, among passing current (9000-bps) configurations choose the greatest terminal candidate minus matched account at the 5-bps cost; ties use frozen family order. Never select a prior 8000-bps configuration. If no candidate passes, park that arm permanently. Reconstruct the winner's exact initial benchmark allocation (floor of mean open exposure in the development 5-bps ledger) and check the retained marks. Seal every choice and exposure before generating any follow-up. Do not re-run development tests.",
+  "replication": "For each seed with at least one lock, generate exactly one fresh 90-day market, shared between its arms. Independent pseudorandom signs: SHA-256 over UTF-8 item43-locked-replication-v1|CELL|DEVELOPMENT_SEED|COUNTER (decimal, counter starts at 0); read unsigned bytes in digest order, least significant bit first, 1 means up. Use the first 25920 bits. Each cent price move is min(previous-1, floor((previous*20+5000)/10000)). Hourly OHLC spans all 13 endpoints per 12 steps. In edge cell, credit every incumbent long one hour after a trend entry as in the original planted process; credit is floor(entry open in quote micros * 35 / 10000) per BTC, both funding bounds equal. Null pays zero. No calibration, reselection, path replacement or early stopping on follow-up.",
+  "gate": "Call the current Stage A evaluateStageA locked-selection entry on each surviving arm, retaining the full original two-rule family, original benchmark allocation and prior choice count. Same 5/10-bps economic gates, strict 25-bps floors, 12% marked drawdown cap, 25 completed trades, 5000 draws at 7/14 days. The 2-bps scenario is diagnostic. No real confirmation, custody, trial registration or trading.",
+  "endpoints": "Separately for each cell, divide by ALL retained development paths, including parked paths. Null primary: any current winner passes both windows. Edge primary: the planted trend is the selected winner AND passes the follow-up. Also report all repeated winners for the edge and replication conditional on eligible locks. Report paired both/looser-only/tighter-only/neither; loss is joint rate at 9750 minus joint rate at 9875. Do not require overall nesting when the two arms can select different winners.",
+  "uncertainty": "Given the fixed development locks, bound the expected paired rate difference under new independent follow-up draws. For each pair, determine possible loose-minus-tight event range [l,u] before follow-up: neither eligible [0,0], loose only [0,1], tight only [-1,0], identical eligible choice and exposure [0,1] by nesting, differing eligible choices [-1,1]. Marginal two-sided 95% Hoeffding radius sqrt(log(40)*sum((u-l)^2)/2)/N; intersect with average attainable bounds. No binomial independence assumption across arms, no population interval for the known development outcomes, no pooling.",
+  "verification": "Reconstruct the dev selection with the first-stage receipts; independently regenerate each opened synthetic price and funding path, locked benchmark marks, both base-cost request hashes, 5/10-bps gates and decisions. Report eligible counts, same-rule nested check, and whether the fitted candidate exposure on the second window differed from the frozen allocation. Keep all parked pairs in their original denominators.",
+  "sourcePins": {
+    "src/btc-stage-a.ts": "c910493d05f88dcf367d7fe6a9381ce7f24b13f6d839e893fb3ea1e70137d799",
+    "src/btc-stage-a-candidates.ts": "d4895a98c999a8c4404fab1dce3eab417a9e779c3b631043dd4fb78c0dfb4bbf",
+    "src/btc-statistics-worker.ts": "711d338010640373275ed57f4315397e96e379cba4a52853a697fbc5459737b2",
+    "src/btc-statistics-input.ts": "44c9b8ad0058e5545521ae0d6a23a5feb5a78329617ad62ab4a75e78bae02c4e",
+    "src/btc-trial-decision.ts": "9f015b6a1a00d85a8e12ae650a6219d3ff19fd6647df05e72baac66624cbda36",
+    "src/paper-math.ts": "4827bd2f9f5e7ff8822b31c20f6deafd63fa1ae5f43189ad812e4e40e5407241",
+    "research/btc_trial_statistics.py": "9adda96b7e3fa1f598ed6275f6319dbd86fa62467953abe36208089f47f71bde",
+    "research/verify_btc_funded_development.py": "f5f8174ccb1375a3a361e027adbabdd6a9a45e0561c8b1c301d2ae8c957d23a5",
+    "research/verify_item43_after_cost_power.py": "e220d8b761df843189adb20835d67baee6c2ba8163ccb18efac3a649fa2dff26",
+    "research/item43_adjustment_gates.py": "70ac6ad92ae4204ea1920cd7e3524c4dfb1d29a743699512103c36098d2dd79b",
+    "research/item43_campaign_funded.py": "1ff2933c6daae7a69db180b16e2f8c3e7dd839a49722bec93bb814be7e233af1",
+    "research/item43_selection_null.py": "541338d8aa69bb71718b5091f3134dbf0ecc6e19efdcb5231c3c6ccb6549574e"
+  }
+}

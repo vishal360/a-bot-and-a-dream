@@ -1,5 +1,7 @@
 # A Bot and a Dream — implementation roadmap to a controlled live trading business
 
+**December 12, 2026 checkpoint:** [current disposition, evidence and complete change inventory](ALGORY_CHECKPOINT_20261212.md). The canonical [BTC checklist](BTC_ROADMAP.md#backlog) is **44/83 (53.0%), 39 open**.
+
 Prepared 10 November 2026. Document-only assessment of the supplied 658-line inventory (system version 59b1aa3, inventory dated 7 November 2026). No repository, tests, account, credentials, or current trading performance were independently inspected. Features below are documented claims, not an implementation certification. This is an engineering/research plan, not a return forecast or a guarantee of profit.
 
 ## 1. Executive decision

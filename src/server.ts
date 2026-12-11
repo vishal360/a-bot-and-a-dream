@@ -9,8 +9,12 @@ import { readiness } from './readiness';
 import { Paper } from './paper';
 import { LighterStream } from './lighter-stream';
 import { replayCapture } from './lighter-evidence';
+import { readFleetReleaseRecord } from './fleet-btc-deployment';
 import { btcFleetEvidenceBrief } from './fleet-evidence-brief';
 import { workbenchView } from './agent-workbench-view';
+import { readWorkbenchBtcDevelopment } from './workbench-btc-evidence';
+import { readBtcDevelopmentReview } from './workbench-btc-review';
+import { readVerifiedBtcDevelopmentProviderReview } from '../scripts/workbench-btc-role-dispatch';
 import { ActionError, WorkbenchActions, readBoundedJson } from './agent-workbench-actions';
 import { listNamedWorkspaces } from '../research/workbench/src/workspace';
 import { PaperUpdates } from './paper-updates';
@@ -30,6 +34,8 @@ import { ResearchJobs } from './research-jobs';
 import { ResearchTrials, trialsPath } from './research-trials';
 import { ResearchLabTrials } from './research-lab-trials';
 import { readBtcDatasetCatalog } from './btc-dataset-catalog';
+import { readBtcResearchReplay } from './btc-research-replay';
+import { readBtcTradeFlowEvidence } from './btc-trade-flow-evidence';
 import { registeredFleetReplay, registeredLegacyBacktest } from './research-trial-lanes';
 mkdirSync('data', { recursive: true });
 const store = new Store('data/terminal.sqlite');
@@ -38,6 +44,7 @@ const workbenchActions = new WorkbenchActions(resolve('data/lab'));
 const operations = new Operations(store, new Vault('data/vault.key'));
 const executionRisk = new ExecutionRisk(store);
 const feed = new LighterStream(store, { marketStats: true, tradeEvidence: true, onUpdate: () => {
+  paper.onFeedUpdate();
   updates.request();
   void paper.monitor().then(() => updates.request()).catch(() => {});
 } });
@@ -214,6 +221,8 @@ const server = Bun.serve({
         if (req.method !== 'GET') return json({ error: 'Method not allowed' }, 405);
         if (url.pathname === '/api/research/catalog') return json(researchJobs.catalog());
         if (url.pathname === '/api/research/datasets') return json(readBtcDatasetCatalog(resolve('data')));
+        if (url.pathname === '/api/research/btc-replay') return json(readBtcResearchReplay(resolve('data')));
+        if (url.pathname === '/api/research/btc-trade-flow') return json(readBtcTradeFlowEvidence(resolve('data')));
         if (url.pathname === '/api/research/attempts') return json({ attempts: researchJobs.attempts(url.searchParams.get('jobId') ?? undefined), scope: 'Accepted Research Lab submissions only; not a complete statistical trials ledger' });
         const researchEvidence = url.pathname.match(/^\/api\/research\/jobs\/([a-f0-9-]{36})\/evidence$/);
         if (researchEvidence) return json(researchJobs.evidence(researchEvidence[1], url.searchParams.get('attemptId') ?? undefined));
@@ -231,6 +240,7 @@ const server = Bun.serve({
           return updates.response(headers);
         }
         if (url.pathname === '/api/feeds/lighter') return json(feed.status());
+        if (url.pathname === '/api/fleet/release-record') return json(readFleetReleaseRecord(resolve('data/paper-release-records.sqlite')));
         if (url.pathname === '/api/fleet') return json(fleet.status());
         if (url.pathname === '/api/fleet/evidence-brief') {
           const entryId = url.searchParams.get('id');
@@ -248,11 +258,30 @@ const server = Bun.serve({
         if (url.pathname === '/api/archive') return json(archive ? archive.status() : { enabled: false });
         if (url.pathname === '/api/agents') return json(agents.status());
         if (url.pathname === '/api/agents/activity') return json(agents.activity(Number(url.searchParams.get('limit') ?? 150)));
+        if (url.pathname === '/api/agents/workbench/development-review') {
+          const trialId = url.searchParams.get('trialId') ?? '', reportSha256 = url.searchParams.get('reportSha256') ?? '';
+          if (!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(trialId) || !/^[a-f0-9]{64}$/.test(reportSha256)) {
+            return json({ error: 'A trial ID and report digest are required.' }, 400);
+          }
+          if (!researchTrials) return json({ error: 'The research registry is unavailable.' }, 503);
+          const registry = researchTrials;
+          const evidenceRoot = resolve('data/btc-workbench-evidence');
+          const reviews = (['deterministic', 'imported', 'provider'] as const).map(method => {
+            try {
+              return method === 'provider'
+                ? readVerifiedBtcDevelopmentProviderReview({ evidenceRoot, registry, trialId, reportSha256 }, resolve('data/btc-workbench-role-dispatch'))
+                : readBtcDevelopmentReview(evidenceRoot, registry, trialId, reportSha256, method);
+            }
+            catch { return { status: 'invalid', method } as const; }
+          });
+          return json({ reviews });
+        }
         if (url.pathname === '/api/agents/workbench') {
           const name = url.searchParams.get('workspace');
           try {
             const lab = resolve('data/lab');
-            return json(name === null ? { workspaces: listNamedWorkspaces(lab), catalog: WorkbenchActions.catalog() }
+            return json(name === null ? { workspaces: listNamedWorkspaces(lab), catalog: WorkbenchActions.catalog(),
+              btcDevelopment: readWorkbenchBtcDevelopment(resolve('data/btc-workbench-evidence'), researchTrials) }
               : { ...workbenchView(lab, name), dashboardWorkers: workbenchActions.workerStatus(name) });
           }
           catch { return json({ error: 'The named fixture workspace is unavailable or failed validation.' }, 400); }

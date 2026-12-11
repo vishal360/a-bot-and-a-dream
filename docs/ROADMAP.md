@@ -1,5 +1,7 @@
 # Project Roadmap — living status board
 
+**December 12, 2026 checkpoint:** [current disposition, evidence and complete change inventory](ALGORY_CHECKPOINT_20261212.md). The canonical [BTC checklist](BTC_ROADMAP.md#backlog) is **44/83 (53.0%), 39 open**.
+
 The active product checklist is the [Lighter BTC roadmap](BTC_ROADMAP.md). The [current handoff](CONTINUE_ALGORY.md) links implementation, verification, and the remaining gates. The status below is the earlier multi-asset snapshot.
 
 Updated: 2026-11-11. **Current external-review implementation status supersedes historical claims below:** see [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md). Single-capture SPA is screen-only and cannot install promotions; existing artifacts are paper allowlists, never independent research/live approval. The deferred 24h observation has NOT been completed in this checkout. Funding-rate accrual remains diagnostic, not verified settlement economics.

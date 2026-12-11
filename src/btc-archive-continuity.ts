@@ -61,7 +61,7 @@ export function verifyBtcArchiveContinuity(root: string, window: Window, expecte
   });
   const continuous = results.every(result => result.issue === null);
   const body = { schema: 'algory-btc-archive-continuity-v1', market: { venue: 'lighter', symbol: 'BTC', marketId: 1 },
-    window: { ...window }, indexSha256: expectedIndexSha256, continuous, segmentId: continuous ? commonSegment : null, slices: results,
+    window: { ...window }, indexSha256: expectedIndexSha256, continuous, segmentId: continuous ? results[0].segmentId : null, slices: results,
     scope: { publicFeedOnly: true, executionQualified: false, settlementVerified: false, scoringAuthorized: false } } as const;
   return { ...body, sha256: hash(body) };
 }

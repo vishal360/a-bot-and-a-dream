@@ -1,11 +1,11 @@
 import { test, expect } from '@playwright/test';
 import { spawn, type ChildProcess } from 'node:child_process';
-import { cpSync, mkdtempSync, rmSync } from 'node:fs';
+import { cpSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
 test('manual paper workflow persists, rejects unsafe orders and reduces while halted', async ({ page }, testInfo) => {
-  const dir = mkdtempSync(join(tmpdir(), 'dream-browser-'));
+  const dir = mkdtempSync(join(realpathSync.native(tmpdir()), 'dream-browser-'));
   cpSync(resolve('dist'), join(dir, 'dist'), { recursive: true });
   const port = 32000 + Math.floor(Math.random() * 10000), base = `http://127.0.0.1:${port}`;
   let child: ChildProcess | undefined;

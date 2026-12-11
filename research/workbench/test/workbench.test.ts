@@ -5,9 +5,9 @@ import { join, resolve } from 'node:path';
 import { ResearchTrials } from '../../../src/research-trials';
 import { buildHypothesis, parseReference, validateHypothesis } from '../src/hypothesis';
 import { FIXTURE_LABEL, backtestStub, researcherStub, syntheticSeries } from '../src/agents';
-import { deterministicUuid, canonicalHash } from '../src/ids';
+import { deterministicUuid, canonicalHash, canonicalJson } from '../src/ids';
 import { Workspace, initWorkspace, workspaceDir, LAB_ROOT } from '../src/workspace';
-import { WorkbenchAbort, runIdFor, runWorkbench, trialIdFor, type CrashPoint } from '../src/workflow';
+import { WorkbenchAbort, reportFor, runIdFor, runWorkbench, trialIdFor, type CrashPoint } from '../src/workflow';
 import { bunSqliteCompat, sqliteSaverAvailable } from '../src/checkpointer';
 import { NO_NETWORK, cleanup, cli, count, finished, freshWorkspace, memory, snapshot, spawnChild, tamperStore, temp, waitFor, withWorkspace } from './helpers/fixtures';
 
@@ -15,7 +15,8 @@ import { NO_NETWORK, cleanup, cli, count, finished, freshWorkspace, memory, snap
 // test checkpointer) so they run without @langchain/langgraph-checkpoint-sqlite; the SqliteSaver
 // path is covered by test/sqlite-saver.test.ts when that pinned package is installed.
 const hypothesis = (seed = 7, name = 'synthetic-drift-demo') => buildHypothesis({ name, seed });
-const POINTS: CrashPoint[] = ['after-proposal-artifact', 'after-admission', 'after-backtest-artifact', 'after-terminal', 'after-review-artifact'];
+const POINTS: CrashPoint[] = ['after-proposal-artifact', 'after-researcher-evidence', 'after-admission', 'after-backtest-artifact',
+  'after-terminal', 'after-reviewer-evidence', 'after-review-artifact'];
 const snapshotFile = (path: string) => new Bun.CryptoHasher('sha256').update(readFileSync(path)).digest('hex');
 const groups = (ws: Workspace) => count(ws.registry.db, 'trial_groups');
 const artifacts = (ws: Workspace) => count(ws.store, 'artifacts');
@@ -125,13 +126,24 @@ test('a run completes once; reruns and resumes reuse the same registry group and
         review: { verdict: 'fixture-consistent', failedChecks: [] }, checkpoint: { durability: 'sync', verified: true }, holdouts: { registrations: 0, consumed: 0 }, lease: null });
       expect(first.artifacts.map(a => a.kind)).toEqual(['research-proposal', 'backtest-result', 'review']);
       expect(first.registry!.resultSha256).toBe(first.artifacts[1].sha256);
+      expect(first.roleEvidence).toMatchObject([
+        { role: 'researcher', status: 'verified', claims: 6 },
+        { role: 'reviewer', status: 'verified', claims: 8 },
+      ]);
       const group = ws.registry.get(first.run.trialId);
       expect(group).toMatchObject({ id: first.run.trialId, kind: 'execution', candidateCount: 1 });
       expect(group.inputs.map(i => i.role)).toEqual(['synthetic-series', 'research-proposal']);
       expect((group.identity as any).engine.sources.map((s: any) => s.file)).toEqual(['research/workbench/src/agents.ts', 'research/workbench/src/hypothesis.ts']);
+      expect(ws.roleReceipt(first.run.runId, 'researcher')?.body).toMatchObject({ provider: 'deterministic-fixture-v1', approval: false,
+        asOf: first.artifacts[0].publishedAt, sourceArtifacts: [{ kind: 'research-proposal', sha256: first.artifacts[0].sha256 }],
+      });
+      expect(ws.roleReceipt(first.run.runId, 'reviewer')?.body).toMatchObject({ trialId: group.id, trialEvaluationSha256: group.evaluationHash,
+        sourceArtifacts: [{ kind: 'research-proposal', sha256: first.artifacts[0].sha256 }, { kind: 'backtest-result', sha256: first.artifacts[1].sha256 }],
+      });
       for (const again of [await runWorkbench(ws, 'demo', { hypothesis: hypothesis() }, saver), await runWorkbench(ws, 'demo', {}, saver), await runWorkbench(ws, 'demo', {}, memory())]) {
         expect(again).toMatchObject({ status: 'completed', recovery: { resumed: true } });
         expect(again.artifacts).toEqual(first.artifacts);
+        expect(again.roleEvidence).toEqual(first.roleEvidence);
       }
       expect(groups(ws)).toBe(1); expect(artifacts(ws)).toBe(3);
       await expect(runWorkbench(ws, 'demo', { hypothesis: hypothesis(8) }, saver)).rejects.toThrow('different hypothesis');
@@ -141,6 +153,14 @@ test('a run completes once; reruns and resumes reuse the same registry group and
       expect(groups(ws)).toBe(2);
       expect(ws.registry.summary().totals).toMatchObject({ independentCandidateEvaluations: 2, exactRerunCandidateEvaluations: 0 });
     });
+    const storeHash = snapshotFile(join(dir, 'workbench.sqlite'));
+    const receipt = cli(['role-receipt', '--lab-dir', dir, '--run', 'demo', '--role', 'reviewer']);
+    expect(receipt).toMatchObject({ exitCode: 0, json: { synthetic: true, approval: false, status: 'verified', role: 'reviewer',
+      receipt: { claims: 8, body: { schema: 'algory-workbench-role-receipt-v1' } } } });
+    expect(receipt.json.receipt.body.claims).toHaveLength(8);
+    expect(receipt.json.receipt.body.claims.every((claim: any) =>
+      claim.citation.runId === receipt.json.runId && claim.citation.sha256.length === 64)).toBe(true);
+    expect(snapshotFile(join(dir, 'workbench.sqlite'))).toBe(storeHash);
   } finally { cleanup(parent); }
 });
 
@@ -158,6 +178,7 @@ test('in-process abort at every point resumes from the checkpoint without duplic
         expect(groups(ws)).toBe(1); expect(artifacts(ws)).toBe(3);
         expect(ws.runs()[0]).toEqual(before);
         expect(ws.registry.get(resumed.run.trialId).status).toBe('completed');
+        expect(resumed.roleEvidence?.map(item => item.status)).toEqual(['verified', 'verified']);
       });
     } finally { cleanup(parent); }
   }
@@ -169,10 +190,14 @@ test('process crash (SIGKILL) at every point: restart recovers idempotently, kee
     try {
       const crashed = await finished(spawnChild({ labDir: dir, run: 'demo', mode: 'memory', crashAt: point }));
       expect({ point, report: crashed.report, refused: crashed.refused }).toEqual({ point, report: null, refused: null });
-      const published = await withWorkspace(dir, ws => ({ artifacts: (['research-proposal', 'backtest-result', 'review'] as const).map(k => ws.artifact(runIdFor(ws.id, 'demo'), k)).filter(Boolean),
-        lease: ws.lease(runIdFor(ws.id, 'demo')), groups: groups(ws) }));
+      const published = await withWorkspace(dir, ws => {
+        const id = runIdFor(ws.id, 'demo');
+        return { artifacts: (['research-proposal', 'backtest-result', 'review'] as const).map(k => ws.artifact(id, k)).filter(Boolean),
+          roles: (['researcher', 'reviewer'] as const).map(role => ws.roleReceipt(id, role)).filter(item => item !== null),
+          lease: ws.lease(id), groups: groups(ws) };
+      });
       expect(published.lease?.pid).toBe(crashed.pid);
-      expect(published.groups).toBe(point === 'after-proposal-artifact' ? 0 : 1);
+      expect(published.groups).toBe(point === 'after-proposal-artifact' || point === 'after-researcher-evidence' ? 0 : 1);
       await withWorkspace(dir, async ws => {
         // The child's MemorySaver died with it: this restart has no checkpoint and must rely on the stores.
         const resumed = await runWorkbench(ws, 'demo', {}, memory());
@@ -180,10 +205,58 @@ test('process crash (SIGKILL) at every point: restart recovers idempotently, kee
         expect(resumed.recovery.leaseTakenOverFrom).toMatchObject({ pid: crashed.pid });
         expect(groups(ws)).toBe(1); expect(artifacts(ws)).toBe(3);
         for (const old of published.artifacts) expect(resumed.artifacts.find(a => a.kind === old!.kind)).toMatchObject({ sha256: old!.sha256, publishedAt: old!.publishedAt });
+        for (const role of published.roles) expect(ws.roleReceipt(resumed.run.runId, role.role)).toEqual(role);
+        expect(resumed.roleEvidence?.map(item => item.status)).toEqual(['verified', 'verified']);
       });
     } finally { cleanup(parent); }
   }
 }, 60000);
+
+test('legacy stores stay readable and only newly recorded runs adopt evidence roles', async () => {
+  const { parent, dir } = freshWorkspace();
+  try {
+    const h = hypothesis(), inputSha256 = canonicalHash(h);
+    const original = await withWorkspace(dir, async ws => {
+      const runId = runIdFor(ws.id, 'legacy');
+      ws.ensureRun({ runId, name: 'legacy', inputSha256, trialId: trialIdFor(runId, inputSha256), input: h });
+      return runWorkbench(ws, 'legacy');
+    });
+    const store = new Database(join(dir, 'workbench.sqlite'));
+    try { store.exec('DROP TABLE evidence_role_receipts; DROP TABLE evidence_role_runs'); } finally { store.close(); }
+    const storeHash = snapshotFile(join(dir, 'workbench.sqlite'));
+    await withWorkspace(dir, ws => expect(reportFor(ws, 'legacy')).toMatchObject({ status: 'completed', roleEvidence: null }), { readonly: true });
+    expect(snapshotFile(join(dir, 'workbench.sqlite'))).toBe(storeHash);
+    await withWorkspace(dir, async ws => {
+      const old = await runWorkbench(ws, 'legacy');
+      expect(old).toMatchObject({ status: 'completed', roleEvidence: null, run: original.run, artifacts: original.artifacts, registry: original.registry });
+      const next = await runWorkbench(ws, 'new-roles', { hypothesis: h });
+      expect(next.roleEvidence?.map(item => item.status)).toEqual(['verified', 'verified']);
+      expect(groups(ws)).toBe(2);
+    });
+  } finally { cleanup(parent); }
+});
+
+test('a changed role receipt blocks saved status and resume even when its body was rehashed', async () => {
+  const { parent, dir } = freshWorkspace();
+  try {
+    const original = await withWorkspace(dir, ws => runWorkbench(ws, 'role-proof', { hypothesis: hypothesis() }));
+    const roleBody = await withWorkspace(dir, ws => ws.roleReceipt(original.run.runId, 'reviewer')!.body as Record<string, unknown>);
+    const forged = { ...roleBody, trialEvaluationSha256: '0'.repeat(64) }, body = canonicalJson(forged);
+    tamperStore(dir, 'UPDATE evidence_role_receipts SET body=?,sha256=?,bytes=? WHERE role=?',
+      [body, canonicalHash(forged), Buffer.byteLength(body), 'reviewer']);
+    await withWorkspace(dir, async ws => {
+      expect(reportFor(ws, 'role-proof')).toMatchObject({ status: 'failed-closed',
+        roleEvidence: [{ role: 'researcher', status: 'verified' }, { role: 'reviewer', status: 'invalid' }] });
+      const resumed = await runWorkbench(ws, 'role-proof');
+      expect(resumed.status).toBe('failed-closed');
+      expect(resumed.error).toContain('receipt differs');
+      expect(groups(ws)).toBe(1);
+      expect(count(ws.store, 'evidence_role_receipts')).toBe(2);
+    });
+    const refused = cli(['role-receipt', '--lab-dir', dir, '--run', 'role-proof', '--role', 'reviewer']);
+    expect(refused).toMatchObject({ exitCode: 1, json: { refused: true, approval: false } });
+  } finally { cleanup(parent); }
+});
 
 test('a live worker holds the run: a second worker is refused, then takes over once the holder dies', async () => {
   const { parent, dir } = freshWorkspace();

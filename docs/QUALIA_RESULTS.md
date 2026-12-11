@@ -1,6 +1,6 @@
 # December 2 Qualia export intake
 
-All three exports were downloaded and verified on Windows. The bundle contains descriptive research, a depth replay pilot and synthetic evaluation fixtures. Historical returns remain unevaluated. The historical admission manifest is a proposal.
+All three exports were downloaded and verified on Windows. The bundle contains descriptive research, a depth replay pilot and synthetic evaluation fixtures. The historical admission manifest arrived as a proposal. ALGORY's admitted development results are recorded below.
 
 | Export | SHA-256 | Verified contents |
 |---|---|---|
@@ -16,11 +16,13 @@ The depth pilot reports all 432 orders filled in simulation, evaluated individua
 
 Keep Reviewer labels and the evaluator bundle local. The model-facing archive was checked against the case and evidence hashes and excludes the gold labels. It is ready for a bounded benchmark when the model-facing Workbench contract is ready. No model was evaluated during intake.
 
-## Historical admission remains open
+## Historical development and remaining evidence
 
-The Windows checkout now has a [local scorer and rehearsal runbook](BTC_HISTORY_SCREEN.md). The Qualia bundle passed preflight. A synthetic run through the real registry sealed all nine scenarios with a matching report hash. Real historical returns remain unevaluated. A follow-up public Binance API probe returned exact settlement timestamps and rates for the sampled events. Its `markPrice` field was empty on the first two events of each year from 2021 to 2023 and populated on those sampled in 2024 and 2025. Full coverage is still unverified.
+The Qualia bundle passed preflight. A synthetic rehearsal used the real registry to seal all nine scenarios with a matching report hash. A follow-up public Binance API probe returned exact settlement timestamps and rates for the sampled events. Its `markPrice` field was empty on the first two events of each year from 2021 to 2023 and populated on those sampled in 2024 and 2025. Full settlement mark coverage still needs verification. [Local scoring runbook](BTC_HISTORY_SCREEN.md)
 
-- Bind a real local scoring engine to the frozen three rules, cost scenarios, dataset and split before admitting a trial. The export supplies synthetic execution fixtures. The older candle replay treats funding as a signal rather than booking funding cash flows.
+December 4 follow-up. ALGORY separately froze and sealed a price-only development campaign using 2021–2023. All three rules trailed the exposure-matched comparison at each modeled cost. See the [results and evidence](BTC_HISTORY_SCREEN.md#frozen-20212023-development-campaign).
+
+- The sealed development campaign binds its rules, cost scenarios, dataset and split before scoring. A separate funding-inclusive engine must book funding cash flows against eligible inventory.
 - The exported Binance rates retain their original settlement-related timestamps, but the matching settlement mark prices are absent. A funding-inclusive evaluation requires a validated same-venue source and ordering policy. Alternatively, a separately declared price-only screen can answer a narrower question with a local scorer and explicit scope.
 - Resolve how positions pay funding under the proposed 100% allocation. Exact full allocation including entry fees leaves no free cash for a later debit. Document and test the collateral convention and failure behavior before running the funded comparison. Do not silently borrow or resize a fixed quantity.
 - Preserve 2024–2025 for the declared locked historical validation. The delivered placebo schedules are descriptive controls matched ex post on 2021–2023 exposure and holding patterns. Ten schedules provide a mechanics check and a small reference set. A false-pass study needs its own declared null and larger sample.

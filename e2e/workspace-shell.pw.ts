@@ -1,11 +1,11 @@
 import { test, expect } from '@playwright/test';
 import { spawn, type ChildProcess } from 'node:child_process';
-import { cpSync, mkdtempSync, rmSync } from 'node:fs';
+import { cpSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 const destinations = ['Trading', 'Markets', 'Command center', 'Research Lab', 'Bot fleet', 'AI agents', 'Strategy & trade journal', 'Portfolio & risk', 'Connections & API', 'System & audit'];
 test('grouped workspace shell reaches every destination without viewport overflow', async ({ page }) => {
-  const dir = mkdtempSync(join(tmpdir(), 'dream-shell-browser-'));
+  const dir = mkdtempSync(join(realpathSync.native(tmpdir()), 'dream-shell-browser-'));
   cpSync(resolve('dist'), join(dir, 'dist'), { recursive: true });
   const port = 42000 + Math.floor(Math.random() * 10000), base = `http://127.0.0.1:${port}`;
   const child: ChildProcess = spawn('bun', ['--preload', resolve('e2e/market-preload.ts'), resolve('src/server.ts')], { cwd: dir, env: { ...process.env, PORT: String(port) }, stdio: 'ignore' });
@@ -91,7 +91,7 @@ test('grouped workspace shell reaches every destination without viewport overflo
 });
 
 test('state polling recovers from errors and ignores a read begun before emergency halt', async ({ page }) => {
-  const dir = mkdtempSync(join(tmpdir(), 'dream-shell-sync-'));
+  const dir = mkdtempSync(join(realpathSync.native(tmpdir()), 'dream-shell-sync-'));
   cpSync(resolve('dist'), join(dir, 'dist'), { recursive: true });
   const port = 42000 + Math.floor(Math.random() * 10000), base = `http://127.0.0.1:${port}`;
   const child = spawn('bun', ['--preload', resolve('e2e/market-preload.ts'), resolve('src/server.ts')], { cwd: dir, env: { ...process.env, PORT: String(port) }, stdio: 'ignore' });

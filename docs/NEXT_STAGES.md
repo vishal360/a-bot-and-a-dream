@@ -1,5 +1,7 @@
 # Next implementation stages — 2026-11-11
 
+**December 12, 2026 checkpoint:** [current disposition, evidence and complete change inventory](ALGORY_CHECKPOINT_20261212.md). The canonical [BTC checklist](BTC_ROADMAP.md#backlog) is **44/83 (53.0%), 39 open**.
+
 The [BTC roadmap](BTC_ROADMAP.md) and [continuation handoff](CONTINUE_ALGORY.md) track the current release path and observer. The sections below retain the November 11 foundation work.
 
 Requested order: funding settlement, multiple strategy candidates, durability/recovery/alerts, execution foundations. The operator owns the 24-hour run. This work does not initiate that run, trade, fund an account, deploy, or overwrite the original checkout.
@@ -39,7 +41,7 @@ bun run scripts/verify-backup.ts <snapshot.sqlite> --restore-to <NEW-directory>
 bun run scripts/verify-remote-backup.ts <snapshot.sqlite> <configured-cloud-remote:path>
 ```
 
-The opt-in remote drill requires an operator-configured direct cloud rclone backend; it uploads content-addressed bytes, downloads them to a fresh temp location and compares SHA256/length. It does not prune or auto-configure backup services. Production defaults still have no independent remote verifier. Snapshot hashing currently reads files into memory; large snapshot capacity must be measured before enabling low-memory VM backup. No actual remote upload or clean-machine operator restore has been performed in this session.
+The opt-in remote drill uses an operator-configured rclone direct cloud backend. It uploads a content-addressed object with immutable-copy semantics, checks the remote object type and length, and downloads it to a fresh temporary directory for exact SHA-256 and byte-count verification. Backup hashing uses a buffer of at most 1 MiB and checks the ordinary file's identity, length and modification timestamps before and after the read. Production defaults retain snapshots locally and require a separately verified copy before pruning. [Rclone copy and readback](https://rclone.org/commands/rclone_copyto/) · [Remote object metadata](https://rclone.org/commands/rclone_lsjson/)
 
 ### Sealed terminal ledger restore
 
@@ -52,7 +54,47 @@ bun scripts/verify-terminal-restore.ts restore <snapshot.sqlite> <snapshot-sha25
 
 The December 2 local drill independently opened the restored copy of the 22,323,200-byte December 1 terminal snapshot. It matched snapshot digest `d6cae4322459bf7d39dd15b01e4e64be593c149e2ad9ba54da217124bbd75096` and ledger digest `5bf14f71a5b42e5ee9b88f32067944e244fcf1d1c6f4e7ab8cd70a511893ad56`, including 4,523 audit rows and five daily risk baselines. The backup contained zero paper orders, fills, or funding rows. A separate Windows fixture verified restoration with a persisted halt and a fill row. Keep the actual receipt under `data/terminal-restore-drill-20261202-235520/receipt.json`.
 
-The tool verifies snapshot and ledger preservation. The off-machine milestone also requires authorized protected transport, independent custody and verification of separately stored evidence. Record where the restore ran and check the captured evidence independently before closing the milestone. Snapshot hashing still reads the whole file into memory.
+On December 5 a separate Python SQLite implementation in Ubuntu WSL matched
+both digests and the six ledger table counts without opening the terminal.
+The readback is `data/terminal-restore-drill-20261202-235520/linux-independent-ledger-readback.json`,
+SHA-256 `4d7c0292123873542e3cbcfd8826634f25278b859fcd4f795e52a189fa2761a2`.
+Run `python3 -B research/verify_terminal_restore_inventory.py <restored.sqlite> <snapshot-sha256> <ledger-sha256>`
+with the two pins recorded in advance. This drill used the same physical PC.
+The separate paper [release journal restore](PAPER_RELEASE_MANIFEST.md#release-journal-backup-and-restore)
+also checks signed historical approvals and verifies that parking survives recovery.
+
+### Restore on a recovery host
+
+Run `inventory` on the source machine and retain its `snapshotSha256`, `snapshotBytes` and `ledgerSha256` separately from the backup object. Upload the verified source snapshot through the existing opt-in `verify-remote-backup.ts` command to a private remote authorized to hold terminal data. On the recovery host, configure its read-only rclone access to the same prefix and run the following command with the source-issued values.
+
+```powershell
+bun scripts/verify-terminal-restore.ts restore-remote <remote:path> <snapshot-sha256> <snapshot-bytes> <ledger-sha256> <new-directory>
+```
+
+The recovery command reads the single object named by the snapshot hash. It checks the remote type and byte count, independently hashes the temporary file, validates SQLite integrity, and compares the source-issued ledger digest. Only then does it create the recovery directory and independently verify the restored copy. The receipt includes the emergency halt state and the remote readback digest. The recovery path performs no upload or terminal activation. Record the recovery host and verify separately stored evidence before closing the off-machine milestone. Transport readback alone does not establish separate-host custody.
+
+The December 6 streaming drill reproduced the pinned 22,323,200-byte terminal snapshot locally. The restored ledger digest matched in Bun and an independent Python SQLite readback, including all 4,523 audit rows and the source halt state. The copies and receipts are under `data/terminal-restore-streaming-20261206`. A 134,217,745-byte synthetic file matched Python SHA-256 and increased process RSS by 3,018,752 bytes in one measured Windows run. This measures the hashing path. That run was local. The subsequent protected VM restore is documented below.
+
+### Protected terminal restore on algory-btc-observer
+
+The operator designated this Azure VM for the real December 1 terminal snapshot. Before transfer, the [Azure disk record](../data/terminal-restore-azure-b11cc818-e066-4342-8b7a-715d479064a1/azure-disk-and-ingress.json) and [guest mount record](../data/terminal-restore-azure-b11cc818-e066-4342-8b7a-715d479064a1/guest-preflight.json) bound the recovery directory to the VM's managed OS disk (server-side encryption with a platform-managed key). The Windows host kept the [December 2 receipt](../data/terminal-restore-drill-20261202-235520/receipt.json) and verified its previously recorded SHA-256 before transport. The snapshot traveled over host-key-verified SSH to a new private directory. The sealed backup and restored database are separate files, each mode `0600`, in directories mode `0700`.
+
+The [restore verification](../data/terminal-restore-azure-b11cc818-e066-4342-8b7a-715d479064a1/verification.json) matched snapshot `d6cae4322459bf7d39dd15b01e4e64be593c149e2ad9ba54da217124bbd75096` (22,323,200 bytes) and ledger `5bf14f71a5b42e5ee9b88f32067944e244fcf1d1c6f4e7ab8cd70a511893ad56`. Wrong snapshot and ledger pins were each rejected before a restore directory was created. An independent read-only process reopened the restored database, checked SQLite integrity and foreign keys, counted all six ledger tables, and found the recorded halt state (`false`). No terminal, account session or execution was started. The retained paths are recorded in the [backup readback](../data/terminal-restore-azure-b11cc818-e066-4342-8b7a-715d479064a1/backup-readback.json) and [restore receipt](../data/terminal-restore-azure-b11cc818-e066-4342-8b7a-715d479064a1/restore.json). This is a one-time recovery point, not a recurring backup or a release-journal attestation. After the restore, the VM [rejected the removed temporary key](../data/terminal-restore-azure-b11cc818-e066-4342-8b7a-715d479064a1/ssh-cleanup.json); the [Azure rule readback and Windows TCP check](../data/terminal-restore-azure-b11cc818-e066-4342-8b7a-715d479064a1/azure-ingress-cleanup.json) confirmed temporary SSH ingress was closed.
+
+The source manifest dates this recovery point to `2026-12-01T06:09:13.792Z`. Both files on the VM belonged to UID 1000. Guest preflight to independent database readback took 14.899 seconds on the VM clock, excluding access setup, cleanup and service restart. This drill sets neither an ongoing backup interval nor a service recovery-time target.
+
+To inspect the retained copy from an authorized session on the same VM, run the following read-only command. Use the pins from the separately retained December 2 receipt above. No new copy or writable SQLite session is needed.
+
+```sh
+cd "$HOME/algory-terminal-restore-b11cc818-e066-4342-8b7a-715d479064a1" &&
+python3 -B tools/verify_terminal_restore_inventory.py restored/restored.sqlite \
+  d6cae4322459bf7d39dd15b01e4e64be593c149e2ad9ba54da217124bbd75096 \
+  5bf14f71a5b42e5ee9b88f32067944e244fcf1d1c6f4e7ab8cd70a511893ad56
+```
+
+Expected: exit 0, the same two hashes, 22,323,200 bytes, and `terminalStarted: false`. The [staging script used for the drill](../data/terminal-restore-azure-b11cc818-e066-4342-8b7a-715d479064a1/stage_terminal_restore.py) and [verifier hashes](../data/terminal-restore-azure-b11cc818-e066-4342-8b7a-715d479064a1/verifier-pins.json) are retained alongside the receipt.
+
+The real rclone 1.76.0 CLI passed a loopback-only S3 fixture with a synthetic halted database. The drill verified immutable upload, bounded download, exact bytes, ledger equality and persisted halt. Point `ALGORY_TEST_RCLONE` to the locally verified rclone executable and run `bun test ./tests/verify-terminal-restore.test.ts` to repeat it. A separate-host verdict still requires execution on a separate host. [Rclone downloads](https://rclone.org/downloads/) · [S3 fixture transport](https://rclone.org/commands/rclone_serve_s3/)
 
 Critical health-alert/bot-halt/guard-pause notifications use a SQLite outbox populated transactionally from durable decision history, including while Telegram is unconfigured. Retries/backoff and delivery acknowledgements survive restart and ring eviction. Critical attempts take priority over informational floods. Telegram ok:false and transport timeouts fail delivery; failures are secret-sanitized. Delivery is at least once (possible duplicate after send-before-ack crash), not an operator incident acknowledgement. Status appears in /api/alerts under outbox. Configure an independent process/host monitor and second alert channel separately; a stopped host cannot deliver its own queued alerts.
 
@@ -77,6 +119,13 @@ bun test ./tests --timeout 20000
 bun run build
 bun run test:e2e
 ```
+
+Use the normal Windows test environment for real loopback sockets and junction
+fixtures. If the shell supplies an 8.3 alias in `TEMP` or `TMP`, set both for
+that shell to the directory returned by
+`bun -e "console.log(require('node:fs').realpathSync.native(require('node:os').tmpdir()))"`
+before running the tests. Archive tests deliberately refuse input paths with
+aliased ancestors.
 
 ## Completed verification
 

@@ -159,13 +159,35 @@ test('pair policy permits only separate ordered current-source short/sustained i
 });
 
 test('foundation missing evidence and failed clock stays structured and disabled without observers', async () => {
-  let calls = 0;
-  const result = await inspectFoundationGate(root, {}, async () => {
-    calls++; return { ...evaluateWindowsClock('win32', { exitCode: 38, stdout: 'service stopped', stderr: '' }),
-      phase: 'starting', observedAt: new Date().toISOString(), observedMono: 1 };
-  });
-  expect(calls).toBe(1); expect(result).toMatchObject({ ...safety, foundationEvidencePassed: false });
-  expect(result.failures).toHaveLength(4); expect(result.remainingGates).toHaveLength(6);
+  const fixture = await bundleFixture();
+  try {
+    let calls = 0;
+    const result = await inspectFoundationGate(fixture.working, {}, async () => {
+      calls++; return { ...evaluateWindowsClock('win32', { exitCode: 38, stdout: 'service stopped', stderr: '' }),
+        phase: 'starting', observedAt: new Date().toISOString(), observedMono: 1 };
+    });
+    expect(calls).toBe(1); expect(result).toMatchObject({ ...safety, foundationEvidencePassed: false });
+    expect(result.failures).toEqual([
+      'Missing current independently verified software review bundle',
+      'Current host-clock preflight failed; administrator-approved repair remains required',
+      'Missing separate short observation',
+      'Missing separate sustained observation',
+    ]);
+    expect(result.remainingGates).toHaveLength(6);
+  } finally { fixture.close(); }
+});
+
+test('foundation inspection detects source changes within its evidence interval', async () => {
+  const fixture = await bundleFixture();
+  try {
+    const result = await inspectFoundationGate(fixture.working, {}, async () => {
+      await Bun.write(join(fixture.working, 'scripts/fixture-change.ts'), 'export const changed = true;\n');
+      return { ...evaluateWindowsClock('win32', { exitCode: 38, stdout: 'service stopped', stderr: '' }),
+        phase: 'starting', observedAt: new Date().toISOString(), observedMono: 1 };
+    });
+    expect(result).toMatchObject({ ...safety, foundationEvidencePassed: false });
+    expect(result.failures).toContain('Sources changed during foundation inspection');
+  } finally { fixture.close(); }
 });
 
 test('unsafe foundation IDs fail before clock queries and cannot select arbitrary evidence paths', async () => {

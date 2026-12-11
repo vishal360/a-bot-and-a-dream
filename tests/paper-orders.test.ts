@@ -6,18 +6,21 @@ import { Store } from '../src/store';
 import { Operations } from '../src/operations';
 import { ExecutionRisk } from '../src/execution-risk';
 import { Paper } from '../src/paper';
+import { setPaperAutomationEnabled } from '../src/paper-automation-authorization';
+import { evaluateBtcExecution } from '../src/btc-execution-evaluator';
+import { fixture as replayFixture } from '../scripts/btc-evaluator-smoke';
 
-function fixture(path = ':memory:') {
+function fixture(path = ':memory:', session: { capital?: number; feeBps?: number; latencyMs?: number } = {}) {
   const store = new Store(path); new Operations(store, {} as any); new ExecutionRisk(store);
-  const state = { bid: 100, ask: 101, asks: 100, bids: 100, broken: false };
+  const state = { bid: 100, ask: 101, asks: 100, bids: 100, broken: false, minQuote: '0' };
   const request = (async (url: any) => {
     if (state.broken) throw new Error('Disconnected market data');
     return Response.json(String(url).includes('orderBookDetails')
-      ? { code: 200, order_book_details: [{ symbol: 'BTC', status: 'active', market_id: 1, supported_size_decimals: 5, supported_price_decimals: 2, min_base_amount: '.00001', min_quote_amount: '0', min_initial_margin_fraction: 500 }] }
+      ? { code: 200, order_book_details: [{ symbol: 'BTC', status: 'active', market_id: 1, supported_size_decimals: 5, supported_price_decimals: 2, min_base_amount: '.00001', min_quote_amount: state.minQuote, min_initial_margin_fraction: 500 }] }
       : { code: 200, bids: [{ price: String(state.bid), remaining_base_amount: String(state.bids) }], asks: [{ price: String(state.ask), remaining_base_amount: String(state.asks) }] });
   }) as typeof fetch;
   const paper = new Paper(store, request);
-  store.set('allocationPct', 100); store.set('paperSession', { ...store.get('paperSession'), latencyMs: 60 }); paper.configure({ enabled: true });
+  store.set('allocationPct', 100); store.set('paperSession', { ...store.get('paperSession'), latencyMs: 60, ...session }); paper.configure({ enabled: true });
   return { store, paper, state, request };
 }
 async function reserved(paper: Paper) {
@@ -25,6 +28,57 @@ async function reserved(paper: Paper) {
   throw new Error('Order never reserved');
 }
 const entry = (id: string, extra = {}) => ({ id, side: 'buy', quantity: 1, ...extra });
+
+test('real Paper and recorded-book replay agree on full reservation, moving minimums and partial settlement', async () => {
+  const input = replayFixture(), decision = input.hours[24].closeTime + 1;
+  const cases = [
+    { id: 'over-budget', minQuote: '100', bid: 101, ask: 102, capital: '10000', outcome: 'reservation-exceeded', error: 'reservation exceeded' },
+    { id: 'below-minimum', minQuote: '100', bid: 98, ask: 99, capital: '10000', outcome: 'below-minimum-quote', error: 'minimum quote amount' },
+    { id: 'cash-too-small', minQuote: '100', bid: 100, ask: 101, capital: '101.25', outcome: 'insufficient-cash', error: 'available cash' },
+    { id: 'legal-partial', minQuote: '100', bid: 100, ask: 101, capital: '10000', outcome: 'partial', error: null },
+  ] as const;
+  for (const sample of cases) {
+    const f = fixture(':memory:', { capital: Number(sample.capital), feeBps: 2.8, latencyMs: 120 });
+    try {
+      const askSize = sample.id === 'legal-partial' ? 0.5 : 1;
+      f.state.minQuote = sample.minQuote;
+      f.state.asks = askSize;
+      const promise = f.paper.order(entry(`v5-${sample.id}`));
+      let pending: ReturnType<typeof f.paper.status>['orderManagement'] | null = null;
+      if (sample.id !== 'cash-too-small') {
+        await reserved(f.paper);
+        pending = f.paper.status().orderManagement;
+        f.state.bid = sample.bid;
+        f.state.ask = sample.ask;
+      }
+      const result = await promise;
+      const book = (seq: number, receivedMs: number, bid: number, ask: number) => ({
+        seq, receivedMs, publicationMs: receivedMs - 20,
+        bids: [{ price: bid.toFixed(2), size: '100' }], asks: [{ price: ask.toFixed(2), size: String(askSize) }],
+      });
+      const trace = evaluateBtcExecution({ ...input,
+        market: { sizeDecimals: 5, priceDecimals: 2, minBaseAmount: '0.00001', minQuoteAmount: sample.minQuote },
+        observations: [book(1, decision - 100, 100, 101), book(2, decision + 150, sample.bid, sample.ask)],
+        config: { ...input.config, capital: sample.capital, orderQuantity: '1', feeBps: 2.8, latencyMs: 120, maxAttemptsPerIntent: 1 },
+      }).strategy.events;
+      const reservedEvent = trace.find(event => event.kind === 'reservation');
+      if (pending) expect(reservedEvent).toMatchObject({ notionalMicros: pending.notionalMicros, chargeMicros: pending.chargeMicros });
+      else expect(reservedEvent).toBeUndefined();
+      const attempt = trace.find(event => event.kind === 'attempt')!;
+      expect(attempt.outcome).toBe(sample.outcome);
+      if (sample.error) {
+        expect(result.status).toBe('rejected');
+        expect(result.error).toContain(sample.error);
+        expect(f.paper.summary().fillCount).toBe(0);
+      } else {
+        expect(result.status).toBe('partial-canceled');
+        expect(attempt).toMatchObject({ filledAtoms: '50000', quoteMicros: result.quoteMicros, feeMicros: result.feeMicros,
+          cashMicros: f.paper.summary().accounting.cashMicros });
+      }
+      expect(f.paper.status().orderManagement.reservations).toHaveLength(0);
+    } finally { f.store.db.close(); }
+  }
+}, 15000);
 
 test('durable reservation covers the entire request; duplicate reads never reserve or execute twice', async () => {
   const f = fixture();
@@ -80,6 +134,47 @@ test('disconnect, price gap and kill switch during latency reject atomically and
       expect((f.store.db.query('SELECT COUNT(*) AS n FROM paper_liquidity').get() as any).n).toBe(0);
     } finally { f.store.db.close(); }
   }
+});
+
+test('reauthorizing paper or automation and clearing a halt never revive an admitted opening order', async () => {
+  for (const mode of ['paper', 'fleet', 'agent', 'halt'] as const) {
+    const f = fixture(':memory:', { latencyMs: 180 });
+    try {
+      const scope = mode === 'fleet' || mode === 'agent' ? mode : null;
+      if (scope) setPaperAutomationEnabled(f.store, scope, true);
+      f.store.set('agentAllocationPct', 100);
+      const order = { id: `reauth-${mode}-01`, side: 'buy' as const, quantity: .01 };
+      const completion = mode === 'fleet' ? f.paper.botOrder({ ...order, symbol: 'BTC', leverage: 1, botId: 'fleet-pause-test', reason: 'test' }) :
+        mode === 'agent' ? f.paper.agentOrder({ ...order, agentId: 'agent-pause-test', reason: 'test' }) : f.paper.order(order);
+      await reserved(f.paper);
+      if (scope) {
+        setPaperAutomationEnabled(f.store, scope, false);
+        setPaperAutomationEnabled(f.store, scope, true);
+      } else if (mode === 'paper') {
+        f.paper.configure({ enabled: false });
+        f.paper.configure({ enabled: true });
+      } else {
+        f.store.halt();
+        f.store.reset();
+      }
+      const result = await completion;
+      expect(result).toMatchObject({ status: 'rejected', error: expect.stringContaining(mode === 'halt' ? 'Emergency halt interrupted' : 'authorization changed') });
+      expect(f.paper.summary().fillCount).toBe(0);
+      expect(f.paper.status().orderManagement.reservations).toHaveLength(0);
+    } finally { f.store.db.close(); }
+  }
+});
+
+test('clearing a halt during data acquisition cannot authorize an order submitted while halted', async () => {
+  const f = fixture();
+  try {
+    f.store.halt();
+    const completion = f.paper.order(entry('halted-at-submission-01'));
+    f.store.reset();
+    expect(await completion).toMatchObject({ status: 'rejected', error: 'Paper activation required or risk halt latched at submission' });
+    expect(f.paper.summary().fillCount).toBe(0);
+    expect(f.paper.status().orderManagement.reservations).toHaveLength(0);
+  } finally { f.store.db.close(); }
 });
 
 test('nonmarketable limit cancels with no fill and releases its budget', async () => {

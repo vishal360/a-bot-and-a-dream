@@ -5,7 +5,8 @@ type Rate = { inputMicrosPerMillion: number; outputMicrosPerMillion: number; cac
 type Policy = { version: string; dailyMicros: number; models: Record<string, Rate> };
 type Reservation = { id: string; rate: Rate | null };
 type Usage = { prompt: number; cached: number; output: number; thoughts: number };
-type Outcome = 'response' | 'http-error' | 'transport-error';
+type Outcome = 'response' | 'unverified-model' | 'http-error' | 'transport-error';
+const hasResponseBody = (outcome: string | null) => outcome === 'response' || outcome === 'unverified-model';
 export class AgentSpendBlocked extends Error {}
 
 const modelName = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,95}$/;
@@ -34,7 +35,7 @@ function parsePolicy(text: string): Policy {
   return { version: policy.version, dailyMicros: policy.dailyMicros, models: rates };
 }
 
-function geminiUsage(raw: unknown): Usage | null {
+export function normalizeGeminiUsage(raw: unknown): Usage | null {
   const metadata = fields(raw);
   if (!metadata) return null;
   const { promptTokenCount: prompt, totalTokenCount: total } = metadata;
@@ -53,12 +54,43 @@ function estimateMicros(usage: Usage, rate: Rate): number {
   return Number((weighted + 999_999n) / 1_000_000n);
 }
 
+export type ShadowPricingPin = Readonly<{ bytes: Uint8Array; sha256: string }>;
+
+/** Synthetic, single-model role: obtain the expected card independently of the snapshot being priced. */
+function readFrozenShadowPricing(pin: ShadowPricingPin) {
+  if (!(pin?.bytes instanceof Uint8Array) || pin.bytes.length > 32_768) throw new Error('Invalid frozen shadow pricing');
+  const bytes = new Uint8Array(pin.bytes);
+  if (sha256Hex(bytes) !== pin.sha256) throw new Error('Frozen shadow pricing differs from its independent pin');
+  const plan = fields(strictJsonParse(bytes));
+  if (!plan || Object.keys(plan).length !== 5 || plan.schema !== 'algory-shadow-model-pricing-fixture-v1' ||
+      typeof plan.role !== 'string' || !modelName.test(plan.role) || plan.provider !== 'gemini' || typeof plan.model !== 'string' || !modelName.test(plan.model) ||
+      !fields(plan.policy)) throw new Error('Invalid frozen shadow pricing scope');
+  const policy = parsePolicy(JSON.stringify(plan.policy));
+  const rate = policy.models[plan.model];
+  if (!rate) throw new Error('Frozen shadow pricing has no card for the dispatched model');
+  return { role: plan.role, model: plan.model, version: policy.version, rate };
+}
+
+type ShadowCostWindow = { role: string; from: string; to: string };
+type ShadowCostScope = ShadowCostWindow & { snapshotSha256: string };
+
+/** Read one frozen plan for all windows in a paired replay on the same snapshot. */
+export function shadowModelCostReadback(db: Database, snapshotSha256: string, pricing?: ShadowPricingPin) {
+  const frozen = pricing === undefined ? undefined : readFrozenShadowPricing(pricing);
+  return (window: ShadowCostWindow) => readShadowCostWindow(db, { ...window, snapshotSha256 }, frozen);
+}
+
+export function exportShadowModelCosts(db: Database, input: ShadowCostScope, pricing?: ShadowPricingPin) {
+  return shadowModelCostReadback(db, input.snapshotSha256, pricing)(input);
+}
+
 /** Window over the complete dedicated experiment role in a caller-pinned database snapshot. */
-export function exportShadowModelCosts(db: Database, input: { role: string; from: string; to: string; snapshotSha256: string }) {
+function readShadowCostWindow(db: Database, input: ShadowCostScope, frozen?: ReturnType<typeof readFrozenShadowPricing>) {
   if (!modelName.test(input.role) || !isIso(input.from) || !isIso(input.to) || input.from >= input.to ||
-      Date.parse(input.to) - Date.parse(input.from) > 86_400_000 || !/^[a-f0-9]{64}$/.test(input.snapshotSha256)) {
+      !/^[a-f0-9]{64}$/.test(input.snapshotSha256)) {
     throw new Error('Invalid shadow usage evidence window');
   }
+  if (frozen && frozen.role !== input.role) throw new Error('Invalid frozen shadow pricing scope');
   type LedgerRow = { id: string; day: string; created_at: string; provider: string; model: string; policy_version: string | null;
     rate: string | null; reserved_micros: number | null; outcome: string | null; usage: string | null; estimated_micros: number | null };
   const rows = db.query<LedgerRow, [string, string, string]>(`SELECT id, day, created_at, provider, model, policy_version,
@@ -69,16 +101,21 @@ export function exportShadowModelCosts(db: Database, input: { role: string; from
   const attempts = rows.map(row => {
     if (!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(row.id) || !isIso(row.created_at) || row.day !== row.created_at.slice(0, 10) ||
         row.provider !== 'gemini' || !modelName.test(row.model) ||
-        ![null, 'response', 'http-error', 'transport-error'].includes(row.outcome)) throw new Error('Invalid shadow usage ledger row');
+        ![null, 'response', 'unverified-model', 'http-error', 'transport-error'].includes(row.outcome)) throw new Error('Invalid shadow usage ledger row');
     const rate = row.rate === null ? null : rateOf(strictJsonParse(new TextEncoder().encode(row.rate)));
     if (row.rate !== null && (!rate || row.reserved_micros !== rate.reserveMicros || !row.policy_version || !modelName.test(row.policy_version))) {
       throw new Error('Invalid stored shadow rate');
     }
+    if (frozen) {
+      if (row.model !== frozen.model) throw new Error('Shadow model differs from frozen dispatch');
+      if (!rate || row.policy_version !== frozen.version || rateKeys.some(key => rate[key] !== frozen.rate[key]))
+        throw new Error('Shadow rate differs from frozen card');
+    }
     const usage = row.usage === null ? null : fields(strictJsonParse(new TextEncoder().encode(row.usage)));
     const count = (n: unknown): n is number => within(n, 10_000_000);
     if (row.usage !== null && (!usage || Object.keys(usage).length !== 4 || !count(usage.prompt) || !count(usage.cached) ||
-        !count(usage.output) || !count(usage.thoughts) || usage.cached > usage.prompt || row.outcome !== 'response')) throw new Error('Invalid stored shadow token usage');
-    const estimated = rate && usage ? estimateMicros(usage as Usage, rate) : null;
+        !count(usage.output) || !count(usage.thoughts) || usage.cached > usage.prompt || !hasResponseBody(row.outcome))) throw new Error('Invalid stored shadow token usage');
+    const estimated = row.outcome === 'response' && rate && usage ? estimateMicros(usage as Usage, rate) : null;
     if (row.estimated_micros !== estimated) throw new Error('Model estimate does not match stored rates and usage');
     if (estimated === null) unpriced++;
     else total += BigInt(estimated);
@@ -147,8 +184,10 @@ export class AgentUsageLedger {
   }
 
   finish(reservation: Reservation, outcome: Outcome, metadata?: unknown) {
-    const usage = outcome === 'response' ? geminiUsage(metadata) : null;
-    const estimate = usage && reservation.rate ? estimateMicros(usage, reservation.rate) : null;
+    // A provider can report tokens for a different model. Keep its usage and the
+    // original reservation, but the requested model's rate cannot price that response.
+    const usage = hasResponseBody(outcome) ? normalizeGeminiUsage(metadata) : null;
+    const estimate = outcome === 'response' && usage && reservation.rate ? estimateMicros(usage, reservation.rate) : null;
     const result = this.db.query(`UPDATE agent_model_attempts SET outcome=?, usage=?, estimated_micros=?
       WHERE id=? AND outcome IS NULL`).run(outcome, usage ? JSON.stringify(usage) : null, estimate, reservation.id);
     if (result.changes !== 1) throw new Error('Model attempt accounting could not be finalized exactly once');

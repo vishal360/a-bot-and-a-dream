@@ -7,10 +7,11 @@ import { strictJsonParse } from './paper-release-manifest';
 import { parseUtcWindow } from './research-holdouts';
 import type { HoldoutRegistration } from './research-trials';
 import { evaluateBtcTrialScenarios } from './btc-trial-scenarios';
+import type { BtcVenueMarkGrid } from './btc-venue-marks';
 
 const paths = {
   protocol: 'protocolBytes', binding: 'bindingBytes', 'fee-artifact': 'feeArtifactBytes',
-  'candles-5m': 'candleBytes', observations: 'observationBytes', 'funding-history': 'fundingBytes',
+  'candles-5m': 'candleBytes', observations: 'observationBytes', 'funding-history': 'fundingBytes', 'venue-marks': 'venueMarkBytes',
 } as const satisfies Record<InputDigest['role'], keyof PreflightInput>;
 const roles = Object.keys(paths) as (keyof typeof paths)[];
 const hex = /^[a-f0-9]{64}$/;
@@ -22,6 +23,7 @@ function prepare(input: PreflightInput, registration: Registration) {
   const snapshot = { ...input, currentEngine: structuredClone(input.currentEngine) };
   for (const role of roles) {
     const key = paths[role], bytes = input[key];
+    if (role === 'venue-marks' && bytes === undefined) continue;
     if (!(bytes instanceof Uint8Array) || bytes.byteLength > BTC_PREFLIGHT_INPUT_LIMITS[role]) throw new Error(`Invalid ${role} snapshot bytes`);
     snapshot[key] = new Uint8Array(bytes);
   }
@@ -34,6 +36,13 @@ function prepare(input: PreflightInput, registration: Registration) {
   if (!uuid.test(registration.id) || registration.protocolSha256 !== preflight.protocol.sha256 || !window ||
       mapped.window.fromMs !== window.startMs || mapped.window.toMs !== window.endMs ||
       registration.engineSha256 !== snapshot.currentEngine.hash) throw new Error('BTC input snapshot does not match the frozen registration');
+  // Check independently of the candidate's positions so input eligibility does not require scoring.
+  if (mapped.planSha256 !== null && preflight.facts.unmarkableBoundaries > 0) {
+    throw new Error(`BTC snapshot cannot support the committed statistics grid: ${preflight.facts.unmarkableBoundaries} unmarkable hourly boundaries`);
+  }
+  if (preflight.facts.unmarkableVenueBoundaries) {
+    throw new Error(`BTC snapshot cannot support the committed venue grid: ${preflight.facts.unmarkableVenueBoundaries} unmarkable hourly boundaries`);
+  }
   const manifest = {
     schema: 'algory-btc-input-snapshot-v1', registrationId: registration.id, protocolSha256: registration.protocolSha256,
     engineSha256: registration.engineSha256, window: registration.window, candlesObservedAtMs: snapshot.candlesObservedAtMs,
@@ -64,10 +73,12 @@ export function verifyBtcInputSnapshot(input: PreflightInput, registration: Regi
     const { identity, market, window, config } = structuredClone(mapped);
     return { identity, market, window, config, hours: aggregateCompleteHours(strictJsonParse(snapshot.candleBytes) as Parameters<typeof aggregateCompleteHours>[0]).bars,
       observations: strictJsonParse(snapshot.observationBytes) as EvaluatorInput['observations'],
-      funding: strictJsonParse(snapshot.fundingBytes) as EvaluatorInput['funding'] };
+      funding: strictJsonParse(snapshot.fundingBytes) as EvaluatorInput['funding'],
+      ...(snapshot.venueMarkBytes && { valuation: strictJsonParse(snapshot.venueMarkBytes) as BtcVenueMarkGrid }) };
   };
   return {
     manifestSha256: pinnedSha256, preflight: structuredClone(prepared.preflight), evaluatorInput,
+    usesVenueMarks: () => snapshot.venueMarkBytes !== undefined,
     /** Use private verified inputs and settings. Calling this requires separate admission authority. */
     evaluateCommittedScenarios() {
       const { planSha256, stressLatencyMs, bootstrap, thresholds } = mapped;

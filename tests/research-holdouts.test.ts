@@ -72,13 +72,34 @@ test('plan-only critic bounds trade capacity without treating warmup, the closin
   expect(check(26)).toMatchObject({ capacity: { executableDecisionHours: 1, theoreticalMaximumClosedRoundTrips: 0 } });
   expect(check(27)).toMatchObject({ status: 'screened', capacity: { executableDecisionHours: 2, theoreticalMaximumClosedRoundTrips: 1 },
     scope: { marketDataRead: false, resultsRead: false, scoring: false, holdoutAdmission: false } });
-  expect(check(84, 30)).toMatchObject({ status: 'changes-required', capacity: { theoreticalMaximumClosedRoundTrips: 29 } });
+  expect(check(84, 30)).toMatchObject({ status: 'changes-required', capacity: { theoreticalMaximumClosedRoundTrips: 29,
+    theoreticalMinimumWindowHoursForRequestedFloor: 85 } });
   expect(check(85, 30)).toMatchObject({ status: 'screened', capacity: { theoreticalMaximumClosedRoundTrips: 30 } });
   const open = plan(85);
   open.gates['funding-semantics'] = { status: 'open', reason: 'Account settlement is still missing.' };
   expect(critiqueBtcPlan(bytes(open)).findings.map(f => f.code)).toContain('open-funding-semantics');
   expect(critiqueBtcPlan(bytes({ ...open, returns: [] })).status).toBe('invalid-protocol');
   expect(() => critiqueBtcPlan(Buffer.from('{"x":1,"x":2}'))).toThrow();
+});
+
+test('one-use registry retains more than 1000 physical roll references', () => {
+  const dir = temp(), trials = new ResearchTrials(join(dir, 'trials.sqlite'));
+  try {
+    const reg = register(trials), rootCapture = crypto.randomUUID(), step = 6000;
+    const captures = Array.from({ length: 1200 }, (_, i) => {
+      const start = T0 + HOUR + i * step;
+      return capture(start, start + step, { captureId: i ? `${rootCapture}-r${i}` : rootCapture });
+    });
+    const facts = { captures };
+    expect(() => trials.admitHoldoutTrial(reg.id, admission(protocol(), { provenance: provenance({
+      captures: [{ ...captures[0], captureId: `${rootCapture}-r01` }, ...captures.slice(1)],
+    }) }))).toThrow('malformed');
+    expect(trials.holdout(reg.id).use).toBeNull();
+    const result = trials.admitHoldoutTrial(reg.id, admission(protocol(), { provenance: provenance(facts) }));
+    expect(result.use.provenance).toMatchObject({ captures: 1200, coverageFraction: 1 });
+    expect(trials.get(result.trial.id).inputs).toContainEqual(expect.objectContaining({ role: 'capture', ref: `capture:${rootCapture}-r1199` }));
+    expect(trials.verify(result.trial.id)).toBe(true);
+  } finally { trials.close(); rmSync(dir, { recursive: true, force: true }); }
 });
 
 test('plan-only CLI reads the supplied JSON without creating state or accepting extra evidence inputs', () => {

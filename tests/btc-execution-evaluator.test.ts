@@ -19,9 +19,10 @@ function funding(fromMs: number, toMs: number, value = '0.50000000', direction: 
 let seq = 0;
 const obs = (receivedMs: number, asks: [string, string][] = [['100010.0', '1.00000']], bids: [string, string][] = [['100000.0', '1.00000']], publicationMs = receivedMs - 100): BookObservation =>
   ({ seq: ++seq, receivedMs, publicationMs, bids: bids.map(([price, size]) => ({ price, size })), asks: asks.map(([price, size]) => ({ price, size })) });
+const reference = (decisionMs: number) => obs(decisionMs - 250);
 function base(over: Partial<EvaluatorInput> = {}, config: Partial<EvaluatorInput['config']> = {}): EvaluatorInput {
   const fromMs = T0, toMs = T0 + 30 * H;
-  return { identity: { venue: 'lighter', symbol: 'BTC', marketId: 1 }, market: { sizeDecimals: 5, priceDecimals: 1, minBaseAmount: '0.00100' },
+  return { identity: { venue: 'lighter', symbol: 'BTC', marketId: 1 }, market: { sizeDecimals: 5, priceDecimals: 1, minBaseAmount: '0.00100', minQuoteAmount: '10' },
     window: { fromMs, toMs }, hours: breakoutHours(), observations: [], funding: funding(fromMs, toMs),
     config: { capital: '10000', orderQuantity: '0.01000', feeBps: 2, latencyMs: 300, maxQuoteAgeMs: 2000, adverseCapBps: 10, maxDepthLevels: 5, attemptWindowMs: 600_000, maxAttemptsPerIntent: 3, ...config }, ...over };
 }
@@ -57,7 +58,7 @@ test('refuses unqualified inputs: identity, fee precision or bounds, order, cros
 test('BTC evaluator applies Standard and fractional published taker fees to exact fills', () => {
   const d = decisionOf(24);
   for (const [rate, feeMicros] of [[0, '0'], [0.5, '50005'], [2.8, '280028']] as const) {
-    const report = evaluateBtcExecution(base({ observations: [obs(d + 500)] }, { feeBps: rate }));
+    const report = evaluateBtcExecution(base({ observations: [reference(d), obs(d + 500)] }, { feeBps: rate }));
     const [attempt] = of(report.strategy.events, 'attempt');
     expect(attempt).toMatchObject({ outcome: 'filled', quoteMicros: '1000100000', feeMicros });
     expect(report.config.feeBps).toBe(rate);
@@ -73,11 +74,11 @@ test('no lookahead and explicit tie policy: only books published after the decis
   expect(of(early.events, 'skip').map(s => s.reason)).toEqual(['not-after-decision']);
   expect(early.terminal.positionAtoms).toBe('0');
   // Zero latency: a book received at the decision instant is still not eligible.
-  const zero = run([obs(d, undefined, undefined, d), obs(d + 50, undefined, undefined, d + 10)], 0);
+  const zero = run([reference(d), obs(d, undefined, undefined, d), obs(d + 50, undefined, undefined, d + 10)], 0);
   expect(of(zero.events, 'skip')[0]).toMatchObject({ t: d, reason: 'not-after-decision' });
   expect(of(zero.events, 'attempt')[0]).toMatchObject({ t: d + 50, outcome: 'filled', filledAtoms: '1000' });
   // Prefix invariance: books after the fill do not change earlier events.
-  const books = [obs(d + 400), obs(d + 2 * H)], full = run(books), prefix = run(books.slice(0, 1));
+  const books = [reference(d), obs(d + 400), obs(d + 2 * H)], full = run(books), prefix = run(books.slice(0, 2));
   const cut = prefix.events.findIndex(e => e.kind === 'intent-end') + 1;
   expect(cut).toBeGreaterThan(0);
   expect(full.events.slice(0, cut)).toEqual(prefix.events.slice(0, cut));
@@ -86,29 +87,57 @@ test('no lookahead and explicit tie policy: only books published after the decis
 test('a partial entry retains exposure and later intents reuse only depth exceeding cumulative consumption', () => {
   const d = decisionOf(24);
   const r = evaluateBtcExecution(base({ hours: breakoutHours([103]), observations: [
+    reference(d),
     obs(d + 400, [['100010.0', '0.00600']]),           // partial 0.006
-    obs(d + 800, [['100010.0', '0.00600']]),           // same level, already consumed: no eligible depth
+    obs(d + 800, [['100010.0', '0.00600']]),           // still cooling down
+    obs(d + 1400, [['100010.0', '0.00600']]),          // second reservation
+    obs(d + 1800, [['100010.0', '0.00600']]),          // same level, already consumed: no eligible depth
+    reference(d + H),
     obs(d + H + 400, [['100010.0', '0.00600']]),       // the next intent cannot reuse the consumed 0.006
-    obs(d + H + 800, [['100010.0', '0.01000']]),       // cumulative available depth increases by 0.004
+    obs(d + H + 1400, [['100010.0', '0.00600']]),      // retry reservation at the same tick
+    obs(d + H + 1800, [['100010.0', '0.01000']]),      // cumulative available depth increases by 0.004
   ] })).strategy;
   const attempts = of(r.events, 'attempt');
   expect(attempts.map(a => [a.outcome, a.filledAtoms])).toEqual([['partial', '600'], ['no-eligible-depth', '0'], ['no-eligible-depth', '0'], ['filled', '400']]);
+  expect(of(r.events, 'reservation').slice(0, 2).map(r => r.t)).toEqual([d, d + 1400]);
   expect(of(r.events, 'decision').find(e => e.t === d + H)).toMatchObject({ positionAtoms: '600', intent: { side: 'buy', atoms: '400' } });
   expect(attempts[0].quoteMicros).toBe('600060000'); // 0.006 * 100010.0 USDC
   expect(attempts[0].feeMicros).toBe('120012');      // 2 bps, rounded up
   expect(r.terminal.positionAtoms).toBe('1000');
 });
 
+test('a consumed ask reopens only after a causal opposite quote and a newer revisit', () => {
+  const d = decisionOf(24), atOld = [['100010.0', '0.00600']] as [string, string][];
+  const higher = [['100030.0', '0.00100']] as [string, string][];
+  const crossed = [['100010.0', '1.00000']] as [string, string][];
+  const confirmed = obs(d + 5400, higher, crossed);
+  const lane = evaluateBtcExecution(base({ observations: [
+    { ...reference(d), seq: 0 },
+    { ...obs(d + 400, atOld), seq: 1 },
+    { ...obs(d + 1400, higher), seq: 2 },                 // missing ask without an opposite crossing
+    { ...obs(d + 1800, atOld), seq: 3 },                  // still consumed
+    { ...obs(d + 3100, higher, crossed, d + 950), seq: 4 }, // stale crossing
+    { ...confirmed, seq: 5 },                             // confirmed crossing
+    { ...obs(d + 5800, atOld, undefined, confirmed.publicationMs), seq: 6 }, // older than submission
+    { ...obs(d + 5900, atOld), seq: 7 },
+  ] }, { maxAttemptsPerIntent: 10 })).strategy;
+  expect(of(lane.events, 'liquidity-release')).toEqual([{ kind: 'liquidity-release', t: d + 5400, seq: 5, side: 'buy', price: '100010.0', atoms: '600' }]);
+  expect(of(lane.events, 'attempt').find(x => x.seq === 3)?.outcome).toBe('no-eligible-depth');
+  expect(of(lane.events, 'skip').find(x => x.seq === 6)?.reason).toBe('not-after-decision');
+  expect(of(lane.events, 'attempt').at(-1)).toMatchObject({ seq: 7, outcome: 'filled', filledAtoms: '400' });
+});
+
 test('missed and stale quotes: retries only on later eligible books, bounded by attempts and deadline', () => {
   const d = decisionOf(24);
   const r = evaluateBtcExecution(base({ observations: [
+    reference(d),
     obs(d + 2500, undefined, undefined, d + 100),           // published after the decision but 2.4 s old: stale
     obs(d + 2600, undefined, undefined, d + 2700),          // publication after receipt
     obs(d + 2800),                                          // first eligible book: one attempt
   ] })).strategy;
   expect(of(r.events, 'skip').map(s => s.reason)).toEqual(['stale', 'publication-after-receipt']);
   expect(of(r.events, 'attempt')).toHaveLength(1);
-  const missed = evaluateBtcExecution(base({ observations: [obs(d + 400, [['100010.0', '0.00100']]), obs(d + 500, [['100010.0', '0.00100']]), obs(d + 600, [['100010.0', '0.00100']]), obs(d + 700, [['100020.0', '1.00000']])] },
+  const missed = evaluateBtcExecution(base({ observations: [reference(d), obs(d + 400, [['100010.0', '0.00100']]), obs(d + 1400, [['100010.0', '0.00100']]), obs(d + 1800, [['100010.0', '0.00100']]), obs(d + 2800, [['100020.0', '1.00000']])] },
     { maxAttemptsPerIntent: 2 })).strategy;
   expect(of(missed.events, 'attempt').map(a => a.outcome)).toEqual(['partial', 'no-eligible-depth']);
   expect(of(missed.events, 'intent-end')[0]).toMatchObject({ reason: 'attempt-limit', remainingAtoms: '900', attempts: 2 });
@@ -120,11 +149,18 @@ test('missed and stale quotes: retries only on later eligible books, bounded by 
 
 test('depth cap and insufficient cash refuse fills without inventing liquidity', () => {
   const d = decisionOf(24);
-  const capped = evaluateBtcExecution(base({ observations: [obs(d + 400, [['100010.0', '0.00500'], ['100200.0', '1.00000']])] }, { adverseCapBps: 10, maxAttemptsPerIntent: 1 })).strategy;
+  const capped = evaluateBtcExecution(base({ observations: [reference(d), obs(d + 400, [['100010.0', '0.00500'], ['100200.0', '1.00000']])] }, { adverseCapBps: 10, maxAttemptsPerIntent: 1 })).strategy;
   expect(of(capped.events, 'attempt')[0]).toMatchObject({ outcome: 'partial', filledAtoms: '500', executions: [{ price: '100010.0', atoms: '500' }] });
-  const poor = evaluateBtcExecution(base({ observations: [obs(d + 400)] }, { capital: '100' })).strategy;
-  expect(of(poor.events, 'attempt')[0]).toMatchObject({ outcome: 'insufficient-cash', filledAtoms: '0' });
+  const poor = evaluateBtcExecution(base({ observations: [reference(d), obs(d + 400)] }, { capital: '100' })).strategy;
+  expect(of(poor.events, 'attempt')[0]).toMatchObject({ stage: 'admission', outcome: 'insufficient-cash', filledAtoms: '0' });
   expect(poor.terminal).toMatchObject({ positionAtoms: '0', cashMicros: '100000000' });
+});
+
+test('a delayed first quote starts a reservation and cannot satisfy its own latency', () => {
+  const d = decisionOf(24), first = obs(d + 400), early = obs(d + 650), next = obs(d + 800);
+  const lane = evaluateBtcExecution(base({ observations: [first, early, next] })).strategy;
+  expect(of(lane.events, 'reservation')).toEqual([expect.objectContaining({ t: d + 400, seq: first.seq })]);
+  expect(of(lane.events, 'attempt')).toEqual([expect.objectContaining({ t: d + 800, seq: next.seq, outcome: 'filled' })]);
 });
 
 test('funding settles on pre-fill inventory at equal timestamps, through bar gaps and across an attempted exit', () => {
@@ -133,7 +169,9 @@ test('funding settles on pre-fill inventory at equal timestamps, through bar gap
   const hours = [...breakoutHours(), hour(27, 103)];
   const exitDecision = decisionOf(27);
   const r = evaluateBtcExecution(base({ hours, observations: [
+    reference(d),
     obs(d + 400),                                                     // entry 0.01
+    reference(exitDecision),
     obs(exitDecision, [['100010.0', '1.00000']], [['100000.0', '0.00400']], exitDecision + 0), // same ms as funding and decision: not eligible
     obs(exitDecision + 400, undefined, [['100000.0', '0.00400']]),    // partial exit 0.004
   ] })).strategy;
@@ -152,12 +190,13 @@ test('funding settles on pre-fill inventory at equal timestamps, through bar gap
 
 test('baselines use the same window and fill model; open positions are reported without a terminal fill', () => {
   const d0 = decisionOf(0), d = decisionOf(24);
-  const result = evaluateBtcExecution(base({ observations: [obs(d0 + 400), obs(d + 400)] }));
+  const result = evaluateBtcExecution(base({ observations: [obs(d0 + 400), reference(d), obs(d + 400)] }));
   expect(result.baselines.flat).toMatchObject({ cashMicros: '10000000000', positionAtoms: '0' });
   expect(result.baselines.flat.equityGrid).toHaveLength(31);
   expect(result.baselines.flat.equityGrid.every(p => p.equityMicros === '10000000000')).toBe(true);
   const long = result.baselines.fundedLong;
-  expect(of(long.events, 'attempt')[0]).toMatchObject({ t: d0 + 400, outcome: 'filled', filledAtoms: '1000' });
+  expect(of(long.events, 'attempt')[0]).toMatchObject({ t: d + 400, outcome: 'filled', filledAtoms: '1000' });
+  expect(of(long.events, 'funding').filter(event => event.t <= d).every(event => event.paymentMicros === '0')).toBe(true);
   expect(of(long.events, 'decision').every(e => e.target === 'long')).toBe(true);
   expect(long.terminal).toMatchObject({ positionAtoms: '1000', markFreshness: 'unknown' });
   expect(Number(long.summary.fundingMicros)).toBeLessThan(0);
@@ -169,7 +208,7 @@ test('baselines use the same window and fill model; open positions are reported 
 });
 
 test('deterministic, non-mutating, and isolated from runtime paths', () => {
-  const d = decisionOf(24), input = base({ observations: [obs(d + 400), obs(d + 800)] }), copy = structuredClone(input);
+  const d = decisionOf(24), input = base({ observations: [reference(d), obs(d + 400), obs(d + 800)] }), copy = structuredClone(input);
   const a = evaluateBtcExecution(input), b = evaluateBtcExecution(input);
   expect(input).toEqual(copy);
   expect(a.resultSha256).toBe(b.resultSha256);
@@ -184,21 +223,21 @@ test('deterministic, non-mutating, and isolated from runtime paths', () => {
 
 test('review 1: attempts log the pre-fill request, stop below the venue minimum, and the deadline is exclusive', () => {
   const d = decisionOf(24);
-  const partial = evaluateBtcExecution(base({ observations: [obs(d + 400, [['100010.0', '0.00600']]), obs(d + 800, [['100020.0', '1.00000']])] })).strategy;
+  const partial = evaluateBtcExecution(base({ observations: [reference(d), obs(d + 400, [['100010.0', '0.00600']]), obs(d + 1400), obs(d + 1800, [['100020.0', '1.00000']])] })).strategy;
   expect(of(partial.events, 'attempt').map(a => [a.requestedAtoms, a.filledAtoms])).toEqual([['1000', '600'], ['400', '400']]);
-  const tiny = evaluateBtcExecution(base({ observations: [obs(d + 400, [['100010.0', '0.00950']]), obs(d + 800, [['100020.0', '1.00000']])] })).strategy;
+  const tiny = evaluateBtcExecution(base({ observations: [reference(d), obs(d + 400, [['100010.0', '0.00950']]), obs(d + 800, [['100020.0', '1.00000']])] })).strategy;
   expect(of(tiny.events, 'attempt')).toHaveLength(1);
   expect(of(tiny.events, 'intent-end')[0]).toMatchObject({ reason: 'below-minimum', remainingAtoms: '50', attempts: 1 });
   const edge = evaluateBtcExecution(base({ observations: [obs(d + 600_000), obs(d + 600_001)] })).strategy;
   expect(of(edge.events, 'attempt')).toHaveLength(0);
   expect(of(edge.events, 'intent-end')[0]).toMatchObject({ reason: 'deadline', t: d + 600_000 });
-  const before = evaluateBtcExecution(base({ observations: [obs(d + 599_999)] })).strategy;
+  const before = evaluateBtcExecution(base({ observations: [reference(d), obs(d + 599_999)] })).strategy;
   expect(of(before.events, 'attempt')[0]).toMatchObject({ t: d + 599_999, outcome: 'filled' });
 });
 
 test('review 2: marks need publication <= receipt <= boundary and freshness at the boundary; otherwise unknown and null', () => {
   const d = decisionOf(24), g = d + H, toMs = T0 + 30 * H;
-  const grid = (books: BookObservation[]) => evaluateBtcExecution(base({ observations: books })).strategy.equityGrid;
+  const grid = (books: BookObservation[]) => evaluateBtcExecution(base({ observations: [{ ...reference(d), seq: 0 }, ...books] })).strategy.equityGrid;
   const point = (pts: ReturnType<typeof grid>, t: number) => pts.find(p => p.t === t)!;
   // Fresh book received exactly at the boundary is used, after the same-timestamp funding.
   const fresh = grid([obs(d + 400), obs(g, [['100010.0', '1.00000']], [['100005.0', '1.00000']], g - 100)]);
@@ -212,31 +251,32 @@ test('review 2: marks need publication <= receipt <= boundary and freshness at t
   const future = grid([obs(d + 400), obs(g - 1500, undefined, undefined, g - 1600), obs(g - 100, undefined, undefined, g)]);
   expect(point(future, g)).toMatchObject({ markStatus: 'observed-within-freshness', markPublicationMs: g - 1600 });
   // Terminal: no fresh book at toMs means unknown exposure value.
-  const end = evaluateBtcExecution(base({ observations: [obs(d + 400), obs(toMs - 500, undefined, undefined, toMs - 600)] })).strategy;
+  const end = evaluateBtcExecution(base({ observations: [reference(d), obs(d + 400), obs(toMs - 500, undefined, undefined, toMs - 600)] })).strategy;
   expect(end.terminal).toMatchObject({ markFreshness: 'observed-within-freshness', indicativeBidValueMicros: '1000000000' });
-  expect(evaluateBtcExecution(base({ observations: [obs(d + 400), obs(toMs - 500, undefined, undefined, toMs - 2600)] })).strategy.terminal)
+  expect(evaluateBtcExecution(base({ observations: [reference(d), obs(d + 400), obs(toMs - 500, undefined, undefined, toMs - 2600)] })).strategy.terminal)
     .toMatchObject({ markFreshness: 'unknown', indicativeBidValueMicros: null });
 });
 
-test('review 3: the funded benchmark starts at the first eligible book after the window start, independent of strategy bars', () => {
-  // Strategy bars start at hour 3, so the strategy's first decision is T0 + 4h; the benchmark decides every hour from T0.
-  const hours = [...Array(24).fill(100), 102].map((c, i) => hour(i + 3, c));
-  const r = evaluateBtcExecution(base({ hours, observations: [obs(T0 + 200), obs(T0 + 400, [['100010.0', '0.00600']]), obs(T0 + H + 400, [['100020.0', '0.00400']])] }));
+test('review 3: the funded benchmark respects delayed warmup without waiting for a buy signal', () => {
+  const hours = Array(25).fill(100).map((c, i) => hour(i + 3, c)), first = T0 + 28 * H;
+  const r = evaluateBtcExecution(base({ hours, observations: [obs(T0 + 200), reference(first),
+    obs(first + 400, [['100010.0', '0.00600']]), reference(first + H), obs(first + H + 400, [['100020.0', '0.00400']])] }));
   const long = r.baselines.fundedLong;
-  expect(of(long.events, 'decision')[0]).toMatchObject({ t: T0, action: 'benchmark-long', intent: { side: 'buy', atoms: '1000' } });
-  expect(of(long.events, 'attempt').map(a => [a.t, a.requestedAtoms, a.filledAtoms])).toEqual([[T0 + 400, '1000', '600'], [T0 + H + 400, '400', '400']]);
-  expect(of(long.events, 'decision')).toHaveLength(30);
+  expect(of(long.events, 'decision')[0]).toMatchObject({ t: first, action: 'benchmark-long', intent: { side: 'buy', atoms: '1000' } });
+  expect(of(long.events, 'attempt').map(a => [a.t, a.requestedAtoms, a.filledAtoms])).toEqual([[first + 400, '1000', '600'], [first + H + 400, '400', '400']]);
+  expect(of(long.events, 'decision')).toHaveLength(2);
   expect(of(r.strategy.events, 'decision')[0].t).toBe(T0 + 4 * H);
   expect(of(r.strategy.events, 'attempt')).toHaveLength(0);
   expect(long.terminal).toMatchObject({ positionAtoms: '1000', markFreshness: 'unknown', indicativeBidValueMicros: null });
   expect(long.roundTrips).toEqual([]);
-  expect(long.openRoundTrip).toMatchObject({ openedMs: T0 + 400, closedMs: null, boughtAtoms: '1000', cashChangeMicros: null });
+  expect(long.openRoundTrip).toMatchObject({ openedMs: first + 400, closedMs: null, boughtAtoms: '1000', cashChangeMicros: null });
 });
 
 test('review 4: uniform UTC-hour equity grid and actual closed round trips', () => {
   const d = decisionOf(24), exit = decisionOf(26);
   const hours = breakoutHours([104, 90]);                       // bar 26 closes below the 12-hour low: signal flat
-  const r = evaluateBtcExecution(base({ hours, observations: [obs(d + 400), obs(exit + 400, [['100200.0', '1.00000']], [['100100.0', '1.00000']])] })).strategy;
+  const r = evaluateBtcExecution(base({ hours, observations: [reference(d), obs(d + 400), reference(exit),
+    obs(exit + 400, [['100200.0', '1.00000']], [['100100.0', '1.00000']])] })).strategy;
   const g = r.equityGrid;
   expect(g).toHaveLength(31);
   expect(g.map(p => p.t)).toEqual(Array.from({ length: 31 }, (_, i) => T0 + i * H));

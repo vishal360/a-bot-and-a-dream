@@ -77,6 +77,33 @@ test('retrying the same admission is idempotent; a changed identity under the sa
   } finally { trials.close(); rmSync(dir, { recursive: true, force: true }); }
 });
 
+test('a one-use research campaign admits exactly one process and leaves its claim spent', async () => {
+  const dir = temp(), id = crypto.randomUUID();
+  try {
+    // Initialize once so this only exercises the admission race.
+    new ResearchTrials(join(dir, 'trials.sqlite')).close();
+    const attempt = (i: number) => child(dir, `campaign-${i}.ts`, `
+      import { ResearchTrials, TRIALS_DB_ENV } from ${JSON.stringify(module)};
+      const db = new ResearchTrials(process.env[TRIALS_DB_ENV]!);
+      try { db.admit(${JSON.stringify(admission({ id }))}, { requireNew: true }); console.log('admitted'); }
+      catch (error) { console.log((error as Error).message); }
+      finally { db.close(); }`);
+    const runs = await Promise.all([attempt(0), attempt(1)].map(async p => {
+      const [stdout, code] = await Promise.all([new Response(p.stdout).text(), p.exited]);
+      expect(code).toBe(0);
+      return stdout.trim();
+    }));
+    expect(runs.sort()).toEqual(['Trial ID already admitted; this campaign does not repeat scoring', 'admitted']);
+    const trials = new ResearchTrials(join(dir, 'trials.sqlite'));
+    try {
+      expect(trials.get(id).status).toBe('started');
+      trials.finish(id, { status: 'interrupted' });
+      expect(() => trials.admit(admission({ id }), { requireNew: true })).toThrow('does not repeat scoring');
+      expect(trials.list()).toHaveLength(1);
+    } finally { trials.close(); }
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
 test('kinds and statuses count separately: a batch counts every candidate; reruns, cache hits and not-started work are not independent evaluations', () => {
   const dir = temp(), trials = new ResearchTrials(join(dir, 'trials.sqlite'));
   try {

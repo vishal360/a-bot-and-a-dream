@@ -27,3 +27,25 @@ src/lighter-trades.ts text eol=crlf
 src/paper-math.ts text eol=crlf
 src/path-safety.ts text eol=lf
 src/store.ts text eol=crlf
+
+# Preserve the upstream release bytes across chart builds on all platforms.
+src/web/vendor/*.mjs -text
+src/web/vendor/*.LICENSE -text
+src/web/vendor/*.NOTICE -text
+
+# Locked two-window study: the protocol verifies the published source bytes.
+research/item43_locked_replication_plan.json text eol=lf
+research/item43_locked_replication.py text eol=lf
+scripts/replay-btc-synthetic-replication.ts text eol=lf
+src/btc-stage-a.ts text eol=lf
+src/btc-stage-a-candidates.ts text eol=lf
+src/btc-statistics-worker.ts text eol=lf
+src/btc-statistics-input.ts text eol=lf
+src/btc-trial-decision.ts text eol=lf
+research/btc_trial_statistics.py text eol=lf
+research/verify_btc_funded_development.py text eol=lf
+research/item43_adjustment_gates.py text eol=lf
+research/item43_campaign_funded.py text eol=lf
+# These two retained sources have mixed endings; neither LF nor CRLF reproduces their pins.
+research/item43_selection_null.py -text
+research/verify_item43_after_cost_power.py -text

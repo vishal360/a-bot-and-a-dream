@@ -1,0 +1,46 @@
+{
+  "schema": "algory-item43-synthetic-power-plan-v1",
+  "families": 200,
+  "members": [
+    "A",
+    "B"
+  ],
+  "capitalMicros": 100000000,
+  "hours": 720,
+  "generator": "Python random.Random integer bits. Independent streams per family, common market, independent residual innovations per member. Each sign is +1 for getrandbits(1)==1 else -1.",
+  "firstSeed": 430000,
+  "seedStride": 10,
+  "streamOffsets": {
+    "market": 0,
+    "A": 1,
+    "B": 2
+  },
+  "market": "Hours 0..11 UTC: +40000; hours 12..23: -24000 micros of drift. Add 48000 times a fresh market sign each hour. Repeat for 30 days.",
+  "exposures": "Both members and the conditional control hold half of the funded hourly change in the first 12 hours of each day, zero in the second half. Fixed control holds one quarter every hour. Cash constant. 30 closed daily cycles.",
+  "residual": "Draw two initial signs before hour zero. Draw one sign per member per hour including inactive hours. During active hours only, add 24000 micros times sum of current and preceding two signs, plus the declared active-hour effect. No residual during inactive hours.",
+  "memberAEffectsActiveMicros": [
+    0,
+    4000,
+    12000
+  ],
+  "memberBEffectActiveMicros": 0,
+  "effects": "Paired scenarios reuse the same innovations, market and bootstrap draws. A alone receives the known edge. Mean effects across all hours: 0, 0.2, 0.6 bps of initial capital per hour.",
+  "controls": [
+    "conditional",
+    "fixed"
+  ],
+  "primaryControl": "conditional",
+  "negativeControl": "fixed is a comparator mismatch diagnostic, never an alternate promotion route",
+  "familyRule": "Nominal one-sided family alpha 0.05; Bonferroni across 2 members, one-sided 0.025 each = lower tail of two-sided 95% interval. A member must beat BOTH cash and the chosen control strictly; intersection-union, no extra split. Evaluate controls separately, never select the better.",
+  "bootstrap": {
+    "confidenceBps": 9500,
+    "meanBlockPeriods": 24,
+    "replications": 500,
+    "minimumPeriods": 720,
+    "minimumTrades": 25
+  },
+  "bootstrapSeed": "1429675 + family index; same within family across members, controls and effects",
+  "metrics": "For each control: global-null family false pass = A or B. For each positive effect: true detection = A passes; also report B false pass and any-member pass. Marginal two-sided 95% Wilson intervals across the 200 independent family draws per cell. Report every cell. Reuse invariant B results, never substitute any-member rate for power.",
+  "stop": "Run all 200, no interim selection, seed replacement, or retuning. Abort on unexpected worker status or invalid inputs. No economic score or new acceptance threshold.",
+  "workerSourceLfSha256": "9adda96b7e3fa1f598ed6275f6319dbd86fa62467953abe36208089f47f71bde"
+}

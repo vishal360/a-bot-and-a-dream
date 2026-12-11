@@ -49,6 +49,8 @@ export function paperBalance(fills: Fill[], capital: number, events: LedgerEvent
   let cash = units(capital, 6), quantity = 0n, basis = 0n, gross = 0n, fees = 0n, legacyFills = 0;
   let funding = 0n, transfers = 0n, liquidationFees = 0n;
   const inventory = new Map<string, { quantity: bigint; basis: bigint; entryFees: bigint; margin: bigint; leverage: number; funding: bigint }>();
+  const marketActorBasis = new Map<string, Map<string, bigint>>();
+  let unverifiedAgentAttribution = false;
   const daily = new Map<string, bigint>();
   const trades: ClosedTrade[] = [], tradeMicros: bigint[] = [], curve: { time: string; value: number; drawdown: number }[] = [];
   let peak = cash, maxDrawdown = 0;
@@ -112,6 +114,7 @@ export function paperBalance(fills: Fill[], capital: number, events: LedgerEvent
       quote = units((f.quantity * f.price).toFixed(6), 6); fee = units(f.fee.toFixed(6), 6); legacyFills++;
     }
     if (q <= 0n || quote <= 0n) throw new Error('Invalid paper economics');
+    if (f.botId.startsWith('agent-') && f.settlement?.version !== 2) unverifiedAgentAttribution = true;
     fees += fee;
     const leverage = f.settlement?.leverage ?? 1;
     if (!Number.isInteger(leverage) || leverage < 1 || leverage > 20) throw new Error('Invalid paper leverage');
@@ -122,6 +125,9 @@ export function paperBalance(fills: Fill[], capital: number, events: LedgerEvent
       if (p.quantity && p.leverage !== leverage) throw new Error('Cannot change leverage on an open position');
       const margin = (quote + BigInt(leverage) - 1n) / BigInt(leverage);
       cash -= margin + fee; p.margin += margin; p.leverage = leverage; p.quantity += f.side === 'buy' ? q : -q; p.basis += quote; p.entryFees += fee;
+      const actors = marketActorBasis.get(f.symbol) ?? new Map<string, bigint>();
+      actors.set(f.botId, (actors.get(f.botId) ?? 0n) + quote);
+      marketActorBasis.set(f.symbol, actors);
     }
     else {
       if (q > abs(p.quantity)) throw new Error('Paper ledger oversell');
@@ -131,6 +137,21 @@ export function paperBalance(fills: Fill[], capital: number, events: LedgerEvent
       const closingFees = q === held ? p.entryFees : p.entryFees * q / held;
       const closingMargin = q === held ? p.margin : p.margin * q / held;
       const closingFunding = q === held ? p.funding : floorDiv(p.funding * q, held);
+      // All actors share the same average-cost position. Charge its closing basis
+      // to contributors pro rata, including when a manual order or protection closes.
+      // Cumulative integer division apportions the full closing basis, including rounding.
+      if (closingBasis > 0n) {
+        const actors = marketActorBasis.get(f.symbol)!;
+        let runningBasis = 0n, released = 0n;
+        for (const [actor, actorBasis] of actors) {
+          runningBasis += actorBasis;
+          const allocated = runningBasis * closingBasis / p.basis;
+          const remaining = actorBasis - (allocated - released);
+          if (remaining) actors.set(actor, remaining);
+          else actors.delete(actor);
+          released = allocated;
+        }
+      }
       const pnl = sign * (quote - closingBasis), net = pnl - closingFees - fee + closingFunding;
       tradeMicros.push(net);
       trades.push({ id: f.id, account: f.account, botId: f.botId, symbol: f.symbol, time: f.time,
@@ -153,7 +174,11 @@ export function paperBalance(fills: Fill[], capital: number, events: LedgerEvent
   // Legacy scalar quantity is BTC only; never add quantities of different assets.
   quantity = inventory.get('BTC-USD')?.quantity ?? 0n;
   basis = [...inventory.values()].reduce((sum, p) => sum + p.basis, 0n);
-  return { cash, quantity, basis, inventory, gross, fees, funding, transfers, liquidationFees, realized: gross - fees + funding, legacyFills, daily, trades, tradeMicros, curve, maxDrawdown };
+  const actorBasis = new Map<string, bigint>();
+  for (const actors of marketActorBasis.values()) {
+    for (const [actor, amount] of actors) actorBasis.set(actor, (actorBasis.get(actor) ?? 0n) + amount);
+  }
+  return { cash, quantity, basis, inventory, actorBasis, unverifiedAgentAttribution, gross, fees, funding, transfers, liquidationFees, realized: gross - fees + funding, legacyFills, daily, trades, tradeMicros, curve, maxDrawdown };
 }
 
 export function markedMicros(quantity: bigint, price: number) {
@@ -196,7 +221,7 @@ export function paperAnalytics(fills: Fill[], marks: Mark[], capital: number, no
   };
   const margin = [...b.inventory.values()].reduce((sum, p) => sum + p.margin, 0n);
   // Per-actor attribution: closed legs belong to the actor that closed them; fees to the fill's actor.
-  // Mixed manual/bot/agent positions share one average position, so open P&L is not attributable.
+  // Open basis is allocated across contributors. Open P&L remains shared.
   const actorIds = [...new Set(fills.map(f => f.botId))].sort();
   const actorFees = new Map<string, bigint>();
   for (const f of fills) {
@@ -208,6 +233,7 @@ export function paperAnalytics(fills: Fill[], marks: Mark[], capital: number, no
     const wins = micros.filter(n => n > 0n).length;
     const actorFills = fills.filter(f => f.botId === actorId);
     return { botId: actorId, realized: dollars(micros.reduce((s, n) => s + n, 0n)), fees: dollars(actorFees.get(actorId) ?? 0n),
+      openNotionalUsd: dollars(b.actorBasis.get(actorId) ?? 0n),
       trades: closed.length, winRate: closed.length ? wins / closed.length : 0, unrealized: null as number | null, fills: actorFills.length,
       volume: actorFills.reduce((s, f) => s + (f.settlement ? Number(f.settlement.quoteMicros) : Number(units((f.quantity * f.price).toFixed(6), 6))) / 1e6, 0) };
   });

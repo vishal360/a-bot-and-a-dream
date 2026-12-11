@@ -1,14 +1,14 @@
 # BTC execution evaluator (P1A)
 
-`src/btc-execution-evaluator.ts` is a pure, deterministic research core. It replays the draft hourly breakout (`src/btc-hourly-breakout.ts`, `draft-2`) and two baselines against already-qualified inputs, and returns an auditable trace. It is not wired to any HTTP route, registry, CLI, Fleet or order path, reads no clock, and makes no network call. Its output is not economic evidence.
+`src/btc-execution-evaluator.ts` is a pure, deterministic research core. It replays the draft hourly breakout (`src/btc-hourly-breakout.ts`, `draft-2`) and two baselines against supplied inputs and returns an auditable trace. The offline smoke and isolated trial rehearsal call it. It reads no clock, makes no network call and has no order authority. Economic interpretation requires independent input qualification and trial admission.
 
-Tests: `tests/btc-execution-evaluator.test.ts` (inert synthetic fixtures only).
+Synthetic checks are in `tests/btc-execution-evaluator.test.ts` and `tests/paper-orders.test.ts`. The latter compares the actual Paper order path to recorded-book replay.
 
 ## API
 
 ```ts
 evaluateBtcExecution(input: EvaluatorInput) => {
-  version, purpose, identity, market, window, config, policies, rule,
+  version, purpose, identity, market, window, scoringStartMs, config, policies, rule,
   inputs: { hoursSha256, observationsSha256, observations, funding },
   strategy: LaneResult, baselines: { flat, fundedLong: LaneResult },
   caveats, resultSha256
@@ -22,7 +22,7 @@ The input is deep-copied before use and never mutated. Any unqualified input thr
 | Input | Requirement |
 |---|---|
 | `identity` | Exactly `{ venue: 'lighter', symbol: 'BTC', marketId: 1 }` |
-| `market` | `sizeDecimals`, `priceDecimals` integers 0..8; positive `minBaseAmount` at size precision |
+| `market` | `sizeDecimals`, `priceDecimals` integers 0..8; positive `minBaseAmount` at size precision; `minQuoteAmount` in exact USDC micros (nonnegative here and positive for bound trials) |
 | `window` | Hour-aligned UTC ms, `fromMs < toMs`, at most 750 hours (the funding validator's bound) |
 | `hours` | Complete aligned hourly bars, validated by `evaluateHourlyBreakout`; all inside the window |
 | `observations` | At most 200,000 observed book snapshots. `seq` strictly increasing, `receivedMs` non-decreasing and inside the window, `publicationMs` present. 1..200 levels per side; prices and sizes are decimal strings at exact market precision; bids strictly descending, asks strictly ascending; crossed or locked books refused |
@@ -40,12 +40,12 @@ The input is deep-copied before use and never mutated. Any unqualified input thr
 ## Policies (recorded in every result under `policies`)
 
 - **Decisions.** One decision at each closed hour, at `openTime + 1h`. The breakout signal is a target; the desired position is `orderQuantity` when the target is long, otherwise zero. A difference creates one intent. Differences below `minBaseAmount` are not traded and the exposure is kept.
-- **Tie and no lookahead.** An IOC may use an observation only if `publicationMs > decisionMs`, `receivedMs >= decisionMs + latencyMs` and `receivedMs > decisionMs`. A book published at the decision instant is not eligible, even with zero latency.
+- **Submission and execution.** Version 5 submits against a fresh reservation quote already observable at submission. If the decision has no fresh quote, it waits for one inside the intent window. A fill requires `publicationMs > submittedMs` and `receivedMs >= submittedMs + latencyMs`. The reservation quote cannot fill its own IOC.
 - **Freshness.** Eligible only if `0 <= receivedMs - publicationMs <= maxQuoteAgeMs`.
-- **Attempts.** At most one IOC per eligible observation. Ineligible observations are skipped (`not-after-decision`, `stale`, `publication-after-receipt`) and do not count. Retries happen only on later eligible observations, up to `maxAttemptsPerIntent`, and only strictly before `decisionMs + attemptWindowMs` (the deadline is exclusive). If a partial fill leaves a residual below `minBaseAmount`, the intent ends (`below-minimum`) and the exposure is kept. An intent also ends at the next decision or the window end. Each attempt logs `requestedAtoms` as the quantity requested before that fill.
+- **Attempts.** Each IOC has its own reservation and latency. A retry waits at least one second after the last completed attempt and submits on a new eligible observation. The deadline `decisionMs + attemptWindowMs` is exclusive. Admission rejections and settlement outcomes count toward `maxAttemptsPerIntent`. If a partial fill leaves a residual below `minBaseAmount`, the intent ends (`below-minimum`) and keeps the exposure. The next decision or the window end also ends the intent.
 - **Depth.** Levels beyond `adverseCapBps` from the best level, or beyond `maxDepthLevels`, are excluded. Fills use `matchIOC` unchanged: exact atoms, buys rounded up, proceeds rounded down, fees rounded up.
-- **Consumption.** Version 2 holds cumulative consumed atoms by side and price within each evaluation lane for the whole window, matching Paper's policy. A new intent or snapshot cannot reset those atoms. The independent funded benchmark uses its own accounting. The older capture replay treats level updates differently. [Paper parity evidence](PAPER_PARITY.md)
-- **Cash.** Cash collateral only: a buy whose cost plus fee exceeds cash is refused. No leverage, borrowing or shorting; sells never exceed the position.
+- **Consumption.** Version 4 fences consumed atoms by side and price until a fresh opposite best quote equals or passes that tick. A quote must have been published after the most recent fill receipt at the tick. A same-time or older revisit, a different snapshot ID, or omission from the visible depth cannot release those atoms. Both lanes record each release and retain independent consumption. [Paper parity evidence](PAPER_PARITY.md)
+- **Cash and venue minimum.** An opening IOC reserves the full request and fee using Paper's 50 bps opening collar and exact quote rounding. It can spend only the reserved and currently available cash. Check the requested quote notional at the best price before submission and again at settlement. A legal request can partially fill for less than the quote minimum. The evaluator is fully cash-collateralized and reductions use available inventory without reserving opening cash.
 - **Funding.** Each hourly row settles with `fundingPayment` on inventory held immediately before it. At equal timestamps the order is funding, then decision, then observations, so fills at a settlement instant never change that settlement. Settlement continues through bar gaps and across partial or missed exits.
 - **Marks.** A mark at boundary `B` uses the latest observation with `publicationMs <= receivedMs <= B`, and only if `B - publicationMs <= maxQuoteAgeMs`. A book published after its receipt is never a mark. Open exposure without such a mark has status `unknown` and null value. A flat position has status `flat` and its value is exact cash. Repricing is exact position × best bid, not an executable exit.
 - **Terminal.** No synthetic exit. Open positions are reported with the last observed quote; `markFreshness` and `indicativeBidValueMicros` follow the mark rule at `toMs`, so stale or missing marks give `unknown` and null.
@@ -55,13 +55,15 @@ The input is deep-copied before use and never mutated. Any unqualified input thr
 Both use the same window, decisions, fill model, funding and costs as the strategy.
 
 - **Flat:** cash equal to capital, no position.
-- **Funded long:** a long decision at every UTC hour from `fromMs`, independent of strategy bars and their gaps. It fills at the first eligible observation after `fromMs + latencyMs`, with the same `orderQuantity`, cash, IOC, retry and funding rules, and no terminal sale.
+- **Funded long:** stays in cash through the initial warmup. Its first long decision comes at `scoringStartMs`, the first candidate-eligible close inside the replay window, regardless of that bar's strategy target. It targets long at subsequent hourly closes with the same quantity, execution, cash and funding rules. Open inventory carries through the end of the window.
 
 The random long/flat null with matched exposure (see the preregistration discussion) is not implemented here.
 
+The v6 venue grid revalues both exposed lanes on the same cutoff after the cash, IOC, and funding timeline has been computed. A flat point is exact cash. An exposed point without a causal mark is unknown. The report pins the grid digest and retains indicative best-bid valuations alongside the venue-mark equity. Existing v5 inputs retain their best-bid semantics. [Source-bound venue marks](BTC_PREFLIGHT_BINDING.md#source-bound-venue-marks-in-v6)
+
 ## Output
 
-Each lane has `events` (funding, decision, skip, attempt, intent-end), a `terminal` state, a `summary` of counts, fees, funding and traded atoms, and:
+Each lane has `events` (funding, decision, reservation, skip, attempt, liquidity release, intent end), a `terminal` state, a `summary` of counts, fees, funding and traded atoms, and:
 
 - **`equityGrid`:** one point per UTC hour boundary from `fromMs` to `toMs` inclusive. The first point precedes all events and equals initial cash. Each later point follows every funding settlement, decision and receipt at or before its timestamp. Each point gives cash, position, mark status, mark bid and publication time, and `equityMicros` (cash plus best-bid repricing, exact cash when flat, null when the mark is unknown). The final point at `toMs` closes the half-open window; funding at `toMs` belongs to the next window and is excluded.
 - **`roundTrips`:** each opens with the first fill from zero position and closes when the position returns fully to zero. It records bought and sold atoms, quote and fee totals, funding settled in between, and `cashChangeMicros` (cash at close minus cash before the opening fill). An unfinished trip is reported once as `openRoundTrip` with null close values.
@@ -89,5 +91,5 @@ bun run scripts/btc-evaluator-smoke.ts --statistics
 - **Real inputs and holdout:** frozen preregistration, registry admission, and either proof the historical holdout was unused or a prospective holdout.
 - **Statistics and comparison:** the paired worker runs on synthetic fixtures. A preregistered decision rule and attempt-aware comparison still need their own evidence and enforcement.
 - **Fee evidence:** the evaluator accepts the declared Standard, Plus and Premium rates. Live account settings and venue settlement still need verification.
-- **Mechanics agreement:** compare actual evaluator and Paper traces from common qualified inputs, including order spacing, quote admission, minimum notional, margin and depth caps. Use the independent engine comparison for a separate check.
+- **Mechanics agreement:** the synthetic comparison exercises the full reserve, adverse repricing, the quote minimum, fractional fees, and a legal partial. The offline paired valuation audit matched 459 causal revaluations on retained snapshots. The source-bound v6 fixture reconciled 37 Paper ledger checkpoints with exact quote arithmetic. Qualified venue tapes for an eligible candidate, venue order timing and actual account funding remain open. [Paired valuation audit](PAPER_PARITY.md#paired-venue-mark-valuation)
 - **Funding semantics:** public history only; account settlement and venue corroboration remain unproven.

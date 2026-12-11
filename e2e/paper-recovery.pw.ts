@@ -1,11 +1,11 @@
 import { test, expect } from '@playwright/test';
 import { spawn } from 'node:child_process';
-import { cpSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
 test('baseline reconciliation restores manual activation and stale quotes survive reconnect', async ({ page }) => {
-  const dir = mkdtempSync(join(tmpdir(), 'dream-recovery-browser-'));
+  const dir = mkdtempSync(join(realpathSync.native(tmpdir()), 'dream-recovery-browser-'));
   cpSync(resolve('dist'), join(dir, 'dist'), { recursive: true });
   const port = 32000 + Math.floor(Math.random() * 10000), base = `http://127.0.0.1:${port}`;
   const child = spawn('bun', ['--preload', resolve('e2e/market-preload.ts'), resolve('src/server.ts')], { cwd: dir,

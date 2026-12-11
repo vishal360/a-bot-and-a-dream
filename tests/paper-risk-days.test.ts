@@ -16,6 +16,12 @@ const fill = (id: string, side: 'buy' | 'sell', price: number, time: string): Fi
 const entry = fill('entry', 'buy', 100, '2026-10-11T20:00:00Z');
 const exit = fill('exit', 'sell', 110, '2026-10-11T23:59:59Z');
 
+const time = '2026-10-11T21:00:00.000Z';
+const credit: FundingEvent = { version: 1, id: 'credit', symbol: 'BTC-USD', marketId: 1, timestamp: Date.parse(time) / 1000, time,
+  rate: '0.1', direction: 'short', valuePerUnit: '0.5', positionAtoms: '100000000', paymentMicros: '500000',
+  source: 'test', raw: {}, sha256: '', recordedAt: new Date(now - 100).toISOString() };
+const delayed = { ...credit, id: 'delayed', time: '2026-10-11T22:00:00.000Z', timestamp: credit.timestamp + 3600 };
+
 test('flat UTC boundaries reconstruct exact fixed-capital opening equity including prior fees', () => {
   const s = new Store(':memory:'); const days = new PaperRiskDays(s);
   try {
@@ -81,14 +87,17 @@ test('pre-funding v1 evidence reconciles only its exact original flat ledger has
   const s = new Store(':memory:'), days = new PaperRiskDays(s);
   try {
     const baseline = days.ensure(day, null, [entry, exit], session, now)!;
-    const { sha256: _sha, ...content } = baseline;
+    const { sha256: _sha, openingFundingIds: _ids, ...content } = baseline;
     content.evidenceSha256 = new Bun.CryptoHasher('sha256').update(JSON.stringify({ session, prior: [entry, exit], kind: baseline.kind, observedEquityMicros: null })).digest('hex');
     const old = { ...content, sha256: new Bun.CryptoHasher('sha256').update(JSON.stringify(content)).digest('hex') };
     s.db.query('UPDATE paper_risk_days SET payload=? WHERE day=?').run(JSON.stringify(old), day);
     s.set('paperBaselineHalt', true); s.audit('PAPER_BASELINE_HALT', 'Delayed funding changes');
     // Historical audit time can differ from this fixed fixture's day.
     s.set('paperBaselineIssue', { day, error: 'Delayed funding changes' });
-    expect(days.reconcile([entry, exit], session, { funding: [] }, now).effectiveEquityMicros).toBe(old.equityMicros);
+    const events = { funding: [delayed] }; // Fetch started before this v1 baseline existed.
+    expect(() => days.ensure(day, null, [entry, exit], session, now, events)).toThrow('Delayed funding');
+    expect(days.reconcile([entry, exit], session, events, now).effectiveEquityMicros).toBe('1008500000');
+    expect(days.ensure(day, null, [entry, exit], session, now, events)).toEqual(old);
     expect(days.get(day)).toEqual(old);
   } finally { s.db.close(); }
 });
@@ -224,3 +233,63 @@ test('corrupted baseline latches new paper exposure off across reset/restart but
     expect(restarted.summary().positions).toHaveLength(0); expect(s.get('paperBaselineHalt')).toBe(true);
   } finally { s.db.close(); }
 }, 10000);
+
+test('a funding fetch started before the baseline cannot settle behind its timestamp after restart', () => {
+  const s = new Store(':memory:');
+  try {
+    const days = new PaperRiskDays(s);
+    const baseline = days.ensure(day, null, [entry, exit], session, now, { funding: [credit] })!;
+    const resumed = new PaperRiskDays(s);
+    const events = { funding: [credit, delayed] };
+    expect(() => resumed.ensure(day, null, [entry, exit], session, now + 1, events)).toThrow('Delayed funding');
+    s.set('paperBaselineHalt', true);
+    s.set('paperBaselineIssue', { day, error: 'Delayed funding changes' });
+    const adjustment = resumed.reconcile([entry, exit], session, events, now + 2);
+    expect(adjustment.effectiveEquityMicros).toBe('1009000000');
+    expect(resumed.ensure(day, null, [entry, exit], session, now + 3, events)).toEqual(baseline);
+    expect(resumed.effective(day, events)).toBe('1009000000');
+    expect(() => resumed.ensure(day, null, [{ ...entry, reason: 'changed' }, exit], session, now + 4, events)).toThrow('provenance');
+    expect(() => resumed.ensure(day, null, [entry, exit], { ...session, capital: 999 }, now + 4, events)).toThrow('provenance');
+    expect(() => resumed.ensure(day, null, [entry, exit], session, now + 4, { funding: [delayed] })).toThrow('provenance');
+    expect(() => resumed.effective(day, { funding: [credit] })).toThrow('Delayed funding');
+    expect(() => resumed.ensure(day, null, [entry, exit], session, now + 4, { funding: [credit] })).toThrow('Delayed funding');
+    s.set('paperBaselineHalt', true);
+    s.set('paperBaselineIssue', { day, error: 'Delayed funding changes' });
+    for (const funding of [[credit], [credit, { ...delayed, source: 'changed' }]]) {
+      expect(() => resumed.reconcile([entry, exit], session, { funding }, now + 5)).toThrow('Previously reconciled funding');
+      expect(s.get('paperBaselineHalt')).toBe(true);
+    }
+  } finally { s.db.close(); }
+});
+
+test('funding-era v1 baselines without IDs preserve the original nonempty funding inventory', () => {
+  const s = new Store(':memory:'), days = new PaperRiskDays(s);
+  try {
+    const baseline = days.ensure(day, null, [entry, exit], session, now, { funding: [credit], cashFlows: [] })!;
+    const { sha256: _sha, openingFundingIds: _ids, ...content } = baseline;
+    const old = { ...content, sha256: new Bun.CryptoHasher('sha256').update(JSON.stringify(content)).digest('hex') };
+    s.db.query('UPDATE paper_risk_days SET payload=? WHERE day=?').run(JSON.stringify(old), day);
+    expect(days.ensure(day, null, [entry, exit], session, now, { funding: [credit] })).toEqual(old);
+    // No ID list and identical fetch clocks: the original nonempty subset cannot be proven by timestamp.
+    expect(() => days.ensure(day, null, [entry, exit], session, now, { funding: [credit, delayed] })).toThrow('provenance');
+    const events = { funding: [credit, { ...delayed, recordedAt: new Date(now + 1).toISOString() }] };
+    expect(() => days.ensure(day, null, [entry, exit], session, now + 2, events)).toThrow('Delayed funding');
+    s.set('paperBaselineHalt', true);
+    s.set('paperBaselineIssue', { day, error: 'Delayed funding changes' });
+    expect(days.reconcile([entry, exit], session, events, now + 2).effectiveEquityMicros).toBe('1009000000');
+    // Older reconciliation rows sealed the funding hash but did not list IDs either.
+    const row = s.db.query('SELECT payload FROM paper_risk_reconciliations WHERE day=?').get(day) as { payload: string };
+    const { sha256: _rsha, fundingIds: _rids, ...adjustment } = JSON.parse(row.payload);
+    const historical = { ...adjustment, sha256: new Bun.CryptoHasher('sha256').update(JSON.stringify(adjustment)).digest('hex') };
+    s.db.query('UPDATE paper_risk_reconciliations SET payload=? WHERE day=?').run(JSON.stringify(historical), day);
+    const resumed = new PaperRiskDays(s);
+    expect(resumed.ensure(day, null, [entry, exit], session, now + 3, events)).toEqual(old);
+    const next = { ...delayed, id: 'next', time: '2026-10-11T23:00:00.000Z', timestamp: delayed.timestamp + 3600,
+      recordedAt: new Date(now + 3).toISOString() };
+    const updated = { funding: [...events.funding, next] };
+    expect(() => resumed.ensure(day, null, [entry, exit], session, now + 4, updated)).toThrow('Delayed funding');
+    s.set('paperBaselineHalt', true);
+    s.set('paperBaselineIssue', { day, error: 'Delayed funding changes' });
+    expect(resumed.reconcile([entry, exit], session, updated, now + 4).effectiveEquityMicros).toBe('1009500000');
+  } finally { s.db.close(); }
+});

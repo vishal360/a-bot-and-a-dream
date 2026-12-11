@@ -17,8 +17,13 @@ import { feeBpsToPpm } from './fee-rate';
 import { fundingPayment } from './paper-ledger';
 import { FUNDING_HOUR_SECONDS, validateFundingHistory, type FundingHistoryInput, type FundingCoverage } from './replay-funding';
 import { BTC_HOURLY_BREAKOUT, evaluateHourlyBreakout, type SignalTarget } from './btc-hourly-breakout';
+import { clearedByOppositeQuote } from './book-liquidity';
+import { iocOpeningBudget, iocQuoteAtPrice, PAPER_IOC_RETRY_INTERVAL_MS } from './paper-ioc-budget';
+import { btcMarkedValueMicros, btcPriceAt } from './btc-valuation';
+import { BTC_VENUE_MARK_POLICY, validateBtcVenueMarkGrid, type BtcVenueMark, type BtcVenueMarkGrid } from './btc-venue-marks';
 
-export const BTC_EXECUTION_EVALUATOR_VERSION = 'btc-execution-evaluator/v3';
+export const BTC_EXECUTION_EVALUATOR_VERSION = 'btc-execution-evaluator/v5';
+export const BTC_VENUE_MARK_EVALUATOR_VERSION = 'btc-execution-evaluator/v6';
 export const BTC_IDENTITY = Object.freeze({ venue: 'lighter', symbol: 'BTC', marketId: 1 });
 const HOUR = 3_600_000;
 export const EVALUATOR_LIMITS = Object.freeze({
@@ -27,17 +32,17 @@ export const EVALUATOR_LIMITS = Object.freeze({
 });
 /** Declared policies, recorded in every result. */
 export const POLICIES = Object.freeze({
-  tie: 'An IOC may use an observation only if publicationMs > decisionMs and receivedMs >= decisionMs + latencyMs and receivedMs > decisionMs. Equal publication and decision times are not eligible, even with zero latency.',
+  tie: 'An IOC may use an observation only if publicationMs > submittedMs and receivedMs >= submittedMs + latencyMs. The reservation quote must already be observable at submission.',
   freshness: 'Eligible only if 0 <= receivedMs - publicationMs <= maxQuoteAgeMs; publication after receipt is not eligible.',
-  attempts: 'At most one IOC attempt per eligible observation; retries only on later eligible observations, up to maxAttemptsPerIntent, strictly before decisionMs + attemptWindowMs (exclusive deadline), and only while the residual is at least minBaseAmount. Ineligible observations are skipped, not attempts.',
+  attempts: 'Each submitted IOC takes a fresh reservation quote and its own latency. After a terminal attempt, a retry waits at least 1000 ms and uses the next eligible quote to reserve. Minimums, the attempt cap and the exclusive intent deadline apply.',
   reconciliation: 'At each closed-hour decision the desired position is orderQuantity when the target is long, else zero; any difference becomes one intent. Partial or missed fills leave exposure in place until a later decision.',
-  consumption: 'Each lane retains cumulative simulated consumption by side and price throughout the window, across intents and snapshots. Only size exceeding that consumption remains available at the level.',
+  consumption: 'A fresh book must have been published after the last consuming receipt and show the opposite best quote at or through the price before depth there can be reused. Missing or truncated levels and repeated snapshots do not release depth.',
   depth: 'Levels beyond adverseCapBps from the best level, or beyond maxDepthLevels, are excluded before matchIOC (which also applies its own 50 bps band).',
   funding: 'Hourly funding settles before any decision or fill at the same timestamp, on inventory held immediately before it, including through bar gaps.',
-  cash: 'Cash collateral only: a buy whose cost plus fee exceeds cash is refused; no leverage, borrowing or shorting.',
+  cash: 'A buy reserves the full request and fee using Paper’s 50 bps opening collar. Settlement must fit that reservation and available cash. Both submission and settlement check the requested quote minimum. Reductions reserve no opening cash.',
   terminal: 'No synthetic terminal fill: open positions are reported with the last observed quote and its freshness.',
   marks: 'A mark at boundary B uses the latest observation with publicationMs <= receivedMs <= B, and only if B - publicationMs <= maxQuoteAgeMs. Open exposure without such a mark has unknown equity (null). Repricing is exact position x best bid, not an executable exit.',
-  benchmark: 'The funded long benchmark decides long at every UTC hour from the window start, independent of strategy bars, with the same quantity, cash, IOC, retry and funding rules.',
+  benchmark: 'The funded long benchmark stays flat during initial warmup. It first targets long when the candidate can first decide, independent of the candidate’s target, then stays long with the same quantity and execution rules.',
   grid: 'One equity point per UTC hour boundary from fromMs to toMs. The first point precedes all events and equals initial cash. Each later point follows all funding, decisions and receipts at or before its timestamp. The final point at toMs closes the half-open window: funding at toMs belongs to the next window and is excluded.',
   roundTrips: 'A round trip opens with the first fill from zero position and closes when the position returns fully to zero; its cash change includes fills, fees and funding settled in between.',
 });
@@ -50,30 +55,37 @@ export type EvaluatorConfig = {
 };
 export type EvaluatorInput = {
   identity: { venue: string; symbol: string; marketId: number };
-  market: { sizeDecimals: number; priceDecimals: number; minBaseAmount: string };
+  market: { sizeDecimals: number; priceDecimals: number; minBaseAmount: string; minQuoteAmount: string };
   window: { fromMs: number; toMs: number };
   hours: Kline[]; observations: BookObservation[]; funding: FundingHistoryInput; config: EvaluatorConfig;
+  valuation?: BtcVenueMarkGrid;
 };
 type Side = 'buy' | 'sell';
 export type TraceEvent =
   | { kind: 'funding'; t: number; positionAtoms: string; valuePerUnit: string; direction: 'long' | 'short'; paymentMicros: string; cashMicros: string }
   | { kind: 'decision'; t: number; action: string; target: SignalTarget; positionAtoms: string; desiredAtoms: string; intent: { side: Side; atoms: string } | null; note?: string }
   | { kind: 'skip'; t: number; seq: number; reason: 'not-after-decision' | 'publication-after-receipt' | 'stale' }
+  | { kind: 'reservation'; t: number; seq: number; side: Side; requestedAtoms: string; notionalMicros: string; chargeMicros: string }
+  | { kind: 'liquidity-release'; t: number; seq: number; side: Side; price: string; atoms: string }
   | { kind: 'attempt'; t: number; seq: number; side: Side; requestedAtoms: string; filledAtoms: string; quoteMicros: string; feeMicros: string;
-      outcome: 'filled' | 'partial' | 'no-eligible-depth' | 'insufficient-cash'; executions: { price: string; atoms: string }[]; positionAtoms: string; cashMicros: string }
+      stage: 'admission' | 'settlement'; outcome: 'filled' | 'partial' | 'no-eligible-depth' | 'insufficient-cash' | 'below-minimum-quote' | 'reservation-exceeded';
+      executions: { price: string; atoms: string }[]; positionAtoms: string; cashMicros: string }
   | { kind: 'intent-end'; t: number; side: Side; remainingAtoms: string; attempts: number; reason: 'complete' | 'below-minimum' | 'attempt-limit' | 'deadline' | 'next-decision' | 'window-end' };
 type QuoteView = { seq: number; receivedMs: number; publicationMs: number; bestBid: string; bestAsk: string };
 export type MarkStatus = 'flat' | 'observed-within-freshness' | 'unknown';
-export type EquityPoint = { t: number; cashMicros: string; positionAtoms: string; markStatus: MarkStatus; markBid: string | null; markPublicationMs: number | null; equityMicros: string | null };
+export type EquityPoint = { t: number; cashMicros: string; positionAtoms: string; markStatus: MarkStatus; markBid: string | null; markPublicationMs: number | null; equityMicros: string | null;
+  venueMark?: BtcVenueMark | null; indicativeBidEquityMicros?: string | null; indicativeBidPublicationMs?: number | null };
 export type RoundTrip = { openedMs: number; closedMs: number | null; boughtAtoms: string; soldAtoms: string; buyQuoteMicros: string; sellQuoteMicros: string;
   feesMicros: string; fundingMicros: string; cashChangeMicros: string | null };
 export type LaneResult = {
   events: TraceEvent[];
-  terminal: { positionAtoms: string; cashMicros: string; lastQuote: QuoteView | null; markFreshness: MarkStatus; indicativeBidValueMicros: string | null; note: string };
+  terminal: { positionAtoms: string; cashMicros: string; lastQuote: QuoteView | null; markFreshness: MarkStatus; indicativeBidValueMicros: string | null; note: string;
+    scoringEquityMicros?: string | null; scoringMark?: BtcVenueMark | null };
   equityGrid: EquityPoint[];
   roundTrips: RoundTrip[];
   openRoundTrip: RoundTrip | null;
-  summary: { decisions: number; intents: number; attempts: number; filled: number; partial: number; noDepth: number; insufficientCash: number; skips: Record<string, number>;
+  summary: { decisions: number; intents: number; attempts: number; filled: number; partial: number; noDepth: number; insufficientCash: number;
+    belowMinimumQuote: number; reservationExceeded: number; skips: Record<string, number>;
     fundingMicros: string; feesMicros: string; boughtAtoms: string; soldAtoms: string };
 };
 
@@ -105,7 +117,7 @@ function validate(input: EvaluatorInput) {
   const w = input.window;
   if (!w || !int(w.fromMs, 0, 8.64e15) || !int(w.toMs, 0, 8.64e15) || w.fromMs % HOUR || w.toMs % HOUR || w.toMs <= w.fromMs) fail('window must be hour-aligned UTC milliseconds with fromMs < toMs');
   if ((w.toMs - w.fromMs) / HOUR > EVALUATOR_LIMITS.maxWindowHours) fail(`window exceeds ${EVALUATOR_LIMITS.maxWindowHours} hours`);
-  const { capital, quantity, minBase } = validateBtcEvaluatorConfig(m, input.config);
+  const economics = validateBtcEvaluatorConfig(m, input.config);
 
   // Bars: strict complete-hour validation comes from the breakout module; window bounds here.
   if (!Array.isArray(input.hours) || input.hours.length === 0) fail('hours must be a non-empty array');
@@ -119,16 +131,18 @@ function validate(input: EvaluatorInput) {
   catch (e) { fail(`funding: ${(e as Error).message}`); }
 
   const books = normalizeBtcObservations(input.observations, m, w);
-  return { signals, funding, books, capital, quantity, minBase };
+  return { signals, funding, books, ...economics };
 }
 
 /** Shared validation of the exact values consumed by the matcher. */
 export function validateBtcEvaluatorConfig(m: EvaluatorInput['market'], c: EvaluatorConfig) {
   if (!m || !int(m.sizeDecimals, 0, 8) || !int(m.priceDecimals, 0, 8)) fail('market sizeDecimals and priceDecimals must be integers 0..8');
   const minBase = decimal(m.minBaseAmount, m.sizeDecimals, 'minBaseAmount');
+  const minQuote = decimal(m.minQuoteAmount, 6, 'minQuoteAmount');
   if (minBase <= 0n) fail('minBaseAmount must be positive');
   if (!c || typeof c !== 'object') fail('config required');
-  try { feeBpsToPpm(c.feeBps); }
+  let feePpm: number;
+  try { feePpm = feeBpsToPpm(c.feeBps); }
   catch (error) { fail(`feeBps: ${(error as Error).message}`); }
   if (!int(c.latencyMs, 0, EVALUATOR_LIMITS.maxLatencyMs)) fail(`latencyMs must be 0..${EVALUATOR_LIMITS.maxLatencyMs}`);
   if (!int(c.maxQuoteAgeMs, 1, EVALUATOR_LIMITS.maxQuoteAgeMs)) fail(`maxQuoteAgeMs must be 1..${EVALUATOR_LIMITS.maxQuoteAgeMs}`);
@@ -140,7 +154,7 @@ export function validateBtcEvaluatorConfig(m: EvaluatorInput['market'], c: Evalu
   if (capital <= 0n) fail('capital must be positive');
   if (quantity < minBase) fail('orderQuantity is below minBaseAmount');
   asNumber(quantity, m.sizeDecimals, 'orderQuantity');
-  return { capital, quantity, minBase };
+  return { capital, quantity, minBase, minQuote, feePpm };
 }
 
 /** Shared structural book checks. Market precision and window have already been validated. */
@@ -173,21 +187,57 @@ export function normalizeBtcObservations(observations: unknown, m: EvaluatorInpu
 
 // ---------- engine ----------
 type Decision = { t: number; action: string; target: SignalTarget };
-type Intent = { side: Side; remaining: bigint; decisionMs: number; earliestMs: number; deadlineMs: number; attempts: number };
+type Intent = { side: Side; remaining: bigint; deadlineMs: number; attempts: number;
+  reservation: { submittedMs: number; notional: bigint; charge: bigint } | null };
 type Trip = { openedMs: number; cashBefore: bigint; bought: bigint; sold: bigint; buyQuote: bigint; sellQuote: bigint; fees: bigint; funding: bigint };
 
 function runLane(decisions: Decision[], v: ReturnType<typeof validate>, input: EvaluatorInput): LaneResult {
   const { sizeDecimals: sd, priceDecimals: pd } = input.market, c = input.config, { fromMs, toMs } = input.window;
   const timeline: { t: number; order: number; seq: number; run: () => void }[] = [];
   const events: TraceEvent[] = [], equityGrid: EquityPoint[] = [], roundTrips: RoundTrip[] = [];
-  const consumed = new Map<string, bigint>();
+  const consumed = new Map<string, { atoms: bigint; price: bigint; side: Side; receivedMs: number }>();
+  const released = new Map<string, { atoms: bigint; publicationMs: number }>();
   let cash = v.capital, pos = 0n, intent: Intent | null = null, last: Book | null = null, markable: Book | null = null, trip: Trip | null = null;
-  let fundingTotal = 0n, fees = 0n, bought = 0n, sold = 0n;
-  const counts = { decisions: 0, intents: 0, attempts: 0, filled: 0, partial: 0, noDepth: 0, insufficientCash: 0 }, skips: Record<string, number> = {};
+  let fundingTotal = 0n, fees = 0n, bought = 0n, sold = 0n, availableAt = fromMs;
+  const counts = { decisions: 0, intents: 0, attempts: 0, filled: 0, partial: 0, noDepth: 0, insufficientCash: 0,
+    belowMinimumQuote: 0, reservationExceeded: 0 }, skips: Record<string, number> = {};
   const endIntent = (t: number, reason: Extract<TraceEvent, { kind: 'intent-end' }>['reason']) => {
     if (!intent) return;
     events.push({ kind: 'intent-end', t, side: intent.side, remainingAtoms: intent.remaining.toString(), attempts: intent.attempts, reason });
     intent = null;
+  };
+  type Attempt = Extract<TraceEvent, { kind: 'attempt' }>;
+  const record = (it: Intent, t: number, seq: number, stage: Attempt['stage'], outcome: Attempt['outcome'],
+    requested: bigint, filled = 0n, quote = 0n, fee = 0n, executions: Attempt['executions'] = []) =>
+    events.push({ kind: 'attempt', t, seq, stage, side: it.side, requestedAtoms: requested.toString(), filledAtoms: filled.toString(),
+      quoteMicros: quote.toString(), feeMicros: fee.toString(), outcome, executions, positionAtoms: pos.toString(), cashMicros: cash.toString() });
+  const finishAttempt = (it: Intent, t: number) => {
+    it.attempts++; counts.attempts++;
+    it.reservation = null;
+    availableAt = t + PAPER_IOC_RETRY_INTERVAL_MS;
+    if (it.remaining === 0n) endIntent(t, 'complete');
+    else if (it.remaining < v.minBase) endIntent(t, 'below-minimum');
+    else if (it.attempts >= c.maxAttemptsPerIntent) endIntent(t, 'attempt-limit');
+  };
+  const reserve = (it: Intent, t: number, quote: Book) => {
+    if (t < availableAt || t + c.latencyMs >= it.deadlineMs || quote.publicationMs > quote.receivedMs ||
+        quote.receivedMs > t || t - quote.publicationMs > c.maxQuoteAgeMs) return;
+    const bestAtoms = (it.side === 'buy' ? quote.asks : quote.bids)[0][0];
+    const budget = it.side === 'buy' ? iocOpeningBudget({ baseAtoms: it.remaining, bestAtoms, baseDecimals: sd, priceDecimals: pd, leverage: 1, feePpm: v.feePpm })
+      : { notional: 0n, charge: 0n };
+    if (iocQuoteAtPrice(it.remaining, bestAtoms, sd, pd) < v.minQuote) {
+      counts.belowMinimumQuote++;
+      record(it, t, quote.seq, 'admission', 'below-minimum-quote', it.remaining);
+      finishAttempt(it, t);
+    } else if (it.side === 'buy' && budget.charge > cash) {
+      counts.insufficientCash++;
+      record(it, t, quote.seq, 'admission', 'insufficient-cash', it.remaining);
+      finishAttempt(it, t);
+    } else {
+      it.reservation = { submittedMs: t, ...budget };
+      events.push({ kind: 'reservation', t, seq: quote.seq, side: it.side, requestedAtoms: it.remaining.toString(),
+        notionalMicros: budget.notional.toString(), chargeMicros: budget.charge.toString() });
+    }
   };
   const tripView = (x: Trip, closedMs: number | null): RoundTrip => ({ openedMs: x.openedMs, closedMs, boughtAtoms: x.bought.toString(), soldAtoms: x.sold.toString(),
     buyQuoteMicros: x.buyQuote.toString(), sellQuoteMicros: x.sellQuote.toString(), feesMicros: x.fees.toString(), fundingMicros: x.funding.toString(),
@@ -195,9 +245,10 @@ function runLane(decisions: Decision[], v: ReturnType<typeof validate>, input: E
   /** Mark at a boundary: latest observation with publication <= receipt <= boundary, fresh at the boundary. */
   const markAt = (boundary: number) => {
     if (pos === 0n) return { status: 'flat' as MarkStatus, bid: null, publicationMs: null, value: 0n };
-    const q = markable;
-    if (!q || q.receivedMs > boundary || boundary - q.publicationMs > c.maxQuoteAgeMs) return { status: 'unknown' as MarkStatus, bid: null, publicationMs: null, value: null };
-    return { status: 'observed-within-freshness' as MarkStatus, bid: q.bids[0][0], publicationMs: q.publicationMs, value: (pos * q.bids[0][0] * 1_000_000n) / 10n ** BigInt(sd + pd) };
+    const q = btcPriceAt(markable, boundary, c.maxQuoteAgeMs);
+    if (!q) return { status: 'unknown' as MarkStatus, bid: null, publicationMs: null, value: null };
+    return { status: 'observed-within-freshness' as MarkStatus, bid: q.bids[0][0], publicationMs: q.publicationMs,
+      value: btcMarkedValueMicros(pos, sd, q.bids[0][0], pd) };
   };
   const point = (t: number) => {
     const m = markAt(t);
@@ -220,61 +271,85 @@ function runLane(decisions: Decision[], v: ReturnType<typeof validate>, input: E
       const side: Side = diff > 0n ? 'buy' : 'sell', atoms = diff > 0n ? diff : -diff;
       if (atoms < v.minBase) note = 'difference below minBaseAmount; exposure retained';
       else {
-        intent = { side, remaining: atoms, decisionMs: d.t, earliestMs: d.t + c.latencyMs, deadlineMs: d.t + c.attemptWindowMs, attempts: 0 };
+        intent = { side, remaining: atoms, deadlineMs: d.t + c.attemptWindowMs, attempts: 0, reservation: null };
         created = { side, atoms: atoms.toString() }; counts.intents++;
       }
     }
     events.push({ kind: 'decision', t: d.t, action: d.action, target: d.target, positionAtoms: pos.toString(), desiredAtoms: desired.toString(), intent: created, ...(note ? { note } : {}) });
+    if (intent && markable) reserve(intent, d.t, markable);
   } });
   for (const b of v.books) timeline.push({ t: b.receivedMs, order: 2, seq: b.seq, run: () => {
     last = b;
     if (b.publicationMs <= b.receivedMs) markable = b;
-    const it = intent;
-    if (!it || b.receivedMs < it.earliestMs) return;
-    const skip = (reason: Extract<TraceEvent, { kind: 'skip' }>['reason']) => { skips[reason] = (skips[reason] ?? 0) + 1; events.push({ kind: 'skip', t: b.receivedMs, seq: b.seq, reason }); };
-    if (b.receivedMs <= it.decisionMs || b.publicationMs <= it.decisionMs) return skip('not-after-decision');
     const age = b.receivedMs - b.publicationMs;
+    if (age >= 0 && age <= c.maxQuoteAgeMs) {
+      for (const [key, lot] of consumed) {
+        if (b.publicationMs > lot.receivedMs && clearedByOppositeQuote(lot.side, lot.price, b.bids[0][0], b.asks[0][0])) {
+          const previous = released.get(key);
+          if (previous && b.publicationMs <= previous.publicationMs) continue;
+          consumed.delete(key);
+          released.set(key, { atoms: lot.atoms + (previous?.atoms ?? 0n), publicationMs: b.publicationMs });
+          events.push({ kind: 'liquidity-release', t: b.receivedMs, seq: b.seq, side: lot.side, price: toDecimal(lot.price, pd), atoms: lot.atoms.toString() });
+        }
+      }
+    }
+    const it = intent;
+    if (!it) return;
+    const reservation = it.reservation;
+    if (!reservation) return reserve(it, b.receivedMs, b);
+    if (b.receivedMs < reservation.submittedMs + c.latencyMs) return;
+    const skip = (reason: Extract<TraceEvent, { kind: 'skip' }>['reason']) => { skips[reason] = (skips[reason] ?? 0) + 1; events.push({ kind: 'skip', t: b.receivedMs, seq: b.seq, reason }); };
+    if (b.receivedMs <= reservation.submittedMs || b.publicationMs <= reservation.submittedMs) return skip('not-after-decision');
     if (age < 0) return skip('publication-after-receipt');
     if (age > c.maxQuoteAgeMs) return skip('stale');
-    it.attempts++; counts.attempts++;
     const requested = it.remaining;
     const book = it.side === 'buy' ? b.asks : b.bids, best = book[0][0], cap = BigInt(c.adverseCapBps);
+    if (iocQuoteAtPrice(requested, best, sd, pd) < v.minQuote) {
+      counts.belowMinimumQuote++;
+      record(it, b.receivedMs, b.seq, 'settlement', 'below-minimum-quote', requested);
+      return finishAttempt(it, b.receivedMs);
+    }
     const levels: { price: number; quantity: number }[] = [];
     for (const [p, q] of book) {
       if (levels.length >= c.maxDepthLevels) break;
       if (it.side === 'buy' ? p * 10000n > best * (10000n + cap) : p * 10000n < best * (10000n - cap)) break;
-      const left = q - (consumed.get(`${it.side}:${p}`) ?? 0n);
+      const key = `${it.side}:${p}`, clearance = released.get(key);
+      const unavailable = (consumed.get(key)?.atoms ?? 0n) + (clearance && b.publicationMs <= clearance.publicationMs ? clearance.atoms : 0n);
+      const left = q - unavailable;
       if (left > 0n) levels.push({ price: asNumber(p, pd, 'price'), quantity: asNumber(left, sd, 'size') });
     }
-    const record = (outcome: Extract<TraceEvent, { kind: 'attempt' }>['outcome'], filled = 0n, quote = 0n, fee = 0n, executions: { price: string; atoms: string }[] = []) =>
-      events.push({ kind: 'attempt', t: b.receivedMs, seq: b.seq, side: it.side, requestedAtoms: requested.toString(), filledAtoms: filled.toString(), quoteMicros: quote.toString(), feeMicros: fee.toString(), outcome, executions, positionAtoms: pos.toString(), cashMicros: cash.toString() });
     let matched: ReturnType<typeof matchIocWithFee> | null = null;
     if (levels.length) {
       try { matched = matchIocWithFee(it.side, asNumber(requested, sd, 'quantity'), levels, sd, pd, c.feeBps); }
       catch (e) { if ((e as Error).message !== 'No executable depth') throw e; }
     }
-    if (!matched) { counts.noDepth++; record('no-eligible-depth'); }
+    if (!matched) { counts.noDepth++; record(it, b.receivedMs, b.seq, 'settlement', 'no-eligible-depth', requested); }
     else {
       const filled = units(matched.filled, sd), quote = BigInt(matched.quoteMicros), fee = BigInt(matched.feeMicros);
       const executions = matched.executions.map(x => ({ price: units(x.price, pd), atoms: units(x.quantity, sd) }));
       if (executions.reduce((n, x) => n + x.atoms, 0n) !== filled || filled <= 0n || filled > requested) fail('matcher result is inconsistent');
-      if (it.side === 'buy' && quote + fee > cash) { counts.insufficientCash++; record('insufficient-cash'); }
+      if (it.side === 'buy' && (quote > reservation.notional || quote + fee > reservation.charge)) {
+        counts.reservationExceeded++; record(it, b.receivedMs, b.seq, 'settlement', 'reservation-exceeded', requested);
+      } else if (it.side === 'buy' && quote + fee > cash) {
+        counts.insufficientCash++; record(it, b.receivedMs, b.seq, 'settlement', 'insufficient-cash', requested);
+      }
       else {
         if (it.side === 'buy' && pos === 0n) trip = { openedMs: b.receivedMs, cashBefore: cash, bought: 0n, sold: 0n, buyQuote: 0n, sellQuote: 0n, fees: 0n, funding: 0n };
         if (it.side === 'buy') { cash -= quote + fee; pos += filled; bought += filled; if (trip) { trip.bought += filled; trip.buyQuote += quote; } }
         else { cash += quote - fee; pos -= filled; sold += filled; if (trip) { trip.sold += filled; trip.sellQuote += quote; } }
         if (trip) trip.fees += fee;
         fees += fee; it.remaining -= filled;
-        for (const x of executions) { const key = `${it.side}:${x.price}`; consumed.set(key, (consumed.get(key) ?? 0n) + x.atoms); }
+        for (const x of executions) {
+          const key = `${it.side}:${x.price}`, previous = consumed.get(key);
+          consumed.set(key, { side: it.side, price: x.price, atoms: (previous?.atoms ?? 0n) + x.atoms, receivedMs: b.receivedMs });
+        }
         const outcome = it.remaining === 0n ? 'filled' : 'partial';
         if (outcome === 'filled') counts.filled++; else counts.partial++;
-        record(outcome, filled, quote, fee, executions.map(x => ({ price: toDecimal(x.price, pd), atoms: x.atoms.toString() })));
+        record(it, b.receivedMs, b.seq, 'settlement', outcome, requested, filled, quote, fee, executions.map(x => ({ price: toDecimal(x.price, pd), atoms: x.atoms.toString() })));
         if (pos === 0n && trip) { roundTrips.push(tripView(trip, b.receivedMs)); trip = null; }
       }
     }
-    if (it.remaining === 0n) endIntent(b.receivedMs, 'complete');
-    else if (it.remaining < v.minBase) endIntent(b.receivedMs, 'below-minimum');
-    else if (it.attempts >= c.maxAttemptsPerIntent) endIntent(b.receivedMs, 'attempt-limit');
+    finishAttempt(it, b.receivedMs);
   } });
   timeline.sort((a, b) => a.t - b.t || a.order - b.order || a.seq - b.seq);
   point(fromMs);
@@ -307,6 +382,20 @@ function flatGrid(input: EvaluatorInput, capital: bigint): EquityPoint[] {
   return out;
 }
 
+/** Reprice the completed cash and inventory timeline using one source for both exposed lanes. */
+function revalueLane(lane: LaneResult, valuation: BtcVenueMarkGrid, sizeDecimals: number): LaneResult {
+  const equityGrid: EquityPoint[] = lane.equityGrid.map((point, index) => {
+    const position = BigInt(point.positionAtoms);
+    const mark = position === 0n ? null : (valuation.points[index - 1]?.observation ?? null);
+    const value = position === 0n ? 0n : mark ? btcMarkedValueMicros(position, sizeDecimals, units(mark.price, 8), 8) : null;
+    return { ...point, indicativeBidEquityMicros: point.equityMicros, indicativeBidPublicationMs: point.markPublicationMs,
+      venueMark: mark, markStatus: position === 0n ? 'flat' : mark ? 'observed-within-freshness' : 'unknown',
+      markPublicationMs: mark?.publicationMs ?? null, equityMicros: value === null ? null : (BigInt(point.cashMicros) + value).toString() };
+  });
+  const last = equityGrid.at(-1)!;
+  return { ...lane, equityGrid, terminal: { ...lane.terminal, scoringEquityMicros: last.equityMicros, scoringMark: last.venueMark ?? null } };
+}
+
 // ---------- identity ----------
 export const canonicalEvaluatorJson = (value: unknown): string => JSON.stringify(value, (_k, v) => v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map(k => [k, v[k]])) : v);
 export const evaluatorDigest = (value: unknown) => createHash('sha256').update(canonicalEvaluatorJson(value)).digest('hex');
@@ -315,26 +404,35 @@ export const evaluatorDigest = (value: unknown) => createHash('sha256').update(c
 export function evaluateBtcExecution(raw: EvaluatorInput) {
   const input: EvaluatorInput = structuredClone(raw);
   const v = validate(input);
+  const valuation = input.valuation === undefined ? null : validateBtcVenueMarkGrid(input.valuation, input.window, input.config.maxQuoteAgeMs);
   const decisions: Decision[] = v.signals.map(s => ({ t: s.openTime + HOUR, action: s.action, target: s.target }));
   const strategy = runLane(decisions, v, input);
   const hourly: Decision[] = [];
-  for (let t = input.window.fromMs; t < input.window.toMs; t += HOUR) hourly.push({ t, action: 'benchmark-long', target: 'long' });
+  const firstEligible = v.signals.find(signal => signal.entryLevel !== null);
+  const scoringStartMs = firstEligible && firstEligible.openTime + HOUR < input.window.toMs ? firstEligible.openTime + HOUR : null;
+  if (scoringStartMs !== null) {
+    for (let t = scoringStartMs; t < input.window.toMs; t += HOUR) hourly.push({ t, action: 'benchmark-long', target: 'long' });
+  }
   const fundedLong = runLane(hourly, v, input);
   const body = {
-    version: BTC_EXECUTION_EVALUATOR_VERSION, purpose: 'research-evaluation-core-not-economic-evidence',
-    identity: BTC_IDENTITY, market: input.market, window: input.window, config: input.config, policies: POLICIES,
+    version: valuation ? BTC_VENUE_MARK_EVALUATOR_VERSION : BTC_EXECUTION_EVALUATOR_VERSION, purpose: 'research-evaluation-core-not-economic-evidence',
+    identity: BTC_IDENTITY, market: input.market, window: input.window, scoringStartMs, config: input.config,
+    policies: valuation ? { ...POLICIES, marks: 'Causal Lighter venue mark grid, with open equity unknown when the point has no admissible observation.' } : POLICIES,
     rule: { id: BTC_HOURLY_BREAKOUT.id, version: BTC_HOURLY_BREAKOUT.version },
     inputs: { hoursSha256: evaluatorDigest(input.hours), observationsSha256: evaluatorDigest(input.observations), observations: input.observations.length,
+      ...(valuation && { valuation: { policy: BTC_VENUE_MARK_POLICY, sha256: evaluatorDigest(valuation) } }),
       funding: { sourceDigest: v.funding.coverage.sourceDigest, status: v.funding.coverage.status, requiredHours: v.funding.coverage.requiredHours.length,
         independentlyCorroborated: false, venueValidated: false } },
-    strategy,
-    baselines: { flat: { cashMicros: v.capital.toString(), positionAtoms: '0', equityGrid: flatGrid(input, v.capital) }, fundedLong },
+    strategy: valuation ? revalueLane(strategy, valuation, input.market.sizeDecimals) : strategy,
+    baselines: { flat: { cashMicros: v.capital.toString(), positionAtoms: '0', equityGrid: flatGrid(input, v.capital) },
+      fundedLong: valuation ? revalueLane(fundedLong, valuation, input.market.sizeDecimals) : fundedLong },
     caveats: [
       'Inputs are inert research fixtures or converted captures; this core does not verify their provenance.',
       'Funding inputs are public history. Fee settlement uses the declared modeled rate, rounded up per order in quote micros.',
       'Open positions are not closed; no terminal fill is assumed.',
       'No statistics, benchmark comparison verdict or economic claim is produced here.',
-      'Equity points are cash plus best-bid repricing of open exposure, or null when no valid mark exists; they are not executable values. Funding at toMs is excluded.',
+      valuation ? 'Scoring equity uses the causal venue mark. Best-bid equity is a diagnostic. Funding at toMs is excluded.' :
+        'Equity points are cash plus best-bid repricing of open exposure, or null when no valid mark exists; they are not executable values. Funding at toMs is excluded.',
     ],
   };
   return { ...body, resultSha256: evaluatorDigest(body) };

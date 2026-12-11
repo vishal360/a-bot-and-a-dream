@@ -1,10 +1,12 @@
 import { test, expect } from '@playwright/test';
 import { spawn, type ChildProcess } from 'node:child_process';
-import { cpSync, mkdtempSync, rmSync } from 'node:fs';
+import { appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
+import { BTC_RESEARCH_REPLAY_ANCHORS } from '../src/btc-research-replay';
+import { BTC_TRADE_FLOW_ANCHORS } from '../src/btc-trade-flow-evidence';
 test('tactical command center and guided research use real jobs without fictitious live approval', async ({ page }, testInfo) => {
-  const dir = mkdtempSync(join(tmpdir(), 'dream-research-browser-'));
+  const dir = mkdtempSync(join(realpathSync.native(tmpdir()), 'dream-research-browser-'));
   cpSync(resolve('dist'), join(dir, 'dist'), { recursive: true });
   const child: ChildProcess = spawn('bun', ['--preload', resolve('e2e/market-preload.ts'), resolve('src/server.ts')], { cwd: dir, env: { ...process.env, PORT: '0' }, stdio: ['ignore', 'pipe', 'pipe'] });
   let base = '', startup = '';
@@ -51,6 +53,89 @@ test('tactical command center and guided research use real jobs without fictitio
     await expect(page.getByRole('row', { name: /BTC December 3 evening clock cutoff/ })).toContainText('Evidence file missing');
     await expect(page.getByRole('row', { name: /BTC December 4 Azure exact-hour pass/ })).toContainText('Evidence file missing');
     await page.getByText('BTC dataset evidence', { exact: true }).click();
+    const replay = page.locator('.btc-evidence-replay');
+    await replay.getByText('BTC evidence replay', { exact: true }).click();
+    await expect(replay.getByRole('status')).toHaveText('Retained replay evidence is missing from this checkout.');
+    const replayFiles = Object.values(BTC_RESEARCH_REPLAY_ANCHORS);
+    if (replayFiles.every(anchor => existsSync(join('data', anchor.path)))) {
+      for (const anchor of replayFiles) {
+        const target = join(dir, 'data', anchor.path);
+        mkdirSync(dirname(target), { recursive: true });
+        cpSync(join('data', anchor.path), target);
+      }
+      await replay.getByRole('button', { name: 'Retry verification' }).click();
+      await expect(replay.getByText('1,947 / 2,016', { exact: true })).toBeVisible();
+      const date = replay.getByLabel('Replay date (UTC)');
+      await expect(date).toHaveValue('2026-12-04');
+      const chart = replay.getByRole('img', { name: /Lighter BTC candle chart/ });
+      await expect(chart).toHaveAttribute('data-chart-state', 'ready');
+      await expect(chart.locator('canvas').first()).toBeVisible();
+      const selected = replay.getByRole('region', { name: 'Selected replay decision' });
+      await replay.getByRole('button', { name: '18:45 UTC Missing exit' }).click();
+      await expect(selected).toContainText('740.933 ms after cutoff');
+      await replay.getByRole('button', { name: 'Inspect Dec 1 hold', exact: true }).click();
+      await expect(date).toHaveValue('2026-12-01');
+      await expect(selected).toContainText('5,396 of 5,396');
+      await expect(selected.getByRole('row', { name: 'Alternate 2 204' })).toBeVisible();
+      await expect(selected.getByRole('row', { name: 'Independent 0 0' })).toBeVisible();
+      await expect(chart).toHaveAttribute('data-chart-state', 'ready');
+      const activeDecision = replay.getByRole('button', { name: '09:10 UTC Missing exit', pressed: true });
+      await expect.poll(() => activeDecision.evaluate(button => {
+        const row = button.getBoundingClientRect(), list = button.closest('ul')!.getBoundingClientRect();
+        return row.top >= list.top && row.bottom <= list.bottom;
+      })).toBe(true);
+      const licenses = await page.request.get(base + '/assets/btc-replay-licenses.txt');
+      expect(licenses.ok()).toBe(true);
+      expect(await licenses.text()).toContain('fancy-canvas.LICENSE');
+      await replay.screenshot({ path: testInfo.outputPath('btc-evidence-replay.png') });
+      await date.selectOption('2026-11-28');
+      await replay.getByRole('button', { name: '21:25 UTC Missing exit' }).click();
+      await expect(selected.getByText('Unavailable', { exact: true })).toHaveCount(2);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
+      await replay.getByText('BTC evidence replay', { exact: true }).click();
+      appendFileSync(join(dir, 'data', BTC_RESEARCH_REPLAY_ANCHORS.weekly.path), '\n');
+      await replay.getByText('BTC evidence replay', { exact: true }).click();
+      await expect(replay.getByRole('status')).toHaveText('Replay evidence verification failed.');
+      await expect(chart).toHaveCount(0);
+    }
+    await replay.getByText('BTC evidence replay', { exact: true }).click();
+    const feasibility = page.locator('.btc-trade-flow-audit');
+    await feasibility.getByText('BTC trade-flow feasibility', { exact: true }).click();
+    await expect(feasibility.getByRole('status')).toHaveText('Retained trade-flow evidence is missing from this checkout.');
+    const feasibilityFiles = Object.values(BTC_TRADE_FLOW_ANCHORS);
+    if (feasibilityFiles.every(anchor => existsSync(join('data', anchor.path)))) {
+      for (const anchor of feasibilityFiles) {
+        const target = join(dir, 'data', anchor.path);
+        mkdirSync(dirname(target), { recursive: true });
+        cpSync(join('data', anchor.path), target);
+      }
+      await feasibility.getByRole('button', { name: 'Retry verification' }).click();
+      await expect(feasibility.getByText('Parked before scoring', { exact: true })).toBeVisible();
+      await expect(feasibility.getByRole('row', { name: 'Trade-flow filter 13 21 25' })).toBeVisible();
+      await expect(feasibility.getByRole('row', { name: 'Price-only control 17 37 25' })).toBeVisible();
+      await expect(feasibility.getByLabel('Sample date (UTC)').locator('option')).toHaveCount(3);
+      const signal = feasibility.getByLabel('Price signal (UTC)');
+      const partial = await signal.locator('option').filter({ hasText: /Partial entry closed/ }).first().getAttribute('value');
+      await signal.selectOption(partial!);
+      const selectedSignal = feasibility.getByRole('region', { name: 'Selected feasibility signal' });
+      await expect(selectedSignal.getByText('0.00101 BTC', { exact: true })).toHaveCount(2);
+      await expect(selectedSignal).toContainText('-0.000895 USDC');
+      await feasibility.getByLabel('Sample date (UTC)').selectOption('2');
+      await expect(signal).toHaveValue('0');
+      const residual = await signal.locator('option').filter({ hasText: /Inventory remained open/ }).first().getAttribute('value');
+      await signal.selectOption(residual!);
+      await expect(selectedSignal).toContainText('0.00368 BTC');
+      await expect(selectedSignal.getByText('Unknown', { exact: true })).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
+      expect(await feasibility.locator('.table-scroll').evaluate(table => table.scrollWidth <= table.clientWidth + 1)).toBe(true);
+      await feasibility.screenshot({ path: testInfo.outputPath('btc-trade-flow-audit.png') });
+      await feasibility.getByText('BTC trade-flow feasibility', { exact: true }).click();
+      appendFileSync(join(dir, 'data', BTC_TRADE_FLOW_ANCHORS.funding.path), '\n');
+      await feasibility.getByText('BTC trade-flow feasibility', { exact: true }).click();
+      await expect(feasibility.getByRole('status')).toHaveText('Trade-flow evidence verification failed.');
+      await expect(feasibility.getByRole('table')).toHaveCount(0);
+    }
+    await feasibility.getByText('BTC trade-flow feasibility', { exact: true }).click();
     await expect(page.getByRole('button', { name: 'Run research', exact: true })).toBeDisabled();
     const legacy = [0,1,2,4,5].map(m => ({ time: new Date(1700000000000 + m * 60000).toISOString(), open: 100, high: 101, low: 99, close: 100 }));
     await page.getByLabel('Upload candle JSON', { exact: true }).setInputFiles({ name: 'gapped.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(legacy)) });

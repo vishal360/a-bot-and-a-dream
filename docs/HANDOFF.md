@@ -1,6 +1,8 @@
 # HANDOFF — Agent Work Log & Context ("A Bot and a Dream")
 
-Last updated 2026-11-29.
+**December 12, 2026 checkpoint:** [current disposition, evidence and complete change inventory](ALGORY_CHECKPOINT_20261212.md). The canonical [BTC checklist](BTC_ROADMAP.md#backlog) is **44/83 (53.0%), 39 open**.
+
+Historical work log through 2026-11-29; see the December 12 checkpoint above for current state.
 
 For a new account or Codex chat, start with the [current continuation handoff](CONTINUE_ALGORY.md). It links the Git source checkpoint, the separate BTC observer, the Kiro sessions, setup and verification commands, and the next implementation work.
 

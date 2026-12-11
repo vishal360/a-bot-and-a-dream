@@ -5,6 +5,7 @@ import { buildProposal, validateProposalFields, validateStoredProposal, type Age
 import { ensembleDirection } from './agent-ensemble';
 import { AgentPromotion, loadGateStats, recordGateOutcome } from './agent-promotion';
 import { AgentSpendBlocked, AgentUsageLedger } from './agent-usage';
+import { setPaperAutomationEnabled } from './paper-automation-authorization';
 
 export type AgentMarketContext = {
   symbol: string; mark: number; fundingRate: number | null; equity: number | null; time: string;
@@ -93,7 +94,7 @@ export class AgentRuntime {
     // restart; a PERSISTED one does (the operator opted in at enable time). Agent EXECUTION
     // is always session-only: a restart re-locks the promotion gate, no exceptions.
     if (this.store.get('agentEnabled') && this.store.get('agentShadowPersist') !== true) {
-      this.store.set('agentEnabled', false);
+      setPaperAutomationEnabled(this.store, 'agent', false);
       this.store.audit('AGENT_AUTOMATION_OFF', 'Restart cleared the session-only agent shadow authorization');
     }
     if (this.store.get('agentExecEnabled')) {
@@ -151,7 +152,7 @@ export class AgentRuntime {
   enable(body: any) {
     if (!body || body.confirm !== 'ENABLE AGENT SHADOW') throw new Error('Type ENABLE AGENT SHADOW to confirm: agents propose in shadow mode only (no orders)');
     const persist = body.persist === true;
-    this.store.set('agentEnabled', true);
+    setPaperAutomationEnabled(this.store, 'agent', true);
     this.store.set('agentShadowPersist', persist);
     this.store.audit('AGENT_SHADOW_ON', persist
       ? 'Operator enabled agent shadow mode; PERSIST across restarts (journal-only, no orders)'
@@ -160,7 +161,7 @@ export class AgentRuntime {
   }
 
   disable() {
-    this.store.set('agentEnabled', false);
+    setPaperAutomationEnabled(this.store, 'agent', false);
     this.interrupt();
     this.store.audit('AGENT_SHADOW_OFF', 'Operator disabled agent shadow mode');
     return this.status();

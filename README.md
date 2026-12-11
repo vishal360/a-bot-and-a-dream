@@ -1,5 +1,7 @@
 # ALGORY · A Bot and a Dream
 
+**December 12, 2026:** [ALGORY checkpoint and handoff](docs/ALGORY_CHECKPOINT_20261212.md) | [BTC roadmap](docs/BTC_ROADMAP.md#backlog).
+
 **Picking up this project from another account?** Start with the [current handoff](docs/CONTINUE_ALGORY.md), [Lighter BTC roadmap](docs/BTC_ROADMAP.md), and [upstream reuse decisions](docs/UPSTREAM_REUSE.md). The first market is Lighter BTC perpetual, market 1, with the Standard regular IOC fee profile. For the local terminal, see the [Windows launcher](docs/WINDOWS_LAUNCHER.md) and [Agent Workbench jobs](docs/AGENT_WORKBENCH_JOBS.md).
 
 ## Implementation review from 2026-11-28

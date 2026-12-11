@@ -1,4 +1,4 @@
-import { LighterTestnetAdapter, type TestnetAdapterOptions, type TestnetMarket } from './lighter-testnet-adapter';
+import { assertTestnetMarketBinding, LighterTestnetAdapter, type TestnetAdapterOptions, type TestnetMarket } from './lighter-testnet-adapter';
 import type { AccountBinding, VenueSigningAdapter } from './execution-coordinator';
 
 function decimal(integer: number, places: number) {
@@ -17,9 +17,8 @@ export function createLighterTestnetBridge(binding: AccountBinding, options: Tes
     || binding.accountId !== String(options.accountIndex) || binding.apiKeyId !== String(options.keyIndex)) throw new Error('Testnet bridge account/key/chain binding mismatch');
   binding = Object.freeze({ ...binding });
   const metadata = Object.fromEntries(Object.entries(markets).map(([symbol, m]) => {
-    if (!/^[A-Z0-9-]{1,32}$/.test(symbol) || !Number.isSafeInteger(m.market_id) || m.market_id < 0
-      || !Number.isInteger(m.size_decimals) || m.size_decimals < 0 || m.size_decimals > 8
-      || !Number.isInteger(m.price_decimals) || m.price_decimals < 0 || m.price_decimals > 8) throw new Error('Invalid bridge market signing metadata');
+    if (!/^[A-Z0-9-]{1,32}$/.test(symbol)) throw new Error('Invalid bridge market symbol');
+    assertTestnetMarketBinding(symbol, m);
     return [symbol, Object.freeze({ ...m })];
   }));
   const moneyScales = new Set(Object.values(metadata).map(m => m.size_decimals + m.price_decimals));

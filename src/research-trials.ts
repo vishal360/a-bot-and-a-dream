@@ -24,7 +24,7 @@ import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { hostname } from 'node:os';
 import { researchHash, researchJson } from './research-lab';
 import { configId as defaultConfigId } from './promotion';
-import { HOLDOUT_LANE, HOLDOUT_LIMITS, checkHoldoutProvenance, parseUtcSecond, parseUtcWindow, validateHoldoutProtocol, type HoldoutProtocol, type HoldoutProvenance } from './research-holdouts';
+import { BTC_PRODUCTION_HOLDOUT_ENTRY, HOLDOUT_LANE, HOLDOUT_LIMITS, checkHoldoutProvenance, parseUtcSecond, parseUtcWindow, validateHoldoutProtocol, type HoldoutProtocol, type HoldoutProvenance } from './research-holdouts';
 import { assertSafePath } from './path-safety';
 
 /** v1: trial groups only. v2: v1 plus the prospective holdout book. Both are exact layouts. */
@@ -105,6 +105,22 @@ function scalarJson(value: unknown, depth = 0): unknown {
     return Object.fromEntries(entries.map(([k, v]) => [key(k), scalarJson(v, depth + 1)]));
   }
   throw new Error('Unsupported trial config value');
+}
+function configurationSet(value: unknown, name: string): Set<string> {
+  if (!Array.isArray(value) || value.some(id => typeof id !== 'string') || new Set(value).size !== value.length) {
+    throw new Error(`Invalid ${name}`);
+  }
+  return new Set(value);
+}
+const BOUNDARY_SCREEN_ENTRY = 'scripts/btc-funding-boundary-screen.ts';
+function screenSelectableIds(config: Record<string, unknown>, candidates: TrialCandidateRow[]): Set<string> {
+  const all = new Set(candidates.map(candidate => candidate.configId));
+  if (!Object.hasOwn(config, 'selectableConfigIds')) return all;
+  const selectable = configurationSet(config.selectableConfigIds, 'boundary screen selectableConfigIds');
+  for (const id of selectable) {
+    if (!all.has(id)) throw new Error('Boundary screen selectableConfigIds contains an unknown candidate: ' + id);
+  }
+  return selectable;
 }
 function params(value: unknown): Record<string, number> {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Trial candidate params must be an object');
@@ -251,6 +267,8 @@ function expectedLayout(version: TrialsSchemaVersion = 'v1'): MasterRow[] {
 export function trialsLayoutDigest(version: TrialsSchemaVersion = 'v1'): string { return sha256Hex(JSON.stringify(expectedLayout(version))); }
 const rowKey = (r: MasterRow) => `${r.type}:${r.name}`;
 export type HoldoutRegistration = { seq: number; id: string; registeredAt: string; protocolSha256: string; window: string; candidateSha256: string; configSha256: string; engineSha256: string; protocol: HoldoutProtocol };
+export type StageARegistryProof = { qualificationSha256: string; developmentTrialId: string; developmentResultSha256: string;
+  confirmationTrialId: string; confirmationResultSha256: string };
 export type HoldoutUse = { registrationId: string; trialGroupId: string; consumedAt: string; provenance: { coverageFraction: number; captures: number; fundingSourceDigest: string; provenanceSha256: string } };
 type PreparedAdmission = { id: string; lane: TrialLane; kind: TrialKind; candidates: TrialCandidateRow[]; inputs: TrialInputRow[]; evaluationHash: string; identity: string; owner: string;
   candidateSha256: string; configSha256: string; engineSha256: string };
@@ -389,10 +407,159 @@ export class ResearchTrials {
   }
   /** Persist a bounded immutable identity before scoring. Idempotent for the same ID and
    *  identity (safe retry); the same ID with a different identity is refused. */
-  admit(input: TrialAdmission): TrialGroup {
+  admit(input: TrialAdmission, options: { requireNew?: boolean } = {}): TrialGroup {
     if (input?.lane === HOLDOUT_LANE) throw new Error('Prospective holdout trials are admitted only by admitHoldoutTrial');
+    if (input?.entry === 'scripts/btc-stage-a.ts') throw new Error('BTC Stage A trials require window admission');
     const prepared = this.prepare(input);
-    return this.write(() => this.insertPrepared(prepared));
+    return this.write(() => {
+      if (options.requireNew && this.db.query('SELECT 1 FROM trial_groups WHERE id=?').get(prepared.id)) {
+        throw new Error('Trial ID already admitted; this campaign does not repeat scoring');
+      }
+      return this.insertPrepared(prepared);
+    });
+  }
+  /** Runs under the same write lock as the new development admission. Candidate keys are
+   * qualified by execution ID: failed trials count, and a new execution with identical
+   * rule/parameter names is not, by itself, an exact retry. */
+  /** A predeclared campaign must list every earlier Lighter development admission, failed or not, with the
+   * selectable choices it adds. A linked exact rerun adds none, and a trial whose configurations are already
+   * declared as overlapping priors adds none here because they are counted there. */
+  private checkCampaign(incoming: PreparedAdmission, window: { market: string }) {
+    const config = JSON.parse(incoming.identity).config;
+    if (!Object.hasOwn(config, 'campaignTrials')) return;
+    const declared: unknown = config.campaignTrials;
+    if (window.market !== 'lighter-btc-1' || !Array.isArray(declared) || declared.some(entry =>
+      !entry || typeof entry !== 'object' || Object.keys(entry).length !== 2 || typeof entry.trialId !== 'string' ||
+      !Number.isSafeInteger(entry.choices) || entry.choices < 0)) throw new Error('Invalid campaign trial declaration');
+    const claimed = new Map<string, number>(declared.map((entry: { trialId: string; choices: number }) => [entry.trialId, entry.choices]));
+    if (claimed.size !== declared.length) throw new Error('Invalid campaign trial declaration');
+    const overlapping = new Set<string>((Object.hasOwn(config, 'priorConfigurations') ? config.priorConfigurations : [])
+      .map((key: string) => key.split('/')[0]));
+    const rows = this.db.query<{ id: string }, []>(`SELECT id FROM trial_groups WHERE lane='history-walkforward' AND (
+      json_extract(owner, '$.entry')='${BOUNDARY_SCREEN_ENTRY}' OR (json_extract(owner, '$.entry')='scripts/btc-stage-a.ts'
+      AND json_extract(identity, '$.config.stageAWindow.market')='lighter-btc-1'
+      AND json_extract(identity, '$.config.stageAWindow.phase')='development')) ORDER BY seq`).all();
+    const evaluations = new Map<string, string>();
+    for (const { id } of rows) {
+      const group = this.get(id);
+      const parent = group.kind === 'rerun' ? group.identity.refs?.rerunOfTrial : undefined;
+      const exactRerun = typeof parent === 'string' && evaluations.get(parent) === group.evaluationHash;
+      evaluations.set(id, group.evaluationHash);
+      const selectable = group.owner.entry === BOUNDARY_SCREEN_ENTRY
+        ? screenSelectableIds(group.identity.config as Record<string, unknown>, group.candidates).size : group.candidates.length;
+      const expected = exactRerun || overlapping.has(id) ? 0 : selectable;
+      if (!claimed.has(id)) throw new Error('Campaign declaration omits a registered Lighter development trial: ' + id);
+      if (claimed.get(id) !== expected) {
+        throw new Error(`Campaign declaration for ${id} claims ${claimed.get(id)} choices; the registry supports ${expected}`);
+      }
+      claimed.delete(id);
+    }
+    if (claimed.size) throw new Error('Campaign declaration lists an unregistered trial: ' + [...claimed.keys()][0]);
+  }
+  private checkDevelopmentProvenance(incoming: PreparedAdmission, window: { market: string; fromMs: number; toMs: number }) {
+    const config = JSON.parse(incoming.identity).config;
+    const declared: unknown = Object.hasOwn(config, 'priorConfigurations') ? config.priorConfigurations : [];
+    const outstanding = configurationSet(declared, 'prior configuration declaration');
+    const outstandingSelectable = configurationSet(Object.hasOwn(config, 'priorSelectableConfigurations')
+      ? config.priorSelectableConfigurations : declared, 'prior selectable configuration declaration');
+    const seen = new Map<string, string>();
+    const candlePair = (inputs: TrialInputRow[]) => {
+      const candles = inputs.filter(row => row.role === 'lighter-candles');
+      const manifests = inputs.filter(row => row.role === 'lighter-candle-manifest');
+      return candles.length === 1 && manifests.length === 1 ? { candles: candles[0], manifest: manifests[0] } : null;
+    };
+    const target = candlePair(incoming.inputs);
+    const rows = this.db.query<{ id: string; span: string | null }, []>(`
+      SELECT id, CASE WHEN json_extract(owner, '$.entry')='scripts/btc-stage-a.ts'
+        THEN identity -> '$.config.stageAWindow' ELSE identity -> '$.config.sample' END AS span
+      FROM trial_groups WHERE lane='history-walkforward' ORDER BY seq`).all();
+    for (const row of rows) {
+      const sample = row.span === null ? null : JSON.parse(row.span);
+      if (!sample || !Number.isSafeInteger(sample.fromMs) || !Number.isSafeInteger(sample.toMs) ||
+          sample.fromMs < 0 || sample.toMs <= sample.fromMs) {
+        throw new Error('Unresolved development provenance: invalid or missing registered window');
+      }
+      if (sample.toMs <= window.fromMs || window.toMs <= sample.fromMs) continue;
+      const group = this.get(row.id);
+      const prior = candlePair(group.inputs);
+      // An earlier Stage A overlap has already been vetoed by the one-use reservation.
+      // For the boundary screen the immutable config and both source input rows must agree.
+      if (window.market !== 'lighter-btc-1' || group.owner.entry !== BOUNDARY_SCREEN_ENTRY ||
+          !target || !prior || sample.candleSha256 !== prior.candles.sha256 || sample.manifestSha256 !== prior.manifest.sha256 ||
+          !Number.isSafeInteger(sample.candles) || sample.candles < 1 || sample.candles !== prior.candles.count ||
+          prior.candles.sha256 !== target.candles.sha256 || prior.manifest.sha256 !== target.manifest.sha256 ||
+          prior.candles.count !== target.candles.count || !this.verify(group.id)) {
+        throw new Error('Unresolved overlapping development source provenance');
+      }
+      const selectable = screenSelectableIds(group.identity.config as Record<string, unknown>, group.candidates);
+      if (group.kind === 'rerun') {
+        const parent = group.identity.refs?.rerunOfTrial;
+        if (!parent || seen.get(parent) !== group.evaluationHash) throw new Error('Unresolved overlapping rerun provenance');
+      } else {
+        if (group.kind !== 'execution') throw new Error('Unresolved overlapping trial kind');
+        for (const candidate of group.candidates) {
+          const key = group.id + '/' + candidate.configId;
+          if (!outstanding.delete(key)) throw new Error('Development declaration omits a registered shared-source configuration: ' + key);
+          if (selectable.has(candidate.configId) && !outstandingSelectable.delete(key)) {
+            throw new Error('Development declaration omits a prior selectable configuration: ' + key);
+          }
+        }
+      }
+      seen.set(group.id, group.evaluationHash);
+    }
+    if (outstanding.size) throw new Error('Development declaration contains an extra prior configuration');
+    if (outstandingSelectable.size) throw new Error('Development declaration contains an extra prior selectable configuration');
+  }
+  /** Reserve a Stage A window before opening its tape. The same BTC clock period cannot be
+   * reused under a separate plan or market, including failed or interrupted attempts. */
+  admitBtcStageA(input: TrialAdmission, window: { market: string; fromMs: number; toMs: number; phase: 'development' | 'confirmation' }) {
+    if (input.entry !== 'scripts/btc-stage-a.ts' || input.lane !== 'history-walkforward' ||
+        !['binance-btcusdt', 'lighter-btc-1'].includes(window.market) || !['development', 'confirmation'].includes(window.phase) ||
+        !Number.isSafeInteger(window.fromMs) || !Number.isSafeInteger(window.toMs) || window.fromMs < 0 || window.toMs <= window.fromMs) {
+      throw new Error('Invalid BTC Stage A window admission');
+    }
+    const reservation = input.config.confirmationReservation as { fromMs: number; toMs: number } | undefined;
+    if (reservation && (window.phase !== 'development' || !Number.isSafeInteger(reservation.fromMs) || !Number.isSafeInteger(reservation.toMs) ||
+        reservation.fromMs < window.toMs || reservation.toMs <= reservation.fromMs || reservation.toMs > 8.64e15)) {
+      throw new Error('Invalid prospective Stage A reservation');
+    }
+    const prepared = this.prepare({ ...input, config: { ...input.config, stageAWindow: window } });
+    return this.write(() => {
+      if (this.db.query('SELECT 1 FROM trial_groups WHERE id=?').get(prepared.id)) throw new Error('Stage A phase has already been admitted');
+      const overlap = this.db.query(`SELECT 1 FROM trial_groups
+        WHERE lane='history-walkforward' AND json_extract(owner, '$.entry')='scripts/btc-stage-a.ts'
+        AND json_extract(identity, '$.config.stageAWindow.fromMs')<? AND json_extract(identity, '$.config.stageAWindow.toMs')>? LIMIT 1`);
+      if (overlap.get(window.toMs, window.fromMs)) throw new Error('Stage A window overlaps an admitted protected use');
+      if (window.phase === 'development') this.checkDevelopmentProvenance(prepared, window);
+      const planSha256 = input.inputs.find(row => row.role === 'stage-a-plan')?.sha256 ?? '';
+      const matchingReservation = this.db.query(`SELECT g.id FROM trial_groups g
+        JOIN trial_inputs p ON p.group_id=g.id AND p.role='stage-a-plan'
+        WHERE g.lane='history-walkforward' AND json_extract(g.owner, '$.entry')='scripts/btc-stage-a.ts'
+        AND (g.status='started' OR json_extract(g.terminal, '$.outcome')='historical-criteria-cleared')
+        AND json_extract(g.identity, '$.config.confirmationReservation.fromMs')<? AND json_extract(g.identity, '$.config.confirmationReservation.toMs')>?
+        AND NOT (p.sha256=? AND json_extract(g.identity, '$.config.confirmationReservation.fromMs')=?
+          AND json_extract(g.identity, '$.config.confirmationReservation.toMs')=?) LIMIT 1`);
+      if (matchingReservation.get(window.toMs, window.fromMs, window.phase === 'confirmation' ? planSha256 : '', window.fromMs, window.toMs)) {
+        throw new Error('Stage A window overlaps a reserved prospective confirmation');
+      }
+      if (reservation && (reservation.fromMs <= Date.now() || overlap.get(reservation.toMs, reservation.fromMs) ||
+          matchingReservation.get(reservation.toMs, reservation.fromMs, '', reservation.fromMs, reservation.toMs))) {
+        throw new Error('Prospective Stage A reservation must be unused and start after development admission');
+      }
+      if (window.phase === 'confirmation' && this.schema === 'v2' && this.db.query(
+        'SELECT 1 FROM holdout_registrations WHERE window_start < ? AND window_end > ? LIMIT 1'
+      ).get(new Date(window.toMs).toISOString(), new Date(window.fromMs).toISOString())) {
+        throw new Error('Stage A confirmation overlaps a prospective holdout registration');
+      }
+      if (reservation && this.schema === 'v2' && this.db.query(
+        'SELECT 1 FROM holdout_registrations WHERE window_start < ? AND window_end > ? LIMIT 1'
+      ).get(new Date(reservation.toMs).toISOString(), new Date(reservation.fromMs).toISOString())) {
+        throw new Error('Stage A reservation overlaps a prospective holdout registration');
+      }
+      // Last, so window and reservation refusals keep their specific reasons.
+      if (window.phase === 'development') this.checkCampaign(prepared, window);
+      return this.insertPrepared(prepared);
+    });
   }
   /** Validation and identity only; no database access. */
   private prepare(input: TrialAdmission): PreparedAdmission {
@@ -426,6 +593,7 @@ export class ResearchTrials {
     }
     const evaluation = { version: 1, lane: input.lane, candidates: { count: candidates.length, sha256: researchHash(candidates) }, inputs: { count: inputs.length, sha256: researchHash(inputs) },
       membership, config: scalarJson(input.config), inputDigest: hex(input.inputDigest, 'input digest'), engine: { ...engine, hash: engineHash } };
+    if (input.entry === BOUNDARY_SCREEN_ENTRY) screenSelectableIds(evaluation.config as Record<string, unknown>, candidates);
     const evaluationHash = researchHash(evaluation);
     const identity = researchJson({ ...evaluation, kind, refs, evaluationHash });
     if (Buffer.byteLength(identity) > LIMITS.identityBytes) throw new Error('Trial identity exceeds bound');
@@ -491,9 +659,39 @@ export class ResearchTrials {
   private requireV2() {
     if (this.schema !== 'v2') throw new Error('Registry schema v1 has no prospective holdout book; migrate explicitly with scripts/research-trials.ts migrate (docs/RESEARCH_TRIALS.md)');
   }
+  /** The caller verifies the audit bytes. This rechecks the immutable seals in the registry transaction. */
+  private assertStageAForHoldout(protocol: HoldoutProtocol, proof: StageARegistryProof | undefined, beforeMs: number) {
+    if (!protocol.engine.entries.includes(BTC_PRODUCTION_HOLDOUT_ENTRY)) {
+      if (proof || protocol.btcStageAQualificationSha256) throw new Error('Stage A qualification requires the production BTC runner');
+      return;
+    }
+    if (!proof || !protocol.btcStageAQualificationSha256 || proof.qualificationSha256 !== protocol.btcStageAQualificationSha256) {
+      throw new Error('Production BTC requires the audited Stage A qualification pinned in the protocol');
+    }
+    const development = this.get(proof.developmentTrialId), confirmation = this.get(proof.confirmationTrialId);
+    const planPin = (trial: typeof development) => trial.inputs.find(row => row.role === 'stage-a-plan')?.sha256;
+    for (const [phase, trial, hash] of [['development', development, proof.developmentResultSha256],
+      ['confirmation', confirmation, proof.confirmationResultSha256]] as const) {
+      const config = trial.identity.config as { phase?: string } | undefined;
+      if (trial.owner.entry !== 'scripts/btc-stage-a.ts' || trial.lane !== 'history-walkforward' || config?.phase !== phase ||
+          trial.status !== 'completed' || trial.terminal?.outcome !== 'historical-criteria-cleared' ||
+          trial.terminal.resultSha256 !== hash || !this.verify(trial.id) || !(Date.parse(trial.terminal.recordedAt) <= beforeMs)) {
+        throw new Error(`Stage A ${phase} registry seal differs from the audited qualification`);
+      }
+    }
+    const confirmationEngine = confirmation.identity.engine as TrialEngine | undefined;
+    const ruleSha256 = confirmationEngine?.sources?.find(source => source.file === 'src/btc-hourly-breakout.ts')?.sha256;
+    if (development.seq >= confirmation.seq || development.terminal!.recordedAt > confirmation.admittedAt ||
+        !planPin(development) || planPin(development) !== planPin(confirmation) ||
+        confirmation.candidateCount !== 1 || protocol.candidates.length !== 1 || confirmation.candidates[0]?.strategyId !== protocol.candidates[0].strategyId ||
+        !ruleSha256 || protocol.candidates[0].artifactHash !== ruleSha256 || Object.keys(protocol.candidates[0].params).length !== 0 ||
+        !confirmation.inputs.some(row => row.role === 'development-report' && row.sha256 === proof.developmentResultSha256)) {
+      throw new Error('Stage A registry selection or candidate differs from the audited qualification');
+    }
+  }
   /** Freeze one prospective holdout. The protocol must validate completely and have no open gate;
    *  registration time is this transaction's clock, and the window must start strictly later. */
-  registerHoldout(raw: unknown, options: { id?: string } = {}): HoldoutRegistration {
+  registerHoldout(raw: unknown, options: { id?: string; stageA?: StageARegistryProof } = {}): HoldoutRegistration {
     this.requireV2();
     const v = validateHoldoutProtocol(raw);
     if (v.errors.length || !v.protocol) throw new Error(`Invalid holdout protocol: ${v.errors.slice(0, 8).join('; ')}${v.errors.length > 8 ? ` (+${v.errors.length - 8})` : ''}`);
@@ -501,14 +699,23 @@ export class ResearchTrials {
     const id = options.id ?? crypto.randomUUID();
     if (!UUID.test(id)) throw new Error('Invalid holdout registration ID');
     const protocol = v.protocol, window = parseUtcWindow(protocol.window)!, frozenMs = parseUtcSecond(protocol.frozenAt)!;
+    const stageA = options.stageA && { ...options.stageA };
     const candidateSha256 = researchHash(this.candidateRows(protocol.candidates)), configSha256 = researchHash(scalarJson(protocol.config));
     return this.write(() => {
       const now = Date.now();
+      this.assertStageAForHoldout(protocol, stageA, frozenMs);
       if (frozenMs > now) throw new Error('Holdout protocol frozenAt is in the future');
       if (now - frozenMs > HOLDOUT_LIMITS.maxFreezeAgeSeconds * 1000) throw new Error('Holdout protocol froze more than 7 days before registration; refreeze it');
       if (window.startMs <= now) throw new Error('Holdout window must start strictly after registration');
       if (window.startMs - now > HOLDOUT_LIMITS.maxLeadSeconds * 1000) throw new Error('Holdout window starts more than 366 days after registration');
+      if (this.db.query(`SELECT 1 FROM trial_groups WHERE lane='history-walkforward' AND json_extract(owner, '$.entry')='scripts/btc-stage-a.ts'
+        AND (status='started' OR json_extract(terminal, '$.outcome')='historical-criteria-cleared')
+        AND json_extract(identity, '$.config.confirmationReservation.fromMs')<? AND json_extract(identity, '$.config.confirmationReservation.toMs')>? LIMIT 1`)
+        .get(window.endMs, window.startMs)) throw new Error('Holdout window overlaps a reserved Stage A confirmation');
       if (this.db.query('SELECT 1 FROM holdout_registrations WHERE protocol_sha256=?').get(v.protocolSha256)) throw new Error('This exact protocol is already registered');
+      if (stageA && this.db.query("SELECT 1 FROM holdout_registrations WHERE json_extract(protocol, '$.btcStageAQualificationSha256')=? LIMIT 1").get(stageA.qualificationSha256)) {
+        throw new Error('This Stage A qualification already reserved one prospective holdout');
+      }
       // Single BTC market-1 lane: two holdouts over overlapping time would evaluate the same
       // market data. Half-open [start, end): adjacent windows are allowed. Checked under the write
       // lock, against every registration whether consumed or not.
@@ -526,7 +733,8 @@ export class ResearchTrials {
    *  or the registration was already used (including by a concurrent caller). A consumed holdout
    *  stays consumed whatever the trial's later terminal status is; the use references the trial. */
   admitHoldoutTrial(registrationId: string, input: { id?: string; entry: string; candidates: TrialCandidateInput[]; config: Record<string, unknown>;
-    engine: TrialAdmission['engine']; provenance: HoldoutProvenance; inputManifestSha256?: string; inputLineageSha256?: string }): { trial: TrialGroup; use: HoldoutUse } {
+    engine: TrialAdmission['engine']; provenance: HoldoutProvenance; inputManifestSha256?: string; inputLineageSha256?: string;
+    qualification?: { sha256: string; expiresMs: number }; stageA?: StageARegistryProof }): { trial: TrialGroup; use: HoldoutUse } {
     this.requireV2();
     const registration = this.holdout(registrationId).registration;
     const window = parseUtcWindow(registration.protocol.window)!;
@@ -544,6 +752,24 @@ export class ResearchTrials {
       if (input.inputManifestSha256 === undefined) throw new Error('Holdout input lineage requires an input manifest');
       inputs.push({ role: 'input-lineage', ref: `holdout:${registration.id}/input-lineage`, sha256: hex(input.inputLineageSha256, 'holdout input lineage') });
     }
+    const qualification = input.qualification ? { ...input.qualification } : null;
+    const stageA = input.stageA && { ...input.stageA };
+    if (registration.protocol.engine.entries.includes(BTC_PRODUCTION_HOLDOUT_ENTRY) &&
+        (input.entry !== BTC_PRODUCTION_HOLDOUT_ENTRY || !qualification || !stageA)) throw new Error('Production BTC admission requires its runner, signed review and audited Stage A qualification');
+    if (input.entry === BTC_PRODUCTION_HOLDOUT_ENTRY && !registration.protocol.engine.entries.includes(BTC_PRODUCTION_HOLDOUT_ENTRY)) {
+      throw new Error('The production BTC runner was not frozen for this holdout');
+    }
+    if (stageA) {
+      inputs.push({ role: 'stage-a-qualification', ref: `holdout:${registration.id}/stage-a`, sha256: stageA.qualificationSha256 },
+        { role: 'stage-a-development', ref: `trial:${stageA.developmentTrialId}`, sha256: stageA.developmentResultSha256 },
+        { role: 'stage-a-confirmation', ref: `trial:${stageA.confirmationTrialId}`, sha256: stageA.confirmationResultSha256 });
+    }
+    if (qualification) {
+      if (!input.inputLineageSha256 || !Number.isSafeInteger(qualification.expiresMs) || qualification.expiresMs <= Date.now()) {
+        throw new Error('Holdout qualification expired or lacks verified lineage');
+      }
+      inputs.push({ role: 'qualification', ref: `holdout:${registration.id}/qualification`, sha256: hex(qualification.sha256, 'holdout qualification') });
+    }
     const prepared = this.prepare({ id: input.id, lane: HOLDOUT_LANE, kind: 'execution', entry: input.entry, candidates: input.candidates, inputs,
       membership: { mode: 'enumerated' }, config: input.config, engine: input.engine, refs: { holdoutRegistration: registration.id },
       inputDigest: researchHash({ registration: registration.id, protocolSha256: registration.protocolSha256, config: input.config, candidates: input.candidates, inputs }) });
@@ -552,9 +778,11 @@ export class ResearchTrials {
     const provenance = { coverageFraction: facts.coverageFraction, captures: facts.captures.length, fundingSourceDigest: funding.sourceDigest, provenanceSha256: researchHash(input.provenance) };
     return this.write(() => {
       if (Date.now() < window.endMs) throw new Error('Holdout window has not ended; admission refused');
+      if (qualification && Date.now() >= qualification.expiresMs) throw new Error('Holdout qualification expired before admission');
       if (funding.observedAt > Math.floor(Date.now() / 1000)) throw new Error('Funding observation is in the future; admission refused');
       const row = this.db.query('SELECT protocol_sha256 FROM holdout_registrations WHERE id=?').get(registration.id) as { protocol_sha256: string } | null;
       if (row?.protocol_sha256 !== registration.protocolSha256) throw new Error('Holdout registration changed or vanished; admission refused');
+      this.assertStageAForHoldout(registration.protocol, stageA, parseUtcSecond(registration.protocol.frozenAt)!);
       const used = this.db.query('SELECT trial_group_id FROM holdout_uses WHERE registration_id=?').get(registration.id) as { trial_group_id: string } | null;
       if (used) throw new Error(`Holdout already used by trial ${used.trial_group_id}; a prospective holdout is one-use`);
       if (this.db.query('SELECT 1 FROM trial_groups WHERE id=?').get(prepared.id)) throw new Error('Trial ID already exists; a holdout trial must be new');

@@ -158,6 +158,53 @@ tbody tr:hover, table tbody tr:hover, .fleet-console tbody tr:hover { background
 .research-layout { grid-template-columns: minmax(0, 1.55fr) minmax(300px, 1fr); gap: 14px; }
 .research-layout .panel { margin: 0; }
 .research-layout > .dataset-evidence { grid-column: 1 / -1; min-width: 0; }
+.research-layout > :is(.btc-evidence-replay, .btc-trade-flow-audit) { grid-column: 1 / -1; min-width: 0; }
+:is(.btc-evidence-replay, .btc-trade-flow-audit) > summary { font: 650 15px/1.4 var(--sans); cursor: pointer; }
+:is(.btc-evidence-replay, .btc-trade-flow-audit) > p { color: var(--soft); margin: 10px 0 14px; }
+.btc-trade-flow-audit .btc-replay-content > :is(p, ul) { margin: 0; }
+.btc-trade-flow-selectors { display: flex; flex-wrap: wrap; gap: 12px; }
+.btc-trade-flow-selectors > div { display: grid; gap: 5px; max-width: 100%; }
+.btc-trade-flow-selectors :is(label, select) { margin: 0; }
+.btc-trade-flow-selectors select { width: 100%; min-width: 0; }
+.btc-replay-content { display: grid; gap: 14px; min-width: 0; }
+.btc-replay-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.btc-replay-summary > div { display: grid; gap: 4px; padding: 10px; background: var(--carbon); border: 1px solid var(--wire); border-radius: 6px; }
+.btc-replay-summary span { font: 12px/1.35 var(--sans); color: var(--muted); }
+.btc-replay-summary strong { font: 600 16px/1.4 var(--mono); color: var(--text); }
+.btc-replay-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.btc-replay-controls :is(select, label, p) { width: auto; margin: 0; }
+.btc-replay-figure { margin: 0; min-width: 0; overflow: hidden; border: 1px solid var(--wire); border-radius: 6px; background: #111923; }
+.btc-replay-canvas { height: clamp(236px, 38vw, 340px); min-width: 0; }
+.btc-replay-figure > :not(.btc-replay-canvas) { padding: 8px 12px; margin: 0; }
+.btc-replay-ohlc { display: flex; flex-wrap: wrap; min-height: 34px; gap: 4px 12px; font: 12px/1.4 var(--mono); color: var(--soft); }
+.btc-replay-figure figcaption, .btc-replay-legend { color: var(--muted); font: 12px/1.4 var(--sans); }
+.btc-replay-legend { display: flex; flex-wrap: wrap; gap: 5px 16px; }
+.btc-replay-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.btc-replay-legend i { width: 8px; height: 8px; border-radius: 50%; background: #e7b763; }
+.btc-replay-legend i[data-kind=exit] { background: #f18a91; border-radius: 2px; }
+.btc-replay-legend i[data-kind=candidate] { background: #73c5ed; }
+.btc-replay-inspect { display: grid; grid-template-columns: minmax(190px, 32%) minmax(0, 1fr); gap: 12px; }
+.btc-replay-inspect > div { padding: 12px; min-width: 0; border: 1px solid var(--wire); border-radius: 6px; }
+.btc-replay-inspect h3, .btc-replay-holding h4 { margin: 0 0 8px; }
+.btc-replay-inspect ul { display: grid; gap: 4px; margin: 0; padding: 2px; max-height: 240px; overflow: auto; list-style: none; }
+.btc-replay-inspect button { width: 100%; display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; text-align: left; }
+.btc-replay-inspect button[aria-pressed=true] { color: var(--accent-strong); border-color: var(--accent-wire); background: var(--accent-tint); }
+.btc-replay-inspect time { font: 12px/1.4 var(--mono); }
+.btc-replay-facts { display: grid; grid-template-columns: minmax(90px, max-content) minmax(0, 1fr); gap: 5px 10px; margin: 10px 0; }
+.btc-replay-facts dt { color: var(--muted); }
+.btc-replay-facts dd { margin: 0; overflow-wrap: anywhere; }
+.btc-replay-holding { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--wire); }
+.btc-replay-holding p { margin: 0 0 8px; }
+@media (max-width: 700px) {
+  .btc-replay-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .btc-trade-flow-audit table { table-layout: fixed; }
+  .btc-trade-flow-audit tr > :first-child { width: 37%; }
+  .shell .btc-trade-flow-audit :is(th, td) { padding: 8px 5px; white-space: normal; }
+  .shell .btc-trade-flow-audit .table-scroll { scrollbar-gutter: auto; }
+  .btc-replay-inspect { grid-template-columns: minmax(0, 1fr); }
+  .btc-replay-inspect ul { max-height: 160px; }
+  .btc-replay-inspect button { min-height: 44px; }
+}
 .research-setup, .research-run { display: grid; gap: 14px; align-content: start; min-width: 0; }
 .research-header { display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, 320px); grid-template-areas: "title history" "scope history" "state state"; gap: 6px 20px; align-items: start; height: auto; min-height: 0; padding: 14px 16px; }
 .research-title { grid-area: title; display: flex; align-items: center; gap: 10px; }

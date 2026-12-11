@@ -9,13 +9,16 @@
  *  next safe boundary and records `cancelled` with that boundary. Boundaries sit only where the
  *  durable state is coherent; a cancel requested after the last boundary is reported as too late.
  *  Nothing here claims instant cancellation, and nothing grants trading, risk or release authority. */
+import { approvalReferences } from './job-approval';
 import { holderLiveness, isSelf, selfStart } from './process-identity';
 import { HYPOTHESIS_LIMITS, buildHypothesis, type SyntheticReference } from './hypothesis';
 import { HEX64, UUID, canonicalHash } from './ids';
 import { NAME, Workspace, immediate } from './workspace';
-import { JOB_LIMITS, JOB_REQUEST_VERSION, JobStore, jobHost, jobIdFor, jobIsLive, type JobRequest, type JobState, type JobView, type JobWorker } from './job-store';
+import { BOUNDED_JOB_REQUEST_VERSION, JOB_LIMITS, JOB_REQUEST_VERSION, JobStore, jobHost, jobIdFor, jobIsLive, type JobRequest, type JobState, type JobView, type JobWorker } from './job-store';
 import { requirePinned } from './checkpointer';
-import { WorkbenchAbort, reportFor, runIdFor, runWorkbench, trialIdFor, type CrashPoint, type WorkbenchOptions } from './workflow';
+import { isAuctionFixture } from './archived-auction-fixture';
+import { assertAuctionRequest, WorkbenchAbort, reportFor, runIdFor, runWorkbench, trialIdFor, type CrashPoint, type WorkbenchOptions } from './workflow';
+import { verifyRoleEvidence } from './role-workflow';
 
 export { JOBS_FILE, JOBS_SCHEMA, JOB_LIMITS, JOB_REQUEST_VERSION, JOB_STATES, JOB_TRANSITIONS, TERMINAL_JOB_STATES, JobStore, isTerminalJobState, jobIdFor, jobIsLive } from './job-store';
 export type { JobEvent, JobRequest, JobState, JobView, JobWorker } from './job-store';
@@ -25,7 +28,7 @@ export type { JobEvent, JobRequest, JobState, JobView, JobWorker } from './job-s
  *  a repeated cancel) seals any open trial under the run lease and records `cancelled`. */
 export type CancelMode = 'cooperative' | 'finalize';
 /** Job-level test seams, in addition to the workflow's CrashPoint seams. */
-export type JobHookPoint = 'cancel-after-intent' | 'cancel-after-seal' | 'after-run' | 'before-cancel-finalize';
+export type JobHookPoint = 'after-job-claim' | 'cancel-after-intent' | 'cancel-after-seal' | 'after-run' | 'before-cancel-finalize';
 /** Safe cancellation boundaries. Deliberately NOT between result publication and its terminal
  *  record ('after-backtest-artifact'), and not after the review ('after-review-artifact'). */
 export const CANCEL_BOUNDARIES = Object.freeze(['before-start', 'after-proposal-artifact', 'after-admission', 'after-terminal'] as const);
@@ -34,7 +37,7 @@ const bounded = (value: unknown, max = 300) => String(value ?? '').replace(/[\u0
 
 // ---- Typed bounded commands -------------------------------------------------------------------
 export type JobCommand =
-  | { type: 'submit'; run: string; hypothesis: string; seed?: number; bars?: number; references?: SyntheticReference[] }
+  | { type: 'submit'; run: string; hypothesis: string; seed?: number; bars?: number; maxAttempts?: number; references?: SyntheticReference[]; approval?: unknown }
   | { type: 'status'; jobId: string }
   | { type: 'list'; limit?: number }
   | { type: 'cancel'; jobId: string; reason?: string }
@@ -42,7 +45,7 @@ export type JobCommand =
   | { type: 'work'; jobId?: string; maxJobs?: number }
   | { type: 'reconcile' };
 const COMMAND_FIELDS: Record<JobCommand['type'], { required: string[]; optional: string[] }> = {
-  submit: { required: ['run', 'hypothesis'], optional: ['seed', 'bars', 'references'] }, status: { required: ['jobId'], optional: [] },
+  submit: { required: ['run', 'hypothesis'], optional: ['seed', 'bars', 'maxAttempts', 'references', 'approval'] }, status: { required: ['jobId'], optional: [] },
   list: { required: [], optional: ['limit'] }, cancel: { required: ['jobId'], optional: ['reason'] }, retry: { required: ['jobId'], optional: [] },
   work: { required: [], optional: ['jobId', 'maxJobs'] }, reconcile: { required: [], optional: [] },
 };
@@ -60,6 +63,7 @@ export function parseJobCommand(raw: unknown): JobCommand {
   if (c.hypothesis !== undefined && (typeof c.hypothesis !== 'string' || c.hypothesis.length > 60)) throw new Error('hypothesis must be a catalog name');
   if (c.reason !== undefined && (typeof c.reason !== 'string' || c.reason.length > JOB_LIMITS.reason || /[\u0000-\u001f\u007f]/.test(c.reason))) throw new Error(`reason must be printable text of at most ${JOB_LIMITS.reason} characters`);
   int('seed', 0, HYPOTHESIS_LIMITS.maxSeed); int('bars', HYPOTHESIS_LIMITS.minBars, HYPOTHESIS_LIMITS.maxBars); int('limit', 1, JOB_LIMITS.listMax); int('maxJobs', 1, JOB_LIMITS.workMax);
+  int('maxAttempts', 1, Number.MAX_SAFE_INTEGER);
   if (c.references !== undefined && (!Array.isArray(c.references) || c.references.length > HYPOTHESIS_LIMITS.maxReferences)) throw new Error('references must be an array of at most 10 {id, sha256}');
   if (c.references?.some((r: any) => !r || typeof r !== 'object' || Object.keys(r).length !== 2 || typeof r.id !== 'string' || typeof r.sha256 !== 'string' || !HEX64.test(r.sha256))) throw new Error('Each reference must be {id, sha256}');
   return JSON.parse(JSON.stringify(c)) as JobCommand;
@@ -97,14 +101,20 @@ export function runEvidence(ws: Workspace, request: JobRequest) {
   const phase = !proposal ? 'run-recorded' : !group ? 'proposal' : group.status === 'started' ? (result ? 'result-published-unsealed' : 'admitted')
     : group.status === 'completed' ? (review ? 'reviewed' : 'scored') : `trial-${group.status}`;
   const evidence = Array.isArray(review?.body?.evidence) ? review!.body.evidence as { ref: string; sha256: string }[] : [];
-  const complete = !!(review && proposal && result && group && group.status === 'completed' && group.terminal?.resultSha256 === result.sha256 &&
+  const reviewed = !!(review && proposal && result && group && group.status === 'completed' && group.terminal?.resultSha256 === result.sha256 &&
     proposal.body?.hypothesisSha256 === run.inputSha256 && result.body?.trialId === run.trialId && result.body?.proposalSha256 === proposal.sha256 && ws.registry.verify(run.trialId) &&
     review.body?.kind === 'review' && review.body.verdict === 'fixture-consistent' && review.body.approval === false &&
     Array.isArray(review.body.checks) && review.body.checks.length > 0 && review.body.checks.every((c: any) => c?.passed === true) &&
     evidence.length === 3 && evidence[0]?.ref === `workbench:${run.runId}/research-proposal` && evidence[0]?.sha256 === proposal.sha256 &&
     evidence[1]?.ref === `workbench:${run.runId}/backtest-result` && evidence[1]?.sha256 === result.sha256 &&
     evidence[2]?.ref === `registry:${run.trialId}` && evidence[2]?.sha256 === group.evaluationHash);
-  return { phase, complete, trialStatus: group?.status ?? 'not-admitted' };
+  let complete = reviewed;
+  if (isAuctionFixture(request.hypothesis) && !ws.evidenceRolesEnabled(run.runId)) complete = false;
+  if (reviewed && ws.evidenceRolesEnabled(run.runId)) {
+    try { complete = !!verifyRoleEvidence(ws, run, 'researcher') && !!verifyRoleEvidence(ws, run, 'reviewer'); }
+    catch { complete = false; }
+  }
+  return { phase: reviewed && !complete ? 'review-evidence-invalid' : phase, complete, trialStatus: group?.status ?? 'not-admitted' };
 }
 
 /** Seal an admitted-but-unfinished trial as cancelled, under the run lease. Never touches a live
@@ -278,9 +288,10 @@ async function workOne(ws: Workspace, jobs: JobStore, jobId: string, worker: Job
     const r = await finalizeCancellation(ws, jobs, jobId, boundary, options, { worker });
     return { jobId, state: r.state, boundary, ...(r.pending ? { pending: true } : {}) };
   };
+  if (options.hooks?.at) await at(options, 'after-job-claim');
   if (cancelRequested()) return finishCancelled('before-start');
   try {
-    const report = await runWorkbench(ws, request.run, { hypothesis: request.hypothesis }, {
+    const report = await runWorkbench(ws, request.run, { hypothesis: request.hypothesis, jobId }, {
       checkpointer: options.checkpointer,
       hooks: { at: async point => {
         await at(options, point);
@@ -290,6 +301,8 @@ async function workOne(ws: Workspace, jobs: JobStore, jobId: string, worker: Job
     await at(options, 'after-run');
     const summary = runSummary(ws, request);
     if (report.status === 'completed') {
+      if (isAuctionFixture(request.hypothesis) && !runEvidence(ws, request).complete)
+        throw new Error('Archived auction job lacks independently verified sealed position evidence');
       immediate(jobs.db, () => {
         const late = cancelRequested();
         jobs.transition(jobId, 'succeeded', { worker, ...summary,
@@ -341,10 +354,21 @@ export async function executeJobCommand(dir: string, raw: unknown, options: JobE
       const base = { ok: true, command: command.type, workspace: { dir: ws.dir, id: ws.id }, synthetic: true, approval: false };
       switch (command.type) {
         case 'submit': {
-          const hypothesis = buildHypothesis({ name: command.hypothesis, seed: command.seed, bars: command.bars, references: command.references });
+          let hypothesis = buildHypothesis({ name: command.hypothesis, seed: command.seed, bars: command.bars, references: command.references });
+          const key = ws.sentinel.approvalKey;
+          const maxAttempts = command.maxAttempts ?? (key ? 1 : undefined);
+          if (key) {
+            const references = approvalReferences(key, ws.id, command.run, hypothesis, maxAttempts!, command.approval);
+            hypothesis = buildHypothesis({ name: hypothesis.name, seed: hypothesis.seed, bars: hypothesis.bars, references });
+          } else if (command.approval !== undefined) {
+            throw new Error('This workspace was not initialized with an approval key');
+          }
           const existingRun = ws.run(command.run);
           if (existingRun && existingRun.inputSha256 !== canonicalHash(hypothesis)) throw new Error(`Run ${command.run} already exists in this workspace with a different hypothesis; choose a new run name`);
-          return { ...base, ...jobs.submit({ version: JOB_REQUEST_VERSION, workspaceId: ws.id, run: command.run, hypothesis }) };
+          const policy = maxAttempts === undefined ? { version: JOB_REQUEST_VERSION } as const :
+            { version: BOUNDED_JOB_REQUEST_VERSION, maxAttempts } as const;
+          assertAuctionRequest(hypothesis, !!key, maxAttempts);
+          return { ...base, ...jobs.submit({ ...policy, ...(key ? { approval: command.approval } : {}), workspaceId: ws.id, run: command.run, hypothesis }) };
         }
         case 'status': {
           const job = jobs.view(command.jobId);

@@ -1,3 +1,4 @@
+import { btcPaperAccountContext } from './fleet-btc-deployment';
 import type { Store } from './store';
 import type { FeedHealthGuard } from './feed-health';
 import type { DecisionEntry, DecisionInput, DecisionJournal, RiskCheck } from './journal';
@@ -6,12 +7,15 @@ import { validateParams, midPrice, type StrategyContext, type StrategyProposal }
 import type { PublicTrade } from './lighter-trades';
 import { leverageLimit } from './paper';
 import type { PromotionGate } from './promotion';
+import { setPaperAutomationEnabled } from './paper-automation-authorization';
 
-type PaperStatus = ReturnType<import('./paper').Paper['status']>;
+type PaperStatus = Omit<ReturnType<import('./paper').Paper['status']>, 'analytics'> & {
+  analytics: ReturnType<import('./paper').Paper['summary']>;
+};
 export type PaperSubmitResult = { id: string; status: string; filled?: number; price?: number; error?: string; observationId?: string };
 export interface FleetPaper {
   status(): PaperStatus;
-  botOrder(body: { id: string; symbol: string; side: 'buy' | 'sell'; quantity: number; leverage: number; botId: string; reason: string }): Promise<PaperSubmitResult>;
+  botOrder(body: Parameters<import('./paper').Paper['botOrder']>[0]): Promise<PaperSubmitResult>;
 }
 export interface FleetFeed {
   status(): Parameters<FeedHealthGuard['sample']>[0];
@@ -49,7 +53,6 @@ export class FleetManager {
   private windows = new Map<string, { time: string; mid: number }[]>();
   private submitTimes = new Map<string, number[]>();
   private lastSubmitAt = new Map<string, number>();
-  private openNotional = new Map<string, number>();
   private lastSkipJournal = new Map<string, Map<string, number>>();
   private lastHoldJournal = new Map<string, { mono: number; ongoing: boolean }>();
   private evidenceFailures = 0;
@@ -68,24 +71,12 @@ export class FleetManager {
     this.bots = store.get('fleet') ?? [];
     for (const bot of this.bots) bot.status = 'paused'; // Restart never resumes a runner automatically.
     // Automation authorization is an operator action per session, never persisted trust.
-    if (store.get('fleetEnabled')) { store.set('fleetEnabled', false); store.audit('FLEET_AUTOMATION_OFF', 'Restart cleared fleet automation authorization'); }
-    this.rebuildOpenNotional();
+    if (store.get('fleetEnabled')) { setPaperAutomationEnabled(store, 'fleet', false); store.audit('FLEET_AUTOMATION_OFF', 'Restart cleared fleet automation authorization'); }
     this.save();
   }
 
   private save() { this.store.set('fleet', this.bots); }
   private bot(id: string) { return this.bots.find(b => b.id === id); }
-
-  private rebuildOpenNotional() {
-    this.openNotional.clear();
-    const rows = this.store.db.query(`SELECT payload FROM fills WHERE account='paper-mainnet' AND json_extract(payload,'$.botId') LIKE 'fleet-%'`).all() as { payload: string }[];
-    for (const row of rows) {
-      const fill = JSON.parse(row.payload);
-      if (!fill.settlement) continue;
-      const current = this.openNotional.get(fill.botId) ?? 0;
-      this.openNotional.set(fill.botId, Math.max(0, current + (fill.settlement.effect === 'open' ? 1 : -1) * Number(fill.settlement.quoteMicros) / 1e6));
-    }
-  }
 
   start(intervalMs = 1000) {
     if (this.timer) return;
@@ -278,7 +269,7 @@ export class FleetManager {
     if (proposal.action === 'open' && now - (this.lastSubmitAt.get(bot.id) ?? 0) < bot.cooldownMs) {
       return blocked('cooldown', `Cooldown ${bot.cooldownMs}ms between submissions`);
     }
-    const botPnl = snapshot.analytics.bots.find((b: any) => b.botId === bot.id);
+    const botPnl = snapshot.analytics.bots.find(b => b.botId === bot.id);
     const side = proposal.action === 'open' ? proposal.side : (position!.quantity > 0 ? 'sell' : 'buy');
     const bestPrice = side === 'buy' ? quote.asks[0]?.price : quote.bids[0]?.price;
     if (!Number.isFinite(bestPrice) || bestPrice <= 0) return blocked('executable-price', 'No validated executable price');
@@ -292,7 +283,7 @@ export class FleetManager {
       { check: 'equity-brake', pass: proposal.action === 'close' || !brake.tripped, detail: brake.detail }
     ];
     if (proposal.action === 'open') {
-      const budget = Math.min(bot.maxNotionalPerOrder, Math.max(0, bot.maxOpenNotional - (this.openNotional.get(bot.id) ?? 0)));
+      const budget = Math.min(bot.maxNotionalPerOrder, Math.max(0, bot.maxOpenNotional - (botPnl?.openNotionalUsd ?? 0)));
       if (budget < 10) return blocked('notional-budget', 'Per-bot notional budget exhausted', { checks: riskChecks });
       quantity = floorTo(budget / bestPrice, sizeDecimals);
     } else {
@@ -322,7 +313,6 @@ export class FleetManager {
       bot.stats.lastError = result.error ?? null;
       if (filled) {
         bot.stats.fills++;
-        this.rebuildOpenNotional();
         const fresh = this.paper.status();
         const after = fresh.analytics.bots.find((b: any) => b.botId === bot.id)?.realized ?? beforeRealized;
         const delta = after - beforeRealized;
@@ -484,9 +474,10 @@ export class FleetManager {
     const bot = this.bot(body?.id);
     if (!bot) throw new Error('Unknown bot');
     if (bot.status === 'running') throw new Error('Pause the bot before deleting it');
-    if (this.openNotional.get(bot.id)) throw new Error('Bot still has open notional attributed; close its positions first');
+    const attributed = this.paper.status().analytics.bots.find(row => row.botId === bot.id);
+    if (attributed?.openNotionalUsd) throw new Error('Bot still has open notional attributed; close its positions first');
     this.bots = this.bots.filter(b => b.id !== bot.id);
-    this.windows.delete(bot.id); this.submitTimes.delete(bot.id); this.lastSubmitAt.delete(bot.id); this.openNotional.delete(bot.id);
+    this.windows.delete(bot.id); this.submitTimes.delete(bot.id); this.lastSubmitAt.delete(bot.id);
     this.lastSkipJournal.delete(bot.id); this.lastHoldJournal.delete(bot.id);
     this.save();
     this.store.audit('FLEET_BOT_DELETE', bot.id);
@@ -523,14 +514,14 @@ export class FleetManager {
   enable(body: any) {
     if (body?.confirm !== 'ENABLE PAPER AUTOMATION') throw new Error('Explicit "ENABLE PAPER AUTOMATION" confirmation required');
     if (this.store.get('halted')) throw new Error('Emergency halt is latched');
-    this.store.set('fleetEnabled', true);
+    setPaperAutomationEnabled(this.store, 'fleet', true);
     this.store.audit('FLEET_AUTOMATION_ON', 'Bounded paper automation authorized for this session only');
     this.journal.record({ time: new Date().toISOString(), botId: 'fleet-system', strategyId: 'system', symbol: 'all', decision: 'automation-enable', rationale: 'Operator authorized paper automation for this session' });
     return this.status();
   }
 
   disable() {
-    this.store.set('fleetEnabled', false);
+    setPaperAutomationEnabled(this.store, 'fleet', false);
     this.store.audit('FLEET_AUTOMATION_OFF', 'Fleet automation authorization withdrawn');
     this.journal.record({ time: new Date().toISOString(), botId: 'fleet-system', strategyId: 'system', symbol: 'all', decision: 'automation-disable', rationale: 'Operator withdrew paper automation' });
     return this.status();
@@ -539,17 +530,19 @@ export class FleetManager {
   status() {
     let snapshot: PaperStatus | null = null;
     try { snapshot = this.paper.status(); } catch { snapshot = null; }
-    const attribution = new Map<string, any>((snapshot?.analytics.bots ?? []).map((b: any) => [b.botId as string, b]));
+    const attribution = new Map((snapshot?.analytics.bots ?? []).map(b => [b.botId, b]));
     return {
       enabled: !!this.store.get('fleetEnabled'),
       guard: this.guard.status(),
+      // The forward verifier and scheduler are offline fixtures, never active Fleet sessions.
+      btcDeployment: { state: 'parked' as const, asOf: new Date(this.clock.wall()).toISOString(), account: btcPaperAccountContext(snapshot) },
       strategies: this.registry.list(),
       promotion: this.promotion ? this.promotion.describe() : { mode: 'unverified', reasons: ['No research gate installed; strategy configs are not SPA-verified.'] },
       bots: this.bots.map(bot => {
         const a = attribution.get(bot.id);
         const dayKey = new Date().toISOString().slice(0, 10);
         const dayRealized = (snapshot?.analytics.trades ?? []).filter((t: any) => t.botId === bot.id && t.time.slice(0, 10) === dayKey).reduce((s: number, t: any) => s + t.pnl, 0);
-        return { ...bot, windowSamples: this.windows.get(bot.id)?.length ?? 0, openNotionalUsd: this.openNotional.get(bot.id) ?? 0,
+        return { ...bot, windowSamples: this.windows.get(bot.id)?.length ?? 0, openNotionalUsd: snapshot ? a?.openNotionalUsd ?? 0 : null,
           attribution: a ? { realized: a.realized, fees: a.fees, trades: a.trades, winRate: a.winRate, fills: a.fills, volume: a.volume } : null,
           dayRealizedUsd: dayRealized };
       }),

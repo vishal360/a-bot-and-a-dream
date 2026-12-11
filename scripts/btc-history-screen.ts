@@ -1,52 +1,52 @@
 /** Qualia bundle preflight and registered, isolated fixture rehearsal. */
-import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
+import { lstatSync, readFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { join, relative, resolve } from 'node:path';
 import { HISTORY_COST_BPS, HISTORY_HOUR_MS, HISTORY_RULES, scoreHistoryPriceOnly, validateHistoryBars } from '../src/btc-history-screen';
+import { verifyBtcHistorySchedule } from '../src/btc-history-schedule';
 import { engineIdentity, sha256Hex, startCliTrial, TRIALS_DB_ENV } from '../src/research-trials';
 import { researchHash } from '../src/research-lab';
+import { assertSafePath } from '../src/path-safety';
 
 const root = resolve(import.meta.dir, '..');
 const manifestName = 'scoring-admission-manifest.json';
-const manifestHash = '90679c9483bacbdbba41c6a9d711b95b864929cb5d0851208b6f9359184776a8';
+export const QUALIA_HISTORY_MANIFEST_SHA256 = '90679c9483bacbdbba41c6a9d711b95b864929cb5d0851208b6f9359184776a8';
+export const defaultQualiaHistoryBundle = join(root, 'data', 'qualia-import-20261202', '02-history');
 
-function preflight(bundle: string) {
-  const bytes = readFileSync(join(bundle, manifestName));
-  if (sha256Hex(bytes) !== manifestHash) throw new Error('Qualia admission proposal hash mismatch');
+export function readVerifiedQualiaHistory(bundle: string) {
+  const directory = assertSafePath(resolve(bundle));
+  const read = (name: string, limit: number) => {
+    const path = assertSafePath(resolve(directory, name), directory), stat = lstatSync(path);
+    if (!stat.isFile() || stat.size > limit) throw new Error(`Invalid or oversized Qualia artifact: ${name}`);
+    const bytes = readFileSync(path);
+    if (bytes.length !== stat.size) throw new Error(`Qualia artifact changed during read: ${name}`);
+    return bytes;
+  };
+  const bytes = read(manifestName, 32 * 1024);
+  if (sha256Hex(bytes) !== QUALIA_HISTORY_MANIFEST_SHA256) throw new Error('Qualia admission proposal hash mismatch');
   const manifest: { artifact_sha256: Record<string, string> } = JSON.parse(bytes.toString('utf8'));
   const checkedText = new Map<string, string>();
   for (const [file, hash] of Object.entries(manifest.artifact_sha256)) {
-    const artifact = readFileSync(join(bundle, file));
+    const artifact = read(file, 16 * 1024 * 1024);
     if (sha256Hex(artifact) !== hash) throw new Error(`Qualia artifact hash mismatch: ${file}`);
-    if (file === 'data/btcusdt-1h.csv' || file === 'signal-positions.csv') checkedText.set(file, artifact.toString('utf8'));
+    if (['data/btcusdt-1h.csv', 'signal-positions.csv', 'dev-placebo-positions.csv'].includes(file)) checkedText.set(file, artifact.toString('utf8'));
   }
   const lines = checkedText.get('data/btcusdt-1h.csv')!.trimEnd().split(/\r?\n/).slice(1);
-  const bars = lines.map(line => {
+  const exactBars = lines.map(line => {
     const fields = line.split(',');
-    return { time: Number(fields[0]), open: Number(fields[1]), close: Number(fields[4]) };
+    const time = Number(fields[0]);
+    if (Number(fields[6]) !== time + HISTORY_HOUR_MS - 1) throw new Error('Unexpected hourly close time in Qualia archive');
+    return { time, open: fields[1], high: fields[2], low: fields[3], close: fields[4] };
   });
+  const bars = exactBars.map(bar => ({ time: bar.time, open: Number(bar.open), close: Number(bar.close) }));
   validateHistoryBars(bars);
   const start = Date.UTC(2021, 0, 1), split = Date.UTC(2024, 0, 1), end = Date.UTC(2026, 0, 1);
   if (bars[0].time !== start || bars.at(-1)?.time !== end - HISTORY_HOUR_MS) throw new Error('Unexpected Qualia archive window');
-  const schedule = checkedText.get('signal-positions.csv')!.trimEnd().split(/\r?\n/);
-  const columns = schedule.shift()!.split(',');
-  if (schedule.length !== bars.length) throw new Error('Qualia schedule length mismatch');
-  const offsets = ['breakout', 'daily_sma', 'pullback'].map(rule => [
-    columns.indexOf(`${rule}_position`), columns.indexOf(`${rule}_decision`),
-  ]);
-  if (offsets.flat().some(index => index < 0)) throw new Error('Qualia schedule columns missing');
-  let prior = ['0', '0', '0'];
-  for (const [i, line] of schedule.entries()) {
-    const fields = line.split(',');
-    if (Number(fields[0]) !== bars[i].time || Number(fields[1]) !== bars[i].time + HISTORY_HOUR_MS ||
-        offsets.some(([pos, decision], r) => fields[pos] !== prior[r] || !['0', '1'].includes(fields[decision]))) {
-      throw new Error(`Unaligned Qualia schedule at row ${i + 1}`);
-    }
-    prior = offsets.map(([, decision]) => fields[decision]);
-  }
-  return { status: 'preflight-verified', admission: 'pending', historicalScoring: 'deferred', manifestSha256: manifestHash,
-    checkedArtifacts: Object.keys(manifest.artifact_sha256).length, hours: bars.length,
+  verifyBtcHistorySchedule(exactBars, checkedText.get('signal-positions.csv')!);
+  const preflight = { status: 'preflight-verified', admission: 'pending', historicalScoring: 'deferred', manifestSha256: QUALIA_HISTORY_MANIFEST_SHA256,
+    checkedArtifacts: Object.keys(manifest.artifact_sha256).length, hours: bars.length, causalScheduleRowsVerified: bars.length,
     developmentHours: (split - start) / HISTORY_HOUR_MS, validationHours: (end - split) / HISTORY_HOUR_MS };
+  return { preflight, bars, positionsCsv: checkedText.get('signal-positions.csv')!, developmentPlacebosCsv: checkedText.get('dev-placebo-positions.csv')! };
 }
 
 function fixture() {
@@ -85,12 +85,13 @@ function fixture() {
   console.log(JSON.stringify({ status: 'fixture-completed', trialId: trial.id, scenarios: rows.length, report: path }));
 }
 
-const args = process.argv.slice(2);
-if (args[0] === '--fixture' && args.length === 1) fixture();
-else if (args[0] === '--preflight' && args.length <= 2) {
-  const bundle = args[1] ?? join(root, 'data', 'qualia-import-20261202', '02-history');
-  console.log(JSON.stringify(preflight(bundle), null, 2));
-} else {
-  console.error('Usage: bun scripts/btc-history-screen.ts --preflight [bundle-folder] | --fixture');
-  process.exitCode = 2;
+if (import.meta.main) {
+  const args = process.argv.slice(2);
+  if (args[0] === '--fixture' && args.length === 1) fixture();
+  else if (args[0] === '--preflight' && args.length <= 2) {
+    console.log(JSON.stringify(readVerifiedQualiaHistory(args[1] ?? defaultQualiaHistoryBundle).preflight, null, 2));
+  } else {
+    console.error('Usage: bun scripts/btc-history-screen.ts --preflight [bundle-folder] | --fixture');
+    process.exitCode = 2;
+  }
 }

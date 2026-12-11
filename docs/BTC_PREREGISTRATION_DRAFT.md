@@ -8,7 +8,7 @@ Persistent flows sometimes carry BTC perpetual prices beyond their recent hourly
 
 ## Rule (implemented, research-only)
 
-Source: `src/btc-hourly-breakout.ts` (`btc-hourly-breakout-draft`, version `draft-2`). It is unregistered: not in the strategy registry, Fleet, UI, Research Lab or any scored entrypoint. It produces a **signal target** (long or flat) per completed hour. It does not hold a position, price fills or compute costs or P&L. Tests: `tests/btc-hourly-breakout.test.ts`.
+Source: `src/btc-hourly-breakout.ts` (`btc-hourly-breakout-draft`, version `draft-2`). It remains outside the strategy registry, Fleet and Research Lab. The explicit Stage A and Stage B research runners both pin its source. It produces a **signal target** (long or flat) per completed hour. Position, fills, costs and P&L are the evaluators' responsibility. Tests are in `tests/btc-hourly-breakout.test.ts`. [Stage A and Stage B evidence](BTC_HOLDOUT_RUNNER.md)
 
 - **Market:** Lighter BTC perpetual, market ID 1. Long or flat only.
 - **Bars:** complete UTC hours, each built from exactly 12 consecutive 5-minute candles. Partial hours are dropped, never filled. Sparse inputs, unsafe timestamps and non-finite hourly volume sums are refused.
@@ -25,9 +25,13 @@ Source: `src/btc-hourly-breakout.ts` (`btc-hourly-breakout-draft`, version `draf
 
 - **Screening candles:** sealed bundle `[2026-08-30, 2026-11-28)`, 25,920 contiguous 5-minute candles. Bundle digest `f85e19440c20fde31e565b33811b3e7ed3eb9e50350cdbf79655097d726ef2e1`, normalized klines digest `2ec8ff3ba133a22c4f66ed586df6daeff63228839d0e82d4c99ffed762c13b9a`. Venue trade candles: screening only, not depth or fills.
 - **Funding:** public hourly history for BTC market 1, 2026-08-30 00:00 to 2026-11-27 23:00 UTC inclusive (2,160 rows). Public history, not account settlement. Comparison status: [LIGHTER_FUNDING_EVIDENCE.md](LIGHTER_FUNDING_EVIDENCE.md).
-- **Execution evidence:** **missing for the prospective trial.** The first eligible close occurs 25 hours after the start, and a fill must follow inside the half-open window. At least 26 full hours are needed to allow that first fill and 27 to allow one complete round trip. See the [data verdict](BTC_DATA_VERDICT.md) for the displayed-book diagnostic and the coverage still required for fills, slippage and capacity.
+- **Execution evidence:** **missing for the prospective trial.** The first eligible close occurs 25 hours after the start, and a fill must follow inside the half-open window. At least 26 full hours are needed to allow that first fill and 27 to allow one complete round trip. For this hourly rule, a hypothetical floor of 25 closed cycles needs at least 75 complete hours even with alternating signals and perfect fills: the production capacity check allows only 24 cycles at 74 hours. This is a mathematical minimum, not an estimate of observed trade frequency or a proposed holdout window. See the [data verdict](BTC_DATA_VERDICT.md) for the displayed-book diagnostic and the coverage still required for fills, slippage and capacity.
 
 ## Split and holdout
+
+**Current disposition:** The [registry calendar](BTC_RESEARCH_CALENDAR.md) records the entire August 30-November 27 interval as admitted development data. The original 60/30 split below is historical; its final 30 days cannot be an untouched holdout. Any future test needs a fresh prospective window and a surviving candidate. The [production scoring path](BTC_HOLDOUT_RUNNER.md) has since been exercised with synthetic registrations; this draft has no frozen registration or scored result.
+
+Original split proposal:
 
 - **Proposed historical screen:** development `[2026-08-30, 2026-10-29)` (60 days) and historical holdout `[2026-10-29, 2026-11-28)` (30 days). This is a screen, not the final gate.
 - **Using the historical holdout requires proof it was never used:** registry records showing no prior evaluation of any rule on that period, and no other evidence of inspection for this hypothesis. Without that proof, the historical holdout is treated as development data and a **fresh prospective holdout** that starts after the freeze is used instead.
@@ -97,3 +101,23 @@ bun scripts/critique-btc-plan.ts <prospective-protocol.json>
 ```
 
 The JSON report pins the exact plan bytes and returns the decision-hour and closed-trade ceilings. Exit 0 means the listed checks found no changes, exit 1 flags changes, and exit 2 means invalid input. The checker reads only the supplied JSON. Protocol declarations do not establish custody, prove statistical power, or authorize freeze, scoring, or orders. The BTC evaluator binding separately enforces the hard trade-capacity bound at freeze and preflight.
+
+For a plan that would use Lighter's sealed REST candles in Paper, include its
+pinned Standard evaluator binding:
+
+```powershell
+bun scripts/critique-btc-plan.ts <prospective-protocol.json> --rest-candle-binding <evaluator-binding.json>
+```
+
+The critic checks the binding's protocol and evaluator plan digests. It flags a
+deadline that closes before the collector's minimum finality delay plus IOC
+latency. It also flags the difference between the historical close and actual
+candle availability even if the IOC window is longer. [Observed candle clock](PAPER_PARITY.md#closed-candle-availability)
+
+### Same-venue signal opportunity check
+
+The December 5 development diagnostic used only the verified Lighter BTC market 1 candles from `2026-08-30T00:00:00Z` to `2026-11-28T00:00:00Z` (exclusive). It paired the fixed rule's long and flat signal switches before the exclusive end across 2,160 complete hours. It also restarted the rule in cash with a fresh warmup in each of the 60 overlapping 31-day windows beginning at UTC midnight. The full span had 23 complete signal cycles. Per 31-day window, the minimum was 4, the median 8, and the maximum 10. An independent Decimal calculation matched every signal-pair timestamp and all 60 counts.
+
+These are development signal counts. Prices were used only to derive the published signal. The windows overlap, and the diagnostic evaluated neither fills nor returns. This sample offers no support for expecting 25–30 completed round trips in one month for this draft. Continue the feasibility check on a fresh hypothesis before freezing any confirmation horizon.
+
+The local receipt is `data/btc-hourly-signal-opportunity-20260830-20261128.json`. Its canonical body SHA-256 is `4ce6a825ca7519d141633ff55746e5fa9ffe9fce74c47b84531cbe026b489c20`. The receipt binds the normalized candle hash and the rule source hash. [Sealed Lighter candle bundle](LIGHTER_CANDLES.md)

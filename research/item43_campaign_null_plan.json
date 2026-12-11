@@ -1,0 +1,18 @@
+{
+  "study": "item43-shared-candle-campaign-null-v1",
+  "chronologySha256": "1a510f342b4db515a9dd99de55287c943661c5533d307bc152f7763f570eda2b",
+  "screenPlanSha256": "f8a7ebff3cb09c56ca678c2025626de8093dce15b5a35627faac1bafbc63f182",
+  "fundedPlanSha256": "2a22a22d556bcfe49a6932ca66c7f860bdefc733af988773c4490b42eb75ae9e",
+  "families": 1024,
+  "firstSeed": 13502000,
+  "fiveMinuteBars": 25920,
+  "initialCentsPerBtc": 6000000,
+  "stepBps": [20, 60],
+  "bootstrapSeed": 20261205,
+  "path": "Independent fair signs from Generator(PCG64(firstSeed + path index)).integers(0, 2, size=25920, dtype=int8), reused across the two separate volatility cells. Move up or down by the same integer cents: min(currentCents - 1, floor((currentCents * stepBps + 5000) / 10000)). Each conditional mean price change is zero. The close is the next open; hourly highs and lows use only the five-minute endpoints. Zero funding. No venue data or additional drift.",
+  "attempts": "Sequences 2 and 3 have the same screen/control/cost settings and the latter retries the failed publication. Evaluate the completed screen once per path and reuse its verdict for the retry, not another draw. The shifted rule is a comparator, not a separately selectable strategy. Sequence 4 admits trend breadth and failed auction. Sequence 1 is on another market/sample. Later mechanics are excluded.",
+  "earlierGate": "As in the retained screen policy: three independently reset 30-day blocks, 75% completion floor, positive candidate return and excess over matched mix at both 2 and 5 bps in every block, candidate pooled 2-bps mean above shifted control. 10 bps descriptive.",
+  "fundedGate": "Continuous 90-day account, 61/75 historical counts not used. Apply the two frozen rules and their own simulated exposure benchmarks, 25 closed cycles, 25 bps economic floor and 12% capital drawdown cap; 5 and 10 bps mandatory. At 5 bps require both lower bounds (cash and funded mix) at both mean block lengths (7, 14 days), 5000 replications, nominal 97.5% two-sided intervals. Deterministic failure can short-circuit bootstrap without changing pass flags. 2 bps descriptive.",
+  "endpoints": "For each step size independently record all path identifiers and screen, trend and failed-auction pass flags. Report funded-only = trend OR failed auction; campaign = earlier screen OR funded-only. Report the paired 2x2 table and incremental false-pass rate = earlier-only count / 1024, including all failures. Marginal 95% Wilson bounds per endpoint and a Wilson interval for the paired added-pass indicator. No pooling across cells, interim stopping, strategy refit or promotion. A descriptive screen pass is not itself a funded acceptance.",
+  "interpretation": "Fixed-family no-predictability simulation, not an estimate of adaptive human rule discovery, a reconstruction of historical P&L, or a claim of production error control."
+}

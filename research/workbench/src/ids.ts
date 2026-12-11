@@ -5,6 +5,7 @@ export const sha256 = (data: string | Uint8Array) => new Bun.CryptoHasher('sha25
 /** Key-sorted JSON, the same canonical form the research trials registry hashes. */
 export const canonicalJson = researchJson;
 export const canonicalHash = researchHash;
+export const NAME = /^[a-z0-9][a-z0-9-]{0,47}$/;
 export const UUID = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/;
 export const HEX64 = /^[a-f0-9]{64}$/;
 

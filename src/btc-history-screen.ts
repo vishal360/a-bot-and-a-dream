@@ -7,7 +7,7 @@ export type HistoryBar = { time: number; open: number; close: number };
 export function validateHistoryBars(bars: readonly HistoryBar[]) {
   if (!bars.length) throw new Error('Historical bars are empty');
   for (const [i, bar] of bars.entries()) {
-    if (!Number.isSafeInteger(bar.time) || bar.time < 0 || bar.time % HISTORY_HOUR_MS ||
+    if (!Number.isSafeInteger(bar.time) || bar.time < 0 || bar.time > 8.64e15 - HISTORY_HOUR_MS || bar.time % HISTORY_HOUR_MS ||
         (i && bar.time !== bars[i - 1].time + HISTORY_HOUR_MS) ||
         !Number.isFinite(bar.open) || bar.open <= 0 || !Number.isFinite(bar.close) || bar.close <= 0) {
       throw new Error(`Invalid or discontinuous historical bar at row ${i + 1}`);
@@ -32,7 +32,16 @@ export function scoreHistoryPriceOnly(bars: readonly HistoryBar[], positions: re
     return value;
   };
   let equity = capital;
+  let year = new Date(bars[0].time).getUTCFullYear(), yearStartEquity = capital;
+  let nextYear = Date.UTC(year + 1, 0, 1);
+  const calendarYears: { year: number; netReturn: number }[] = [];
   for (const [i, bar] of bars.entries()) {
+    if (bar.time >= nextYear) {
+      calendarYears.push({ year, netReturn: equity / yearStartEquity - 1 });
+      yearStartEquity = equity;
+      year++;
+      nextYear = Date.UTC(year + 1, 0, 1);
+    }
     const target = positions[i];
     if (target !== 0 && target !== 1) throw new Error(`Invalid target at row ${i + 1}`);
     // Include next-open gaps and the immediate impact of fees in the event grid.
@@ -58,6 +67,7 @@ export function scoreHistoryPriceOnly(bars: readonly HistoryBar[], positions: re
     equity = mark(cash + quantity * bar.close);
   }
   if (!Number.isFinite(turnover) || !Number.isFinite(executionCost)) throw new Error('Historical accounting overflow');
-  return { equity, netReturn: equity / capital - 1, maxDrawdown, entries, closedTrades: exits,
+  calendarYears.push({ year, netReturn: equity / yearStartEquity - 1 });
+  return { equity, netReturn: equity / capital - 1, maxDrawdown, entries, closedTrades: exits, calendarYears,
     openAtEnd: quantity > 0, exposure: longHours / bars.length, turnover: turnover / capital, executionCost };
 }

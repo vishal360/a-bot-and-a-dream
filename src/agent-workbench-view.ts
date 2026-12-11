@@ -23,7 +23,7 @@ export function workbenchView(root: string, name: string | null) {
     const runs = rows.slice(0, 25).map(row => {
       const report = reportFor(ws, row.name);
       return { ...report.run, status: report.status, hypothesis: report.hypothesis.name, workerLeaseRecorded: report.lease !== null,
-        artifacts: report.artifacts, registry: report.registry, review: report.review?.verdict ?? null };
+        artifacts: report.artifacts, registry: report.registry, review: report.review?.verdict ?? null, roleEvidence: report.roleEvidence };
     });
     let jobs: ReturnType<typeof workbenchJobs> | null = null;
     try { jobs = workbenchJobs(ws); } catch { /* Keep verified run history visible if the job store fails validation. */ }

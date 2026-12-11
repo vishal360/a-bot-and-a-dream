@@ -13,7 +13,7 @@ const CHILD_OP = join(WORKBENCH, 'test', 'helpers', 'child-op.ts');
 const exec = (dir: string, command: unknown, options = memory()) => executeJobCommand(dir, command, options) as Promise<any>;
 const submit = async (dir: string, run = 'demo', seed = 7) => (await exec(dir, { type: 'submit', run, hypothesis: 'synthetic-drift-demo', seed })).job;
 const view = async (dir: string, jobId: string) => (await exec(dir, { type: 'status', jobId })).job;
-type Op = { command: 'work' | 'cancel'; jobId?: string; actions?: Record<string, 'hold' | 'crash'>; release?: string; mode?: 'sqlite' };
+type Op = { command: 'work' | 'cancel' | 'retry'; jobId?: string; actions?: Record<string, 'hold' | 'crash'>; release?: string; mode?: 'sqlite' };
 function op(dir: string, spec: Op) {
   const child = Bun.spawn([process.execPath, CHILD_OP, dir, JSON.stringify({ actions: {}, ...spec })], { cwd: WORKBENCH, stdout: 'pipe', stderr: 'pipe' });
   const state = { text: '' };
@@ -59,8 +59,9 @@ const kinds = (dir: string) => withWorkspace(dir, ws => (ws.store.query('SELECT 
 const groups = (dir: string) => withWorkspace(dir, ws => count(ws.registry.db, 'trial_groups'), { readonly: true });
 const states = (job: any) => job.events.map((e: any) => e.state);
 /** An interrupted job whose admitted trial is still open (worker SIGKILLed after admission, then reconciled). */
-async function interruptedAfterAdmission(dir: string) {
-  const job = await submit(dir);
+async function interruptedAfterAdmission(dir: string, maxAttempts?: number) {
+  const job = (await exec(dir, { type: 'submit', run: 'demo', hypothesis: 'synthetic-drift-demo', seed: 7,
+    ...(maxAttempts !== undefined && { maxAttempts }) })).job;
   expect((await op(dir, { command: 'work', jobId: job.jobId, actions: { 'after-admission': 'crash' } }).done()).crashed).toBe(true);
   expect((await exec(dir, { type: 'reconcile' })).interrupted).toEqual([job.jobId]);
   expect(await trialStatus(dir)).toBe('started');
@@ -297,3 +298,41 @@ test('racing a worker and a canceller on fresh jobs always ends in one truthful 
     } finally { cleanup(parent); }
   }
 }, 90000);
+
+
+test('two retry processes racing for the last attempt append one queue event for the original trial', async () => {
+  const { parent, dir } = freshWorkspace();
+  const release = join(parent, 'release');
+  try {
+    const { jobId } = await interruptedAfterAdmission(dir, 2);
+    const before = await view(dir, jobId);
+    const registry = () => withWorkspace(dir, ws => ws.registry.list(), { readonly: true });
+    const original = await registry();
+    expect(original).toHaveLength(1);
+    expect(before).toMatchObject({ state: 'interrupted', attempt: 1, outcome: { trialId: original[0].id } });
+    const expectedSeq = before.events.at(-1).seq;
+    const contender = () => op(dir, { command: 'retry', jobId, actions: { 'before-retry-append': 'hold' }, release });
+    const racers = [contender(), contender()];
+    let replies;
+    try {
+      expect(racers[0].pid).not.toBe(racers[1].pid);
+      await Promise.all(racers.map(r => r.ready(`before-retry-append:${expectedSeq}:2`)));
+      expect(await view(dir, jobId)).toEqual(before);
+      writeFileSync(release, '', { flag: 'wx' });
+      replies = await Promise.all(racers.map(r => r.done()));
+    } finally {
+      for (const r of racers) if (r.child.exitCode === null) r.child.kill();
+      await Promise.all(racers.map(r => r.child.exited));
+    }
+    const winners = replies.filter(r => r.result);
+    expect(winners).toHaveLength(1);
+    expect(winners[0].result.job).toMatchObject({ jobId, state: 'queued', attempt: 2 });
+    expect(replies.map(r => r.refused).filter(Boolean)).toEqual([
+      `Job ${jobId} changed since it was read; refusing the transition to queued`,
+    ]);
+    const after = await view(dir, jobId);
+    expect(after.events.slice(0, -1)).toEqual(before.events);
+    expect(after.events.at(-1)).toMatchObject({ state: 'queued', attempt: 2, detail: { reason: 'retry', previousAttempt: 1 } });
+    expect(await registry()).toEqual(original);
+  } finally { cleanup(parent); }
+}, 60000);

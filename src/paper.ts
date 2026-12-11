@@ -3,7 +3,7 @@ import { type Fill, type Mark } from './ledger';
 import { lighterHosts } from './lighter';
 import { units } from './paper-math';
 import { matchIocWithFee } from './paper-fee-matching';
-import { feeBpsToPpm, feeFromQuoteMicros } from './fee-rate';
+import { feeBpsToPpm } from './fee-rate';
 import { LIGHTER_FEE_SCHEDULE, LIGHTER_REGULAR_IOC_TIERS } from './lighter-fee-schedule';
 import { paperBalance, markedMicros, paperAnalytics, positionEffect } from './paper-ledger';
 import { PaperFunding, readPaperEvents } from './paper-funding';
@@ -11,6 +11,11 @@ import { paperMargin } from './paper-margin';
 import type { LighterStream } from './lighter-stream';
 import { PaperOrders, type PaperIntent } from './paper-orders';
 import { PaperRiskDays } from './paper-risk-days';
+import { initPaperLiquidityReleases, paperConsumption, recordPaperLiquidityReleases } from './paper-liquidity';
+import { iocOpeningBudget, iocQuoteAtPrice, PAPER_IOC_RETRY_INTERVAL_MS } from './paper-ioc-budget';
+import { assertPaperBtcInventory, assertStandardBtcPaperFee, paperBtcBookDigest, paperLevelsWithinCollar, parsePaperBtcExecution,
+  verifyPaperBtcBook, verifyPaperBtcMarket, type PaperBtcExecution } from './paper-btc-execution';
+import { assertPaperOpeningCurrent, capturePaperOpeningAuthorization } from './paper-automation-authorization';
 
 export function leverageLimit(market: any) {
   const fraction = market?.min_initial_margin_fraction;
@@ -19,6 +24,20 @@ export function leverageLimit(market: any) {
 
 const account = 'paper-mainnet';
 type Level = { price: number; quantity: number };
+type StreamObservation = NonNullable<ReturnType<LighterStream['read']>> & { id: string; time: string; market: any; source: 'lighter-mainnet-ws' };
+type BtcBookSelection = { observation: StreamObservation } | { error: string };
+type BtcBookWait = {
+  id: string;
+  policy: PaperBtcExecution;
+  submittedMs: number;
+  initial: StreamObservation;
+  selection: Promise<BtcBookSelection>;
+  selected: boolean;
+  error: string | null;
+  settle: (result: BtcBookSelection) => void;
+  control: () => void;
+  close: () => void;
+};
 export function parseDepth(body: any) {
   if (body.code !== 200 || !Array.isArray(body.bids) || !Array.isArray(body.asks)) throw new Error('Invalid depth response');
   const parse = (rows: any[], side: number): Level[] => {
@@ -47,12 +66,14 @@ export class Paper {
   private metadataAttempt = -Infinity;
   private metadataRead = 0;
   private prices = new Map<string, { time: string; bid: number; ask: number }[]>();
+  private btcBookWait: BtcBookWait | null = null;
   private lifecycle: PaperOrders;
   private riskDays: PaperRiskDays;
   private funding: PaperFunding;
   constructor(private store: Store, private request: typeof fetch = fetch, private stream?: LighterStream) {
     store.db.exec('CREATE TABLE IF NOT EXISTS paper_orders (id TEXT PRIMARY KEY,payload TEXT NOT NULL); CREATE TABLE IF NOT EXISTS paper_observations (id TEXT PRIMARY KEY,payload TEXT NOT NULL)');
     store.db.exec('CREATE TABLE IF NOT EXISTS paper_liquidity (key TEXT PRIMARY KEY,consumed TEXT NOT NULL)');
+    initPaperLiquidityReleases(store);
     // Migrate recorded depth legs once; never grant old fills fresh liquidity on upgrade.
     store.db.transaction(() => {
       if (store.get('paperLiquidityVersion') !== null) return;
@@ -78,7 +99,10 @@ export class Paper {
   orders(): any[] { return this.store.db.query('SELECT payload FROM paper_orders ORDER BY rowid DESC LIMIT 100').all().map((r: any) => JSON.parse(r.payload)); }
   cancel(body: any) {
     if (typeof body?.id !== 'string' || !/^[a-zA-Z0-9-]{8,80}$/.test(body.id)) throw new Error('Stable order ID required');
-    return this.lifecycle.cancel(body.id);
+    const terminal = this.lifecycle.cancel(body.id);
+    const wait = this.btcBookWait;
+    if (wait && wait.id === body.id) this.stopBtcBookWait(wait, 'Canceled locally before IOC settlement');
+    return terminal;
   }
   private fills() {
     return this.store.db.query('SELECT payload FROM fills WHERE account=? ORDER BY time,rowid').all(account).map((r: any) => JSON.parse(r.payload) as Fill);
@@ -177,8 +201,13 @@ export class Paper {
     if (body.enabled) this.checkLoss(new Date().toISOString().slice(0, 10));
     if (body.enabled && (this.store.get('halted') || this.store.get('paperLossHalt') || this.store.get('executionLossHalt'))) throw new Error('Risk halt latched');
     if (body.enabled && this.riskDays.status().blocked) throw new Error('Paper baseline reconciliation required');
-    this.store.set('paperSession', { ...this.store.get('paperSession'), enabled: body.enabled });
+    this.store.db.transaction(() => {
+      const current = this.store.get('paperSession');
+      if (current.enabled !== body.enabled) this.store.set('paperActivationToken', crypto.randomUUID());
+      this.store.set('paperSession', { ...current, enabled: body.enabled });
+    }).immediate();
     this.store.audit('PAPER_ACTIVATION', String(body.enabled));
+    this.btcBookWait?.control();
     return this.status();
   }
   setFeeProfile(body: { tier?: unknown } | null) {
@@ -249,6 +278,10 @@ export class Paper {
       for (const symbol of this.prices.keys()) if (!watched.has(symbol)) this.prices.delete(symbol);
       for (const market of this.store.get('paperMarkets') ?? []) {
         const q = this.stream.read(market.market_id, 1);
+        if (q) {
+          const observation = { id: crypto.randomUUID(), time: new Date().toISOString(), ...q, market, source: 'lighter-mainnet-ws' };
+          this.storeStreamObservation(observation, true);
+        }
         if (!q?.stats) continue;
         const points = this.prices.get(market.symbol) ?? [], last = points.at(-1);
         if (!last || Date.parse(q.receivedAt!) - Date.parse(last.time) >= 250) {
@@ -333,7 +366,7 @@ export class Paper {
     const margin = this.marginState();
     if (margin.approximate || !['liquidating', 'closeout'].includes(margin.state)) return;
     if (!this.metadataRead || performance.now() - this.metadataRead > 120000) return;
-    for (const order of this.orders().filter(o => o.status === 'pending' && o.effect === 'open')) this.lifecycle.cancel(order.id);
+    for (const order of this.orders().filter(o => o.status === 'pending' && o.effect === 'open')) this.cancel({ id: order.id });
     if (this.busy || this.lifecycle.pending()) return;
     // Conservative full-position depth IOC, not venue zero-price/LLP/ADL replication.
     const p = this.summary().positions.sort((a, b) => (a.unrealized ?? 0) - (b.unrealized ?? 0))[0];
@@ -353,14 +386,7 @@ export class Paper {
     return body;
   }
   async observe(symbol: string = this.store.get('paperSymbol') ?? 'BTC') {
-    if (this.stream) {
-      const market = this.market(symbol), q = this.quote(symbol);
-      if (!market || !q?.stats) throw new Error('Fresh validated Lighter WebSocket depth and mark required; no REST fallback');
-      const observation = { id: crypto.randomUUID(), time: new Date().toISOString(), ...q, market, source: 'lighter-mainnet-ws' };
-      this.store.db.query('INSERT INTO paper_observations VALUES (?,?)').run(observation.id, JSON.stringify(observation));
-      this.pruneObservations();
-      return observation;
-    }
+    if (this.stream) return this.observeStream(symbol);
     if (this.observationBusy) throw new Error('Depth observation already in progress');
     this.observationBusy = true;
     try {
@@ -389,13 +415,111 @@ export class Paper {
     } catch (e) { const feed = { ...this.store.get(`paperFeed:${symbol}`), status: 'disconnected', error: (e as Error).message }; this.store.set(`paperFeed:${symbol}`, feed); if (symbol === 'BTC') this.store.set('paperFeed', feed); throw e; }
     finally { this.observationBusy = false; }
   }
+  private observeStream(symbol: string): StreamObservation {
+    const market = this.market(symbol), q = this.quote(symbol);
+    if (!market || !q?.stats) throw new Error('Fresh validated Lighter WebSocket depth and mark required; no REST fallback');
+    const observation = { id: crypto.randomUUID(), time: new Date().toISOString(), ...q, market, source: 'lighter-mainnet-ws' as const };
+    this.storeStreamObservation(observation, false);
+    return observation;
+  }
+
+  private stopBtcBookWait(wait: BtcBookWait, error: string) {
+    if (wait.error) return;
+    wait.error = error;
+    wait.settle({ error });
+    wait.close();
+  }
+
+  private waitForBtcBook(order: { id: string; time: string; side: 'buy' | 'sell' }, policy: PaperBtcExecution, initial: StreamObservation,
+    authorization: ReturnType<typeof capturePaperOpeningAuthorization>) {
+    const submittedMs = Date.parse(order.time);
+    verifyPaperBtcBook(policy, initial, submittedMs);
+    let settle!: BtcBookWait['settle'];
+    const selection = new Promise<BtcBookSelection>(resolve => { settle = resolve; });
+    const control = () => {
+      try {
+        this.lifecycle.assertPending(order.id);
+        if (order.side === 'buy') assertPaperOpeningCurrent(this.store, authorization);
+        verifyPaperBtcMarket(policy, this.market('BTC'));
+      } catch (error) { this.stopBtcBookWait(wait, (error as Error).message); }
+    };
+    const timer = setTimeout(() => this.stopBtcBookWait(wait, wait.selected ? 'Frozen BTC attempt deadline elapsed before settlement' :
+      'Frozen BTC attempt expired before an eligible post-latency book'), Math.max(0, policy.deadlineMs - Date.now()));
+    // Poll controls only. Books are selected synchronously from accepted feed updates.
+    const controls = setInterval(control, 100);
+    const close = () => { clearTimeout(timer); clearInterval(controls); };
+    const wait: BtcBookWait = { id: order.id, submittedMs, initial, policy, selection, settle, selected: false, error: null, control, close };
+    this.btcBookWait = wait;
+    control();
+    return wait;
+  }
+
+  /** Call synchronously after Lighter publishes a durably accepted update. */
+  onFeedUpdate() {
+    const wait = this.btcBookWait;
+    if (!wait || wait.error) return;
+    wait.control();
+    if (wait.error) return;
+    let quote: ReturnType<LighterStream['read']> | undefined;
+    try { quote = this.stream?.read(1, wait.selected ? 1 : 5000); }
+    catch (error) { this.stopBtcBookWait(wait, (error as Error).message); return; }
+    if (!quote || quote.epoch !== wait.initial.epoch) {
+      this.stopBtcBookWait(wait, 'BTC feed lost its validated book or changed epoch during the attempt');
+      return;
+    }
+    if (wait.selected) {
+      if (!quote.stats) this.stopBtcBookWait(wait, 'BTC market stats became stale after quote selection');
+      return;
+    }
+    const time = Date.now();
+    if (time >= wait.policy.deadlineMs) {
+      this.stopBtcBookWait(wait, 'Frozen BTC attempt expired before an eligible post-latency book');
+      return;
+    }
+    // The protection monitor can be busy with funding. Retain any genuine earlier
+    // liquidity release during this attempt before another frame overtakes it.
+    let observation: StreamObservation;
+    try {
+      observation = { id: crypto.randomUUID(), time: new Date(time).toISOString(), ...quote,
+        market: this.market('BTC'), source: 'lighter-mainnet-ws' };
+      this.storeStreamObservation(observation, true);
+    }
+    catch (error) { this.stopBtcBookWait(wait, (error as Error).message); return; }
+    if (!quote.stats) return;
+    try { verifyPaperBtcBook(wait.policy, observation, wait.submittedMs, wait.initial); }
+    catch { return; } // Early, stale or already-known books cannot consume the attempt.
+    wait.selected = true;
+    wait.settle({ observation });
+  }
+  private storeStreamObservation(observation: Parameters<typeof recordPaperLiquidityReleases>[1] & { id: string }, onlyIfReleased: boolean) {
+    if (onlyIfReleased && !this.store.db.query('SELECT 1 FROM paper_liquidity WHERE key GLOB ? LIMIT 1').get(`${observation.market?.market_id}:*`)) return;
+    const payload = JSON.stringify(observation);
+    const retain = () => {
+      const prior = this.store.db.query<{ payload: string }, [string]>('SELECT payload FROM paper_observations WHERE id=?').get(observation.id);
+      if (prior) {
+        if (prior.payload !== payload) throw new Error('Conflicting Paper book receipt');
+        return;
+      }
+      this.store.db.query('INSERT INTO paper_observations VALUES (?,?)').run(observation.id, payload);
+    };
+    this.store.db.transaction(() => {
+      if (!this.lifecycle.active()) throw new Error('Paper worker superseded by restart');
+      if (!onlyIfReleased) retain();
+      recordPaperLiquidityReleases(this.store, observation, payload, onlyIfReleased ? retain : undefined);
+      if (!onlyIfReleased) this.pruneObservations();
+    }).immediate();
+  }
   private pruneObservations() {
     this.store.db.exec(`DELETE FROM paper_observations WHERE id NOT IN
       (SELECT id FROM paper_observations ORDER BY rowid DESC LIMIT 1000)
       AND id NOT IN (SELECT json_extract(payload,'$.observationId') FROM paper_orders
-        WHERE json_extract(payload,'$.filled')>0 AND json_extract(payload,'$.observationId') IS NOT NULL)`);
+        WHERE json_extract(payload,'$.filled')>0 AND json_extract(payload,'$.observationId') IS NOT NULL)
+      AND id NOT IN (SELECT json_extract(payload,'$.reservationObservationId') FROM paper_orders
+        WHERE (json_extract(payload,'$.filled')>0 OR json_extract(payload,'$.status')='pending')
+          AND json_extract(payload,'$.reservationObservationId') IS NOT NULL)
+      AND id NOT IN (SELECT observation_id FROM paper_liquidity_releases)`);
   }
-  private prepare(order: any, observation: any) {
+  private prepare(order: any, observation: any, authorization: ReturnType<typeof capturePaperOpeningAuthorization>) {
     this.lifecycle.assertPending(order.id);
     const { market } = observation, session = this.store.get('paperSession'), risk = this.store.get('risk');
     if (!Number.isInteger(session.latencyMs) || session.latencyMs < 0 || session.latencyMs > 4000) throw new Error('Invalid paper simulation configuration');
@@ -405,18 +529,24 @@ export class Paper {
     const balance = this.balance(), requested = units(order.quantity, 8);
     const held = balance.inventory.get(`${order.symbol}-USD`);
     const reducing = positionEffect(order.side, requested, held?.quantity ?? 0n) === 'reduce';
+    const btcPolicy: PaperBtcExecution | undefined = order.intent.btcExecution;
+    if (btcPolicy) {
+      assertStandardBtcPaperFee(session);
+      verifyPaperBtcBook(btcPolicy, observation, Date.parse(order.time));
+      assertPaperBtcInventory(btcPolicy, order.side, held?.quantity ?? 0n, requested);
+      order.reservationObservationId = observation.id;
+      order.reservationObservationSha256 = paperBtcBookDigest(JSON.stringify(observation));
+    }
     order.effect = reducing ? 'reduce' : 'open';
     if ((order.source === 'protection' || order.source === 'liquidation') && !reducing) throw new Error('Automatic reductions cannot open exposure');
-    // Bounded paper automation: bot opens require the explicit fleet authorization latch.
-    if (order.source === 'bot' && !reducing && !this.store.get('fleetEnabled')) throw new Error('Bot automation is not enabled; exposure increases rejected');
-    // Bounded agent automation: agent opens require their own session-only authorization latch.
-    if (order.source === 'agent' && !reducing && !this.store.get('agentEnabled')) throw new Error('Agent automation is not enabled; exposure increases rejected');
     if (reducing) order.leverage = held!.leverage;
     if (!Number.isInteger(order.leverage) || order.leverage < 1 || order.leverage > (reducing ? 20 : leverageLimit(market))) throw new Error('Leverage exceeds the market limit or 20x application cap');
     const best = order.side === 'buy' ? observation.asks[0].price : observation.bids[0].price;
-    if (markedMicros(requested, best) < units(market.min_quote_amount, 6)) throw new Error(`Quantity violates venue minimum quote amount: order must be worth at least $${Number(market.min_quote_amount)}. Increase ${order.symbol} quantity using the current ${order.side === 'buy' ? 'ask' : 'bid'} price.`);
+    const bestAtoms = units(best, market.supported_price_decimals);
+    if (iocQuoteAtPrice(requested, bestAtoms, 8, market.supported_price_decimals) < units(market.min_quote_amount, 6)) throw new Error(`Quantity violates venue minimum quote amount: order must be worth at least $${Number(market.min_quote_amount)}. Increase ${order.symbol} quantity using the current ${order.side === 'buy' ? 'ask' : 'bid'} price.`);
     let notional = 0n, charge = 0n;
     if (!reducing) {
+      assertPaperOpeningCurrent(this.store, authorization);
       if (this.riskDays.status().blocked) throw new Error('Paper baseline reconciliation required; exposure increases disabled');
       if (this.store.get('paperFundingState')?.blocked) throw new Error('Funding reconciliation required; exposure increases disabled');
       if (!['healthy', 'unknown'].includes(this.marginState().state)) throw new Error('Paper margin requires reductions; exposure increases disabled');
@@ -427,13 +557,9 @@ export class Paper {
       if (held?.quantity && held.leverage !== order.leverage) throw new Error('Close the position before changing leverage');
       if (this.stream && (!this.metadataRead || performance.now() - this.metadataRead > 120000)) throw new Error('Fresh venue margin metadata required');
       if (market.is_frozen || market.market_config?.force_reduce_only) throw new Error('Market is frozen or reduce-only');
-      const bestAtoms = units(best, market.supported_price_decimals);
-      let ceiling = (bestAtoms * 10050n + 9999n) / 10000n;
-      if (order.type === 'limit') ceiling = ceiling < units(order.limitPrice, market.supported_price_decimals) ? ceiling : units(order.limitPrice, market.supported_price_decimals);
       // Hold the full request at the 50bps IOC price ceiling, even if depth will underfill.
-      const denominator = 100000000n * 10n ** BigInt(market.supported_price_decimals);
-      notional = (requested * ceiling * 1000000n + denominator - 1n) / denominator;
-      charge = (notional + BigInt(order.leverage) - 1n) / BigInt(order.leverage) + feeFromQuoteMicros(notional, 1n, feePpm);
+      ({ notional, charge } = iocOpeningBudget({ baseAtoms: requested, bestAtoms, baseDecimals: 8, priceDecimals: market.supported_price_decimals,
+        leverage: order.leverage, feePpm, limitAtoms: order.type === 'limit' ? units(order.limitPrice, market.supported_price_decimals) : undefined }));
       const allocation = this.store.get('allocationPct') ?? 0, { exposure, equity } = this.portfolio(balance);
       const fail = (message: string) => { throw new Error(`Paper risk limit: ${message}`); };
       if (!Number.isInteger(allocation) || allocation < 0 || allocation > 100) throw new Error('Invalid allocation policy');
@@ -443,27 +569,32 @@ export class Paper {
       if (exposure + notional > units(risk.maxGrossNotional, 6)) fail(`total exposure exceeds the $${risk.maxGrossNotional} account cap.`);
       const usedMargin = [...balance.inventory.values()].reduce((n, p) => n + p.margin, 0n);
       if (usedMargin + charge > equity * BigInt(allocation) / 100n) fail(`all existing position margins plus pending margin and fees exceed your ${allocation}% allocation. Reduce quantity or review allocation.`);
-      if (order.source === 'agent') {
-        // Agent sub-account slice (docs/AGENT_SETUP.md): one shared envelope across all agents,
-        // bounded by agent-attributed open notional from recorded v2 settlements. Fail-closed at 0%.
-        const agentPct = this.store.get('agentAllocationPct') ?? 0;
-        if (!Number.isInteger(agentPct) || agentPct < 0 || agentPct > 100) throw new Error('Invalid agent allocation policy');
-        if (!agentPct) fail('agent allocation is 0%. Set agentAllocationPct before any agent exposure is admitted.');
-        const agentFills = this.fills().filter(f => /^agent-[a-z0-9-]{3,40}$/.test(f.botId));
-        if (agentFills.some(f => f.settlement?.version !== 2)) throw new Error('Agent fill without a v2 settlement; refusing to compute the agent envelope');
-        const agentOpen = agentFills.reduce((sum, f) => sum + (f.settlement!.effect === 'open' ? 1n : -1n) * BigInt(f.settlement!.quoteMicros), 0n);
-        if (agentOpen + notional > equity * BigInt(agentPct) / 100n) fail(`agent exposure would exceed the ${agentPct}% agent allocation. Reduce quantity or review agentAllocationPct.`);
-      }
+      if (order.source === 'agent') this.checkAgentExposure(balance, notional, equity);
     }
     this.lifecycle.reserve({ id: order.id, generation: this.lifecycle.generation, symbol: order.symbol, side: order.side,
       quantityAtoms: requested.toString(), notionalMicros: notional.toString(), chargeMicros: charge.toString() });
     // Persist the admitted effect and held leverage as part of the pending evidence.
     const pending = this.lifecycle.get(order.id);
-    this.store.db.query('UPDATE paper_orders SET payload=? WHERE id=?').run(JSON.stringify({ ...pending, effect: order.effect, leverage: order.leverage }), order.id);
+    this.store.db.query('UPDATE paper_orders SET payload=? WHERE id=?').run(JSON.stringify({ ...pending, effect: order.effect, leverage: order.leverage,
+      ...(btcPolicy && { reservationObservationId: order.reservationObservationId, reservationObservationSha256: order.reservationObservationSha256 }) }), order.id);
   }
   async order(body: any) { return this.submit(body, 'manual'); }
+  private checkAgentExposure(balance: ReturnType<typeof paperBalance>, notional: bigint, equity: bigint) {
+    if (!this.store.get('agentEnabled')) throw new Error('Agent automation is not enabled; exposure increases rejected');
+    const pct = this.store.get('agentAllocationPct') ?? 0;
+    if (!Number.isInteger(pct) || pct < 0 || pct > 100) throw new Error('Invalid agent allocation policy');
+    if (!pct) throw new Error('Paper risk limit: agent allocation is 0%. Set agentAllocationPct before any agent exposure is admitted.');
+    if (balance.unverifiedAgentAttribution) throw new Error('Agent fill without a v2 settlement; refusing to compute the agent envelope');
+    let open = 0n;
+    for (const [actor, basis] of balance.actorBasis) if (actor.startsWith('agent-')) open += basis;
+    if (open + notional > equity * BigInt(pct) / 100n) {
+      throw new Error(`Paper risk limit: agent exposure would exceed the ${pct}% agent allocation. Reduce quantity or review allocation.`);
+    }
+  }
+
   /** Fleet automation entry. Same central executor, reservations and risk checks as manual orders. */
-  async botOrder(body: { id: string; symbol: string; side: 'buy' | 'sell'; quantity: number; leverage: number; botId: string; reason: string }) {
+  async botOrder(body: { id: string; symbol: string; side: 'buy' | 'sell'; quantity: number; leverage: number; botId: string; reason: string;
+    btcExecution?: PaperBtcExecution }) {
     return this.submit(body, 'bot');
   }
   /** Agent automation entry (docs/AGENT_SETUP.md). Agents are proposal sources only: the same
@@ -473,7 +604,7 @@ export class Paper {
     return this.submit(body, 'agent');
   }
   private async submit(body: any, source: 'manual' | 'protection' | 'liquidation' | 'bot' | 'agent') {
-    if (!body || typeof body !== 'object' || Array.isArray(body) || Object.keys(body).some(key => !['id', 'symbol', 'type', 'side', 'quantity', 'limitPrice', 'leverage', ...(source !== 'manual' ? ['reason'] : []), ...(source === 'bot' ? ['botId'] : []), ...(source === 'agent' ? ['agentId'] : [])].includes(key))) throw new Error('Unknown paper order field');
+    if (!body || typeof body !== 'object' || Array.isArray(body) || Object.keys(body).some(key => !['id', 'symbol', 'type', 'side', 'quantity', 'limitPrice', 'leverage', ...(source !== 'manual' ? ['reason'] : []), ...(source === 'bot' ? ['botId', 'btcExecution'] : []), ...(source === 'agent' ? ['agentId'] : [])].includes(key))) throw new Error('Unknown paper order field');
     body = { ...body }; // The admitted intent cannot be mutated by an internal caller across awaits.
     const symbol: string = body.symbol ?? 'BTC', type: string = body.type ?? 'market';
     if (typeof body.id !== 'string' || !/^[a-zA-Z0-9-]{8,80}$/.test(body.id) || typeof symbol !== 'string' || !/^[A-Za-z0-9._/-]{1,80}$/.test(symbol) || !['market', 'limit'].includes(type) || !['buy', 'sell'].includes(body.side) || !Number.isFinite(body.quantity) || body.quantity <= 0 || body.quantity > 1e9) throw new Error('Invalid IOC order; provide unique id, market, buy/sell and quantity');
@@ -482,26 +613,51 @@ export class Paper {
     if (type === 'limit' && (typeof body.limitPrice !== 'number' || !Number.isFinite(body.limitPrice) || body.limitPrice <= 0)) throw new Error('Positive limit price required');
     if (type === 'market' && body.limitPrice !== undefined) throw new Error('Market IOC cannot specify a limit price');
     if (body.leverage !== undefined && (!Number.isInteger(body.leverage) || body.leverage < 1 || body.leverage > 20)) throw new Error('Leverage exceeds the market limit or 20x application cap');
+    const btcPolicy = Object.hasOwn(body, 'btcExecution') ? parsePaperBtcExecution(body.btcExecution) : undefined;
+    if (btcPolicy && (source !== 'bot' || symbol !== 'BTC' || type !== 'market' || body.leverage !== 1 || !this.stream)) {
+      throw new Error('Frozen BTC execution requires sequenced BTC market IOC at 1x through the bot entry');
+    }
     const intent: PaperIntent = { symbol, type: type as 'market' | 'limit', side: body.side, quantity: body.quantity,
-      limitPrice: body.limitPrice ?? null, leverage: body.leverage ?? null, source, reason: body.reason ?? null, botId: source === 'bot' ? body.botId : source === 'agent' ? body.agentId : null };
+      limitPrice: body.limitPrice ?? null, leverage: body.leverage ?? null, source, reason: body.reason ?? null, botId: source === 'bot' ? body.botId : source === 'agent' ? body.agentId : null,
+      ...(btcPolicy && { btcExecution: btcPolicy }) };
     const prior = this.lifecycle.duplicate(body.id, intent);
     if (prior) return prior;
-    if (this.busy || Date.now() - this.lastUse < 1000) throw new Error('Paper matcher busy; wait before next order');
-    this.busy = true;
+    if (this.busy || Date.now() - this.lastUse < PAPER_IOC_RETRY_INTERVAL_MS) throw new Error('Paper matcher busy; wait before next order');
     const leverage = body.leverage ?? (this.store.get('paperLeverage') ?? {})[symbol] ?? 1;
     const order: any = { id: body.id, symbol, type, leverage, source, intent, generation: this.lifecycle.generation, phase: 'claimed', limitPrice: type === 'limit' ? body.limitPrice : undefined, side: body.side, quantity: body.quantity, time: new Date().toISOString(), status: 'pending', filled: 0 };
+    const scope = source === 'bot' ? 'fleet' : source === 'agent' ? 'agent' : null;
+    const authorization = capturePaperOpeningAuthorization(this.store, scope);
+    this.busy = true;
     let claimed = false;
+    let btcWait: BtcBookWait | null = null;
     try {
       this.lifecycle.claim(order);
       claimed = true;
-      const initial = await this.observe(symbol);
-      if (this.stream) await this.settleFunding();
-      this.store.db.transaction(() => this.prepare(order, initial)).immediate();
-      const latency = this.store.get('paperSession').latencyMs;
-      await Bun.sleep(latency);
-      this.lifecycle.assertPending(order.id);
-      if (this.stream) await this.settleFunding();
-      const observation = this.stream || latency > 0 ? await this.observe(symbol) : initial;
+      let initial: Awaited<ReturnType<Paper['observe']>>, observation: Awaited<ReturnType<Paper['observe']>>;
+      if (btcPolicy) {
+        initial = this.observeStream(symbol);
+        btcWait = this.waitForBtcBook(order, btcPolicy, initial, authorization);
+        await this.settleFunding();
+        if (btcWait.error) throw new Error(btcWait.error);
+        this.store.db.transaction(() => this.prepare(order, initial, authorization)).immediate();
+        const selected = await btcWait.selection;
+        if ('error' in selected) throw new Error(selected.error);
+        if (btcWait.error) throw new Error(btcWait.error);
+        await this.settleFunding();
+        this.onFeedUpdate(); // Recheck connectivity and scope without substituting a later book.
+        if (btcWait.error) throw new Error(btcWait.error);
+        observation = selected.observation;
+        this.storeStreamObservation(observation, false);
+      } else {
+        initial = await this.observe(symbol);
+        if (this.stream) await this.settleFunding();
+        this.store.db.transaction(() => this.prepare(order, initial, authorization)).immediate();
+        const latency = this.store.get('paperSession').latencyMs;
+        await Bun.sleep(latency);
+        this.lifecycle.assertPending(order.id);
+        if (this.stream) await this.settleFunding();
+        observation = this.stream || latency > 0 ? await this.observe(symbol) : initial;
+      }
       return this.store.db.transaction(() => {
         this.lifecycle.assertPending(order.id);
         if (Date.now() - Date.parse(observation.time) > 2000) throw new Error('Stale depth');
@@ -515,15 +671,26 @@ export class Paper {
         // every bot/agent open in the real executor; admission-time gates already gatekeep
         // opens per source: latches for bot/agent, open-refusal for protection/liquidation.)
         if (order.effect !== (reducing ? 'reduce' : 'open')) throw new Error('Position effect changed during latency');
+        if (!reducing) assertPaperOpeningCurrent(this.store, authorization);
         const leverage = order.leverage;
         if (!Number.isInteger(leverage) || leverage < 1 || leverage > (reducing ? 20 : leverageLimit(observation.market))) throw new Error('Leverage exceeds the market limit or 20x application cap');
         if (!reducing && held && balance.inventory.get(`${symbol}-USD`)!.leverage !== leverage) throw new Error('Close the position before changing leverage');
         if (!reducing && this.stream && (!this.metadataRead || performance.now() - this.metadataRead > 120000)) throw new Error('Fresh venue margin metadata required');
-        if (!reducing && (observation.market.is_frozen || observation.market.market_config?.force_reduce_only)) throw new Error('Market is frozen or reduce-only');
+        const currentMarket = btcPolicy ? this.market('BTC') : observation.market;
+        if (btcPolicy) verifyPaperBtcMarket(btcPolicy, currentMarket);
+        if (!reducing && (currentMarket.is_frozen || currentMarket.market_config?.force_reduce_only)) throw new Error('Market is frozen or reduce-only');
         const minQuote = Number(observation.market.min_quote_amount);
         if (!Number.isFinite(minQuote) || minQuote < 0) throw new Error('Invalid venue minimum quote amount');
-        if (markedMicros(requested, body.side === 'buy' ? observation.asks[0].price : observation.bids[0].price) < units(observation.market.min_quote_amount, 6)) throw new Error(`Quantity violates venue minimum quote amount: order must be worth at least $${minQuote}. Increase ${symbol} quantity using the current ${body.side === 'buy' ? 'ask' : 'bid'} price.`);
+        const best = body.side === 'buy' ? observation.asks[0].price : observation.bids[0].price;
+        if (iocQuoteAtPrice(requested, units(best, observation.market.supported_price_decimals), 8, observation.market.supported_price_decimals) <
+            units(observation.market.min_quote_amount, 6)) throw new Error(`Quantity violates venue minimum quote amount: order must be worth at least $${minQuote}. Increase ${symbol} quantity using the current ${body.side === 'buy' ? 'ask' : 'bid'} price.`);
         const session = this.store.get('paperSession'), risk = this.store.get('risk');
+        if (btcPolicy) {
+          assertStandardBtcPaperFee(session);
+          verifyPaperBtcBook(btcPolicy, observation, Date.parse(order.time), initial);
+          if (Date.now() >= btcPolicy.deadlineMs) throw new Error('Frozen BTC attempt deadline elapsed before settlement');
+          assertPaperBtcInventory(btcPolicy, body.side, held, requested);
+        }
         if (!reducing && (!session.enabled || this.store.get('halted') || this.store.get('paperLossHalt') || this.store.get('executionLossHalt'))) throw new Error('Paper activation required or risk halt latched');
         if (!reducing && this.store.get('paperLiquidityUnreconciled')) throw new Error('Historical liquidity cannot be reconciled; exposure increases disabled');
         if (!reducing && this.store.get('paperRecoveryHalt')) throw new Error('Paper recovery reconciliation required; exposure increases disabled');
@@ -534,18 +701,15 @@ export class Paper {
         const rawLevels = (body.side === 'buy' ? observation.asks : observation.bids).filter(l => type !== 'limit' || (body.side === 'buy' ? l.price <= body.limitPrice : l.price >= body.limitPrice));
         if (!rawLevels.length) { const result = { ...order, status: 'canceled', canceled: body.quantity, observationId: observation.id }; return this.lifecycle.finish(result); }
         const liquidityKey = (price: number) => `${observation.market.market_id}:${body.side}:${price}`;
-        // Public depth (even a new nonce) does not prove replenishment of our
-        // simulated fill. Consumption stays fenced by side/price across restart.
-        const levels = rawLevels.map(level => {
-          const row = this.store.db.query('SELECT consumed FROM paper_liquidity WHERE key=?').get(liquidityKey(level.price)) as { consumed: string } | null;
-          const remaining = units(level.quantity, 8) - BigInt(row?.consumed ?? '0');
+        // A separate, older crossing witness can release consumption at this price.
+        const witnesses = new Map<number, NonNullable<ReturnType<typeof paperConsumption>['witness']>>();
+        const available = paperLevelsWithinCollar(rawLevels, observation.market.supported_price_decimals, btcPolicy?.adverseCapBps ?? 50);
+        const levels = available.map(level => {
+          const consumption = paperConsumption(this.store, liquidityKey(level.price), observation);
+          if (consumption.witness) witnesses.set(level.price, consumption.witness);
+          const remaining = units(level.quantity, 8) - consumption.atoms;
           return { price: level.price, quantity: remaining > 0n ? Number(remaining) / 1e8 : 0 };
-        }).filter(level => {
-          const best = units(rawLevels[0].price, observation.market.supported_price_decimals);
-          const price = units(level.price, observation.market.supported_price_decimals);
-          const distance = price > best ? price - best : best - price;
-          return level.quantity > 0 && distance * 10000n <= best * 50n;
-        });
+        }).filter(level => level.quantity > 0).slice(0, btcPolicy?.maxDepthLevels);
         if (!levels.length) throw new Error('No unused Lighter liquidity; verified replenishment required');
         const matched = matchIocWithFee(body.side, body.quantity, levels, decimals, observation.market.supported_price_decimals, session.feeBps);
         const { filled, cost, fee } = matched;
@@ -561,10 +725,17 @@ export class Paper {
           if (heldValue + quote > units(risk.maxGrossNotional, 6)) fail(`total exposure exceeds the $${risk.maxGrossNotional} account cap.`);
           const usedMargin = [...balance.inventory.values()].reduce((sum, p) => sum + p.margin, 0n);
           if (usedMargin + charge > equity * BigInt(allocation) / 100n) fail(`all existing position margins plus new margin and fees exceed your ${allocation}% allocation. Reduce quantity or review allocation.`);
+          if (source === 'agent') this.checkAgentExposure(balance, quote, equity);
         }
         this.lifecycle.assertBudget(order.id, reducing ? 0n : quote, reducing ? 0n : charge);
         if (!filled) throw new Error('No executable depth');
-        const fill: Fill = { id: body.id, account, botId: source === 'bot' ? body.botId : source === 'agent' ? body.agentId : 'orion', symbol: `${symbol}-USD`, side: body.side, quantity: filled, price: cost / filled, fee, multiplier: 1, source: 'paper', reason: `${source === 'bot' ? `Bot ${body.botId}` : source === 'agent' ? `Agent ${body.agentId}` : source === 'protection' ? 'Protection' : 'Manual'} ${type} IOC${body.reason === 'stop-loss' || body.reason === 'take-profit' ? ` / ${body.reason}` : ''}; mainnet ${this.stream ? 'validated WebSocket' : 'REST'} depth ${observation.id}; simulated, not venue execution`, time: new Date().toISOString() };
+        const fillTime = new Date();
+        if (btcPolicy && fillTime.getTime() >= btcPolicy.deadlineMs) throw new Error('Frozen BTC attempt deadline elapsed before settlement');
+        if (btcPolicy && (!('receivedAt' in observation) ||
+            Math.floor(Date.parse(observation.receivedAt ?? '') / 3_600_000) !== Math.floor(fillTime.getTime() / 3_600_000))) {
+          throw new Error('Frozen BTC book crossed a funding boundary before settlement');
+        }
+        const fill: Fill = { id: body.id, account, botId: source === 'bot' ? body.botId : source === 'agent' ? body.agentId : 'orion', symbol: `${symbol}-USD`, side: body.side, quantity: filled, price: cost / filled, fee, multiplier: 1, source: 'paper', reason: `${source === 'bot' ? `Bot ${body.botId}` : source === 'agent' ? `Agent ${body.agentId}` : source === 'protection' ? 'Protection' : 'Manual'} ${type} IOC${body.reason === 'stop-loss' || body.reason === 'take-profit' ? ` / ${body.reason}` : ''}; mainnet ${this.stream ? 'validated WebSocket' : 'REST'} depth ${observation.id}; simulated, not venue execution`, time: fillTime.toISOString() };
         fill.settlement = { version: 2, effect: reducing ? 'reduce' : 'open', quantityAtoms: units(filled, 8).toString(), quoteMicros: matched.quoteMicros, feeMicros: matched.feeMicros, leverage: reducing ? balance.inventory.get(`${symbol}-USD`)!.leverage : leverage,
           ...(source === 'liquidation' ? { liquidationFeeMicros: ((quote + 99n) / 100n).toString() } : {}) };
         if (source === 'liquidation') fill.reason = 'Approximate paper liquidation / depth IOC / 1% notional surcharge; not venue LLP or ADL';
@@ -579,7 +750,13 @@ export class Paper {
         if (!this.summary().positions.some(p => p.symbol === `${symbol}-USD`)) {
           const protections = this.store.get('paperProtections') ?? {}; delete protections[symbol]; this.store.set('paperProtections', protections);
         }
-        const result = { ...order, ...matched, status: matched.canceled === 0 ? 'filled' : 'partial-canceled', observationId: observation.id };
+        const liquidityWitnesses = matched.executions.flatMap(leg => {
+          const witness = witnesses.get(leg.price);
+          return witness ? [witness] : [];
+        });
+        const result = { ...order, ...matched, status: matched.canceled === 0 ? 'filled' : 'partial-canceled', observationId: observation.id,
+          ...(btcPolicy && { executionObservationSha256: paperBtcBookDigest(JSON.stringify(observation)) }),
+          ...(liquidityWitnesses.length && { liquidityWitnesses }) };
         if (source === 'liquidation') result.liquidationFeeMicros = fill.settlement.liquidationFeeMicros;
         this.store.audit('MAINNET_PAPER_FILL', JSON.stringify(result));
         return this.lifecycle.finish(result);
@@ -591,6 +768,11 @@ export class Paper {
       if (claimed && this.lifecycle.active()) return this.lifecycle.finish(result);
       return result;
     }
-    finally { this.busy = false; this.lastUse = Date.now(); }
+    finally {
+      btcWait?.close();
+      if (this.btcBookWait === btcWait) this.btcBookWait = null;
+      this.busy = false;
+      this.lastUse = Date.now();
+    }
   }
 }

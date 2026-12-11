@@ -248,12 +248,25 @@ export function resolvePointer(doc: unknown, pointer: string): { found: boolean;
   return { found: true, value: cur };
 }
 
+// Compare decimal values without expanding exponents or first rounding the significand.
+function normalizedDecimal(token: string): string {
+  const [mantissa, exponent] = token.toLowerCase().split('e');
+  const [whole, fraction = ''] = mantissa.replace(/^-/, '').split('.');
+  const digits = (whole + fraction).replace(/^0+/, '');
+  if (!digits) return '0';
+  const coefficient = digits.replace(/0+$/, '');
+  // Called for finite, nonzero round trips: the exponent is bounded by the token length and Number range.
+  const scale = Number(exponent ?? 0) - fraction.length + (digits.length - coefficient.length);
+  return `${mantissa.startsWith('-') ? '-' : ''}${coefficient}e${scale}`;
+}
+
 /**
  * Strict JSON: UTF-8 only, duplicate object keys refused (JSON.parse silently keeps the last one,
  * so one file could read differently to different tools), nesting bounded so hostile depth
  * cannot exhaust the stack.
  */
-export function strictJsonParse(bytes: Uint8Array, maxDepth: number = RELEASE_POLICY.maxJsonDepth): unknown {
+export function strictJsonParse(bytes: Uint8Array, maxDepth: number = RELEASE_POLICY.maxJsonDepth,
+  options: { exactNumbers?: boolean } = {}): unknown {
   const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
   let i = 0;
   const ws = () => { while (i < text.length && ' \t\n\r'.includes(text[i])) i++; };
@@ -290,7 +303,12 @@ export function strictJsonParse(bytes: Uint8Array, maxDepth: number = RELEASE_PO
     const m = /^(?:-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?|true|false|null)/.exec(text.slice(i, i + 400));
     if (!m) fail('value expected');
     i += m![0].length;
-    return JSON.parse(m![0]);
+    const token = m![0], parsed = JSON.parse(token);
+    if (options.exactNumbers && typeof parsed === 'number' && token !== String(parsed) &&
+        (!Number.isFinite(parsed) || normalizedDecimal(token) !== normalizedDecimal(String(parsed)))) {
+      fail('JSON number does not round-trip exactly');
+    }
+    return parsed;
   };
   const result = value(1); ws();
   if (i !== text.length) fail('trailing data');
@@ -315,6 +333,10 @@ function syntheticMarker(doc: unknown, path = '', depth = 0): string | null {
 }
 const same = (a: unknown, b: unknown) => { try { return canonicalJson(a) === canonicalJson(b); } catch { return false; } };
 const ms = (iso: string) => Date.parse(iso);
+
+export function forwardEvidenceStaleAtUse(forwardEndMs: number, decisionMs: number) {
+  return decisionMs - forwardEndMs > RELEASE_POLICY.maxForwardAgeAtUseDays * DAY;
+}
 const AUTHORITY = Object.freeze({ releaseApproved: false, paperActivation: false, liveExecution: false, orderControl: false, databaseWrites: false } as const);
 const SCOPE = 'Offline structural verification of an approval candidate only. Not a release approval, promotion, activation, live-readiness or acceptance result.';
 
@@ -497,7 +519,7 @@ function verifyUnsafe(input: VerifyInput): ReleaseReview {
   before(t(forward, 'to'), t(forward, 'producedAt'), 'evidence:forward.producedAt', 'forward report produced before its window ended');
   if (t(forward, 'to') !== null && ms(m.validity.issuedAt) - t(forward, 'to')! > RELEASE_POLICY.maxEvidenceAgeDays * DAY) block('stale', 'evidence:forward.to', `forward evidence ended more than ${RELEASE_POLICY.maxEvidenceAgeDays} days before issue`);
   if (t(meta, 'producedAt') !== null && ms(m.validity.issuedAt) - t(meta, 'producedAt')! > RELEASE_POLICY.maxMetadataAgeDays * DAY) block('stale', 'evidence:market-metadata.producedAt', `market metadata older than ${RELEASE_POLICY.maxMetadataAgeDays} days at issue`);
-  if (t(forward, 'to') !== null && isIso(input.now) && ms(input.now) - t(forward, 'to')! > RELEASE_POLICY.maxForwardAgeAtUseDays * DAY) block('stale', 'evidence:forward.to', `forward evidence older than ${RELEASE_POLICY.maxForwardAgeAtUseDays} days at verification time`);
+  if (t(forward, 'to') !== null && isIso(input.now) && forwardEvidenceStaleAtUse(t(forward, 'to')!, ms(input.now))) block('stale', 'evidence:forward.to', `forward evidence older than ${RELEASE_POLICY.maxForwardAgeAtUseDays} days at verification time`);
   const f = m.costs.funding;
   if (ms(f.coverageFrom) >= ms(f.coverageTo)) block('costs', 'costs.funding', 'empty funding coverage window');
   if (ms(f.coverageTo) > ms(m.validity.issuedAt)) block('temporal', 'costs.funding.coverageTo', 'funding coverage claims hours after the manifest was issued');

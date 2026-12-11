@@ -1,7 +1,12 @@
 import { units } from './paper-math';
 
-export const LIGHTER_TESTNET_ORIGIN = 'https://testnet.zklighter.elliot.ai';
+export const LIGHTER_TESTNET_ORIGIN = 'https://api.testnet.lighter.xyz';
 export const LIGHTER_TESTNET_CHAIN_ID = 300;
+// Reviewed December 9 public chain-300 BTC perpetual metadata; see LIGHTER_TESTNET_ADAPTER.md.
+const BTC_PERP = Object.freeze({ market_id: 4096, size_decimals: 5, price_decimals: 1 });
+const MAX_NONCE = 2 ** 48 - 1;
+const L2_CREATE_ORDER = 14;
+const L2_CANCEL_ORDER = 15;
 
 /** The official Go/WASM exports, injected by the owner; this module loads no binary. */
 export interface LighterTestnetWasm {
@@ -33,8 +38,20 @@ const integer = (v: unknown, max = Number.MAX_SAFE_INTEGER): v is number => type
 function requireInteger(v: unknown, max?: number): asserts v is number {
   if (!integer(v, max)) throw new Error('Invalid nonnegative safe integer');
 }
+function validateMarketId(id: number) {
+  requireInteger(id);
+  if (id === 1) throw new Error('Testnet market 1 is not bound');
+}
 function validateMarket(m: TestnetMarket) {
-  if (!record(m) || !integer(m.market_id) || !integer(m.size_decimals, 8) || !integer(m.price_decimals, 8)) throw new Error('Invalid market signing metadata');
+  if (!record(m) || !integer(m.size_decimals, 8) || !integer(m.price_decimals, 8)) throw new Error('Invalid market signing metadata');
+  validateMarketId(m.market_id);
+  if (m.market_id === BTC_PERP.market_id && (m.size_decimals !== BTC_PERP.size_decimals || m.price_decimals !== BTC_PERP.price_decimals)) {
+    throw new Error('Testnet BTC market binding mismatch');
+  }
+}
+export function assertTestnetMarketBinding(symbol: string, market: TestnetMarket) {
+  if ((symbol === 'BTC') !== (market.market_id === BTC_PERP.market_id)) throw new Error('Testnet BTC market binding mismatch');
+  validateMarket(market);
 }
 function scaled(value: string, decimals: number) {
   // Only explicit decimal strings enter the signing boundary. Never round floats or exponent notation.
@@ -118,7 +135,7 @@ export class LighterTestnetAdapter {
       if (body.code !== 200) throw new Error('Invalid nonce response');
       let nonce = body.nonce;
       if (typeof nonce === 'string' && /^\d{1,16}$/.test(nonce)) nonce = Number(nonce);
-      requireInteger(nonce);
+      requireInteger(nonce, MAX_NONCE);
       return nonce;
     } catch { throw new Error('Testnet nonce unavailable'); }
   }
@@ -130,23 +147,29 @@ export class LighterTestnetAdapter {
       if (body.code !== 200 || !Array.isArray(body.order_book_details) || body.order_book_details.length > 10000) throw new Error('Invalid markets');
       const rows = body.order_book_details.filter((m: unknown) => record(m) && m.market_id === marketId);
       if (rows.length !== 1) throw new Error('Market missing or duplicate');
-      const row = rows[0] as TestnetMarket; validateMarket(row);
+      const row = rows[0];
+      assertTestnetMarketBinding(row.symbol, row);
+      if (row.market_id === BTC_PERP.market_id && (row.market_type !== 'perp' || row.status !== 'active')) {
+        throw new Error('Inactive or non-perpetual BTC market');
+      }
       return Object.freeze({ market_id: row.market_id, size_decimals: row.size_decimals, price_decimals: row.price_decimals });
     } catch { throw new Error('Testnet market metadata unavailable'); }
   }
-  async #submit(sign: () => unknown, assertCurrentLease?: () => void): Promise<TestnetSubmission> {
+  async #submit(expectedType: typeof L2_CREATE_ORDER | typeof L2_CANCEL_ORDER, sign: () => unknown, assertCurrentLease?: () => void): Promise<TestnetSubmission> {
     if (this.#busy) throw new Error('Concurrent testnet submission forbidden');
     this.#busy = true;
     try {
-      let tx: Record<string, unknown>;
+      let txInfo: string;
       try {
         assertCurrentLease?.();
-        tx = checked(sign());
-        if (!integer(tx.txType) || typeof tx.txInfo !== 'string' || !tx.txInfo || tx.txInfo.length > 100000) throw new Error('Invalid signed transaction');
+        const signed = checked(sign());
+        const info = signed.txInfo;
+        if (signed.txType !== expectedType || typeof info !== 'string' || !info || info.length > 100000) throw new Error('Invalid signed transaction');
+        txInfo = info;
       } catch { throw new Error('Testnet transaction signing failed'); }
       try {
         const body = await this.#json('/api/v1/sendTx', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-          body: new URLSearchParams({ tx_type: String(tx.txType), tx_info: tx.txInfo as string }) }, assertCurrentLease);
+          body: new URLSearchParams({ tx_type: String(expectedType), tx_info: txInfo }) }, assertCurrentLease);
         if (integer(body.code) && body.code !== 200) return { status: 'rejected', reason: 'Venue rejected transaction' };
         if (body.code !== 200 || typeof body.tx_hash !== 'string' || !/^[a-zA-Z0-9_-]{1,256}$/.test(body.tx_hash)) throw new Error('Missing transaction identity');
         return { status: 'accepted', txHash: body.tx_hash };
@@ -154,16 +177,18 @@ export class LighterTestnetAdapter {
     } finally { this.#busy = false; }
   }
   submitIoc(order: TestnetIocOrder, assertCurrentLease?: () => void): Promise<TestnetSubmission> {
-    validateMarket(order.market); requireInteger(order.clientOrderIndex, 2 ** 48 - 1); requireInteger(order.nonce);
+    const nonce = order.nonce;
+    validateMarket(order.market); requireInteger(order.clientOrderIndex, 2 ** 48 - 1); requireInteger(nonce, MAX_NONCE);
     if (!['buy', 'sell'].includes(order.side) || typeof order.reduceOnly !== 'boolean' || !['market', 'limit'].includes(order.orderType)) throw new Error('Invalid IOC order');
     if (['triggerPrice', 'orderExpiry', 'timeInForce'].some(k => k in order)) throw new Error('IOC lifecycle overrides forbidden');
+    const marketId = order.market.market_id;
     const quantity = scaled(order.quantity, order.market.size_decimals), price = scaled(order.worstPrice, order.market.price_decimals);
-    return this.#submit(() => this.#signer.SignCreateOrder(order.market.market_id, order.clientOrderIndex, quantity, price,
+    return this.#submit(L2_CREATE_ORDER, () => this.#signer.SignCreateOrder(marketId, order.clientOrderIndex, quantity, price,
       order.side === 'sell' ? 1 : 0, order.orderType === 'market' ? 1 : 0, 0, order.reduceOnly ? 1 : 0, 0, 0,
-      0, 0, 0, 0, 0, 0, order.nonce, this.#keyIndex, this.#accountIndex), assertCurrentLease);
+      0, 0, 0, 0, 0, 0, nonce, this.#keyIndex, this.#accountIndex), assertCurrentLease);
   }
   cancelOrder(marketId: number, orderIndex: number, nonce: number, assertCurrentLease?: () => void): Promise<TestnetSubmission> {
-    requireInteger(marketId); requireInteger(orderIndex); requireInteger(nonce);
-    return this.#submit(() => this.#signer.SignCancelOrder(marketId, orderIndex, 0, nonce, this.#keyIndex, this.#accountIndex), assertCurrentLease);
+    validateMarketId(marketId); requireInteger(orderIndex); requireInteger(nonce, MAX_NONCE);
+    return this.#submit(L2_CANCEL_ORDER, () => this.#signer.SignCancelOrder(marketId, orderIndex, 0, nonce, this.#keyIndex, this.#accountIndex), assertCurrentLease);
   }
 }

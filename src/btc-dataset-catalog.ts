@@ -73,7 +73,7 @@ function facts(kind: Kind, body: any, tapeAudit: unknown): DatasetFacts {
   return row;
 }
 
-function readPinned(root: string, anchor: EvidenceAnchor) {
+export function readPinnedBtcDatasetRecord(root: string, anchor: EvidenceAnchor) {
   const file = assertSafePath(join(root, anchor.path), root);
   if (!lstatSync(file).isFile()) throw new Error('Unsupported evidence file');
   const descriptor = openSync(file, 'r');
@@ -96,7 +96,8 @@ export function readBtcDatasetCatalog(directory: string, anchors: readonly Ancho
     const label = { title: anchor.title, source: anchor.source, kind: anchor.kind, cadence: anchor.cadence,
       venue: 'Lighter', symbol: 'BTC', marketId: 1, evidenceSha256: anchor.sha256, executionQualified: false } as const;
     try {
-      return { ...label, status: 'verified-record' as const, facts: facts(anchor.kind, readPinned(root, anchor), anchor.tapeAudit && readPinned(root, anchor.tapeAudit)) };
+      return { ...label, status: 'verified-record' as const, facts: facts(anchor.kind, readPinnedBtcDatasetRecord(root, anchor),
+        anchor.tapeAudit && readPinnedBtcDatasetRecord(root, anchor.tapeAudit)) };
     } catch (error) {
       return { ...label, status: (error as NodeJS.ErrnoException).code === 'ENOENT' ? 'missing' as const : 'invalid' as const, facts: null };
     }

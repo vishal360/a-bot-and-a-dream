@@ -26,6 +26,9 @@ and aggregate 20x leverage ceilings, matching connection generation, current UTC
 30-second freshness and persistent emergency/daily-loss halts. The 6% loss test uses
 start equity + cumulative net cash flow − current equity. Fees, funding and unrealized
 P&L must already be included in reconciled equity. This threshold cannot cap losses.
+Both the observation and reconciliation must fall on the declared UTC day. Even a
+1 ms-old observation from before midnight cannot establish the new baseline or
+release a pending reservation.
 The opening baseline is persisted and immutable for each connection generation/UTC
 day; conflicting or older snapshots are rejected while a current snapshot exists.
 Connection rotation and restart still require an adapter with durable sequence and

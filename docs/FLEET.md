@@ -6,6 +6,24 @@ limits and halts as manual orders. There is no alternate fill path, no venue
 adapter and no live signing. This is the roadmap's "bounded paper promotion"
 increment: it does not approve live trading, agents or strategy profitability.
 
+## Single BTC deployment (roadmap #50)
+
+**Bot fleet ? BTC deployment** shows the qualified forward-paper slot before the
+general bot controls. The slot is parked: the offline forward-manifest checker
+and fixture scheduler do not create a qualified session. The shared Paper BTC
+position, fresh marked notional, reservations, local protection rule, halts and
+reconciliation errors come from the Paper snapshot. A flat position does not
+imply zero reserved notional. Missing or stale marks cannot price an open position.
+
+Expand **Deployment evidence** for a read-only snapshot of the documented
+`data/paper-release-records.sqlite` journal, if installed. Fleet verifies its
+history on each opening and displays the selected release ID, manifest and
+approval hashes, receipt and approval expiry. A missing or invalid journal
+supplies no identity. A historical signature is not current enrollment,
+independent evidence of origin, or forward-session authorization. Candidate
+attribution and forward metrics remain unknown until there is a qualified,
+reconciled session. This card provides no deployment actions.
+
 ## Execution authority
 
 `FleetManager` (src/fleet.ts) evaluates each running bot once per second. A bot's
@@ -81,7 +99,7 @@ from durable history beyond the recent rows. The API accepts
 `GET /api/fleet/journal?beforeId=<id>&limit=50` with an exclusive cursor and
 optional `botId`. Calls without a cursor still return the recent ring.
 
-Open **Evidence brief** in a BTC decision to see point-in-time typed values with journal citations. Values outside the observed time scope show as Unknown. `GET /api/fleet/evidence-brief?id=<id>` reads the same bounded facts. This deterministic view uses the selected journal entry and applies its own field and timestamp checks.
+Open **Evidence brief** in a BTC decision to see point-in-time typed values with journal citations. Values outside the observed time scope show as Unknown. `GET /api/fleet/evidence-brief?id=<id>` reads the same bounded facts. This deterministic view uses the selected journal entry and applies its own field and timestamp checks. Decision and book receipt times must identify a valid instant with an explicit UTC offset or Z and be exact to the millisecond. An invalid decision time makes the brief unavailable; an invalid book receipt makes its bid and ask Unknown.
 
 - A **hold** is an evaluated strategy proposal. It records selected
   decision-time inputs. Order admission checks are only evaluated for
@@ -117,6 +135,10 @@ saved investigations. Evaluate any proposed veto against both the frozen rule
 and a deterministic veto baseline, including foregone trades and model costs.
 The fleet journal remains the source for its own observed decisions.
 
+The [Fleet analyst benchmark](FLEET_ANALYST_BENCHMARK.md) prepares pinned
+questions from the same deterministic brief, grades citations and explicit
+unknowns, and attributes Gemini token cost on the bounded synthetic corpus.
+
 ## P&L attribution (read this before comparing bots)
 
 Closed legs belong to **the bot that closed them**; fees belong to the fill's
@@ -141,6 +163,5 @@ registry via the Backtest lab's existing promote flow. `POST /api/fleet/backtest
 - Strategies are engineering defaults, not validated edges; the research
   engine's no-look-ahead discipline applies to replay, not to live edge.
 - Feed-health criteria are engineering defaults, not approved risk policy.
-- The 24-hour sustained acceptance gate remains open (the 2026-10-26 run failed
-  on host disconnects/clock drift); automation here does not depend on it and
-  live trading still does.
+- The December 2 Azure [24-hour feed acceptance passed](CLOUD_ACCEPTANCE.md#azure-student-subscription).
+  Live operation has separate economics, settlement, and operational gates.

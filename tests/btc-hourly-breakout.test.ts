@@ -1,5 +1,5 @@
 import { test, expect } from 'bun:test';
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync, readdirSync, lstatSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { BTC_HOURLY_BREAKOUT, aggregateCompleteHours, evaluateHourlyBreakout, type BreakoutSignal } from '../src/btc-hourly-breakout';
 import type { Kline } from '../src/backtest-klines';
@@ -93,7 +93,7 @@ test('a missing hour proposes flatten at the first completed observation and res
   expect(evaluateHourlyBreakout([...before, ...after])).toEqual(d);
 });
 
-test('no system clock, no economics and no wiring into registered or scored paths', () => {
+test('the signal rule has no clock or economics and stays outside general strategy and execution entry points', () => {
   const source = readFileSync(resolve(import.meta.dir, '..', 'src', 'btc-hourly-breakout.ts'), 'utf8');
   for (const banned of ['Date', 'performance', 'Bun.', 'fetch', 'import(']) expect(source).not.toContain(banned);
   const nowBefore = Date.now;
@@ -102,7 +102,19 @@ test('no system clock, no economics and no wiring into registered or scored path
   const keys = new Set(evaluateHourlyBreakout(series(Array(30).fill(100))).flatMap(d => Object.keys(d)));
   for (const k of keys) expect(k).not.toMatch(/pnl|profit|return|equity|fee|fill|size|quantity|position|price/i);
   const root = resolve(import.meta.dir, '..');
+  // The explicit registry-backed Stage A CLI uses the rule source digest to qualify the offline audit.
+  const generalScripts = readdirSync(join(root, 'scripts')).filter(f => f.endsWith('.ts') && f !== 'btc-stage-a.ts');
+  const webDirectory = join(root, 'src', 'web');
+  const webFiles = readdirSync(webDirectory, { recursive: true, encoding: 'utf8' })
+    .filter(file => lstatSync(join(webDirectory, file)).isFile());
   const files = ['src/server.ts', 'src/fleet.ts', 'src/research-worker.ts', 'src/research-lab.ts', 'src/research-jobs.ts', 'src/strategies/registry.ts', 'src/strategies/builtin.ts', 'src/strategies/research.ts',
-    ...readdirSync(join(root, 'scripts')).filter(f => f.endsWith('.ts')).map(f => `scripts/${f}`), ...readdirSync(join(root, 'src', 'web')).map(f => `src/web/${f}`)];
-  for (const file of files) expect(readFileSync(join(root, file), 'utf8')).not.toContain('btc-hourly-breakout');
+    ...generalScripts.map(f => `scripts/${f}`), ...webFiles.map(f => `src/web/${f}`)];
+  for (const file of files) {
+    let contents = readFileSync(join(root, file), 'utf8');
+    if (file === 'scripts/inspect-lighter-btc-candle-hour.ts') {
+      // The offline inspector compares candle aggregates; only that named import is allowed.
+      contents = contents.replace("import { aggregateCompleteHours } from '../src/btc-hourly-breakout';", '');
+    }
+    expect(contents, file).not.toContain('btc-hourly-breakout');
+  }
 });

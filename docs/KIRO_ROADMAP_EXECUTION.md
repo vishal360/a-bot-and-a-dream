@@ -1,5 +1,7 @@
 # ALGORY roadmap execution notes
 
+**December 12, 2026 checkpoint:** [current disposition, evidence and complete change inventory](ALGORY_CHECKPOINT_20261212.md). The canonical [BTC checklist](BTC_ROADMAP.md#backlog) is **44/83 (53.0%), 39 open**.
+
 December 1, 2026. Kiro reviewed the connected `vishal360/a-bot-and-a-dream` repository at published revision `735b957387d4ca1d0fb3464ec83d8facda0cba6c` and received a summary of the unpublished Windows work. Use [the current handoff](CONTINUE_ALGORY.md) for checkout and runtime instructions and [the BTC roadmap](BTC_ROADMAP.md) for gate status.
 
 ## Starting point

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { mkdtempSync, realpathSync, rmSync } from 'node:fs';
+import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { main } from '../scripts/paper-release-manifest';
@@ -15,7 +15,7 @@ describe('BTC paper rollback', () => {
     const chain = syntheticReleaseChain();
     const { sha256, ...plan } = assessPaperReleaseRollback(pin(chain.next), pin(chain.genesis), chain.now.next);
     expect(plan.disposition).toBe('park');
-    expect(plan.reasons).toEqual(['predecessor-expired']);
+    expect(plan.reasons).toEqual(['predecessor-expired', 'predecessor-forward-evidence-stale']);
     expect(plan.authority).toEqual(authority);
     expect(sha256).toBe(sha256Hex(canonicalBytes(plan)));
     const boundary = assessPaperReleaseRollback(pin(chain.next), pin(chain.genesis), plan.predecessorExpiresAt);
@@ -61,9 +61,37 @@ describe('BTC paper rollback', () => {
     expect(report.auditRows).toBe(1);
     expect(report.retryIdempotent).toBe(true);
     expect(report.receipt.outcome).toBe('parked');
+    expect(report.receipt.plan.reasons).toEqual(['predecessor-expired', 'predecessor-forward-evidence-stale']);
     expect(report.receipt.predecessorReviewSha256).toMatch(/^[a-f0-9]{64}$/);
     expect(report.receipt.currentReviewSha256).toMatch(/^[a-f0-9]{64}$/);
     expect(report.authority).toEqual(authority);
+  });
+
+  test('CLI plans against the age of the pinned forward window even before predecessor expiry', () => {
+    const root = mkdtempSync(join(realpathSync.native(tmpdir()), 'algory-rollback-age-'));
+    try {
+      // Overlap the declared validity windows to isolate the decision-time age check.
+      const planAt = (now: string, inconsistentEnd = false) => {
+        const chain = syntheticReleaseChain(undefined, ({ header }) => {
+          if (header.sequence === 1) {
+            header.validity = { issuedAt: '2026-02-23T00:00:00.000Z', expiresAt: '2026-03-09T00:00:00.000Z' };
+            if (inconsistentEnd) header.measured.to = '2026-02-20T00:00:00.000Z';
+          } else {
+            header.validity = { issuedAt: '2026-03-06T00:00:00.000Z', expiresAt: '2026-03-20T00:00:00.000Z' };
+          }
+        });
+        const current = join(root, 'current.json'), previous = join(root, 'previous.json');
+        writeFileSync(current, chain.next.manifestBytes);
+        writeFileSync(previous, chain.genesis.manifestBytes);
+        const result = main(['rollback-plan', current, chain.next.manifestSha256, previous, chain.genesis.manifestSha256, now]);
+        return { code: result.code, plan: JSON.parse(result.stdout) };
+      };
+      expect(planAt('2026-03-07T00:00:00.000Z')).toMatchObject({ code: 3, plan: { disposition: 'review-required', reasons: [], authority } });
+      expect(planAt('2026-03-07T00:00:00.001Z')).toMatchObject({ code: 1, plan: { disposition: 'park', reasons: ['predecessor-forward-evidence-stale'], authority } });
+      expect(planAt('2026-03-07T00:00:00.001Z', true)).toMatchObject({ code: 1, plan: { disposition: 'park', reasons: ['predecessor-forward-window-unbound'], authority } });
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 
   test('CLI planning reads pinned files and returns the park exit code', () => {

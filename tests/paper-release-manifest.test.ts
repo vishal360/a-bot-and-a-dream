@@ -115,6 +115,31 @@ test('operator approval CLI exports exact unsigned bytes once and verifies a sep
     const checked = main(['approval-check', ...opts, '--approval', decisionFile, '--operator-key', keyFile, '--signature', signatureFile]);
     expect(checked.code).toBe(3);
     expect(JSON.parse(checked.stdout)).toMatchObject({ signatureVerified: true, authority: AUTHORITY });
+    const keys = join(root, 'operator-keys.json');
+    const entry = { operatorId: 'fixture-operator', publicKeySha256: sha256Hex(key), enrolledAt: FIXTURE_NOW.genesis,
+      expiresAt: expires, revokedAt: null };
+    const enrollment = { schema: 'algory-btc-paper-operator-keys-v1', scope: 'lighter-btc-paper-candidate',
+      issuedAt: FIXTURE_NOW.genesis, expiresAt: expires, keys: [entry] };
+    const saveEnrollment = (data: unknown) => {
+      const bytes = canonicalBytes(data);
+      writeFileSync(keys, bytes);
+      return sha256Hex(bytes);
+    };
+    const enrollmentSha256 = saveEnrollment(enrollment);
+    const checkArgs = ['approval-check', ...opts, '--approval', decisionFile, '--operator-key', keyFile, '--signature', signatureFile];
+    expect(main([...checkArgs, '--operator-keys', keys]).code).toBe(64);
+    const enrolled = main([...checkArgs, '--operator-keys', keys, '--operator-keys-sha256', enrollmentSha256]);
+    expect(enrolled.code).toBe(3);
+    expect(JSON.parse(enrolled.stdout)).toMatchObject({ signatureVerified: true, authority: AUTHORITY,
+      enrollment: { status: 'enrolled-key-verified', enrollmentSha256 } });
+    const revoked = saveEnrollment({ ...enrollment, keys: [{ ...entry, revokedAt: FIXTURE_NOW.genesis }] });
+    expect(main([...checkArgs, '--operator-keys', keys, '--operator-keys-sha256', enrollmentSha256]).stderr).toContain('trusted pin');
+    expect(main([...checkArgs, '--operator-keys', keys, '--operator-keys-sha256', revoked]).stderr).toContain('revoked');
+    const untouched = join(root, 'revoked-payload.json');
+    const blocked = main(['approval-payload', ...opts, '--approval-expires', expires, '--out', untouched,
+      '--operator-keys', keys, '--operator-keys-sha256', revoked]);
+    expect(blocked.stderr).toContain('revoked');
+    expect(() => readFileSync(untouched)).toThrow('ENOENT');
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
 

@@ -32,6 +32,7 @@ test('overlap and exact ties are inconclusive while an upper bound below either 
 test('separates unavailable evaluation, invalid data, invalid statistics and underpowered results', () => {
   expect(decideBtcTrial(limits, { status: 'unavailable' }).verdict).toBe('unresolved');
   expect(decideBtcTrial(limits, { status: 'invalid-data' }).verdict).toBe('void');
+  expect(decideBtcTrial(limits, { status: 'missing-marks' })).toEqual({ verdict: 'inconclusive', reason: 'missing-equity-marks' });
   expect(decideBtcTrial(limits, { ...good, closedTrades: 7, status: 'inconclusive', intervals: null }))
     .toEqual({ verdict: 'inconclusive', reason: 'insufficient-sample' });
   expect(decideBtcTrial(limits, { ...good, closedTrades: 7 }).verdict).toBe('void');

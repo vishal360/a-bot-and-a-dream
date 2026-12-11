@@ -1,0 +1,29 @@
+{
+  "study": "item43-after-cost-power-v1",
+  "firstSeed": 30100000,
+  "paths": 1024,
+  "days": 90,
+  "stepBps": 20,
+  "initialCents": 6000000,
+  "grossCreditBps": 35,
+  "allocations": [
+    8000,
+    9000
+  ],
+  "confidenceBps": [
+    9750,
+    9875
+  ],
+  "sourcePins": {
+    "item43_selection_null.py": "541338d8aa69bb71718b5091f3134dbf0ecc6e19efdcb5231c3c6ccb6549574e",
+    "item43_adjustment_gates.py": "70ac6ad92ae4204ea1920cd7e3524c4dfb1d29a743699512103c36098d2dd79b",
+    "item43_campaign_funded.py": "1ff2933c6daae7a69db180b16e2f8c3e7dd839a49722bec93bb814be7e233af1",
+    "verify_btc_funded_development.py": "f5f8174ccb1375a3a361e027adbabdd6a9a45e0561c8b1c301d2ae8c957d23a5",
+    "btc_trial_statistics.py": "9adda96b7e3fa1f598ed6275f6319dbd86fa62467953abe36208089f47f71bde"
+  },
+  "process": "Use the pinned PCG64 fair-sign five-minute cent path and hourly bars. Trend schedule depends only on past closes. If the trend rule enters long at hour h, at the next hourly funding boundary h+1 credit every pre-existing long unit (including the matched funded hold and auction if exposed) floor(openMicros[h]*35/10000) quote micros per BTC, identical lower/upper. No other funding. No terminal credit if h+1 is outside the sample. Path SHA is little-endian int64 cent endpoints; funding SHA is little-endian int64 per-hour credit micros. No historical inputs.",
+  "edge": "A stipulated funding premium, not a forecast: per credited trend round trip at flat prices, 35 bps gross less entry and exit charges of 5 or 10 bps each = +25 or +15 bps per unit of entry notional before micro rounding. Price risk, capital allocation, differential benchmark capture and all cost/drawdown gates remain live; this does not stipulate a positive return for every realized path.",
+  "gates": "Use pinned _evaluate_rule unchanged with 80% prior and 90% current allocations, trend then failed auction at each. Matched hold uses its own rule-specific 5-bps measured exposure. Both cost scenarios must pass; base bootstrap uses common 5000 draws at 7 and 14 days, both benchmarks and the original 25-bps floor and 12% drawdown limit. Compare confidence levels with exactly the same accounts, market and draws. A linked exact retry supplies no new alternative.",
+  "endpoints": "Primary: power to detect the planted rule, i.e. either trend allocation passes (do not count auction alone). Secondary: current 90% trend alone and any of the four campaign alternatives. All denominators are all 1024 paths, including deterministic gate failures. Report both arms, both-pass, family-only, adjusted-only and neither; paired loss = family-only rate minus adjusted rate, exact two-sided 95% Clopper-Pearson on lost detections since tighter-only is impossible. Intervals marginal, conditional on this DGP, not a universal sensitivity bound. Fixed seed range, no tuning, replacement, early stopping or pooling.",
+  "verification": "Retain per-path hashes and four rule verdicts; verify path and credit hashes and all endpoints. Compare first primary loss if any and first estimated trend rule with the original worker at both block lengths and confidence levels. No confirmation, venue or historical scores."
+}

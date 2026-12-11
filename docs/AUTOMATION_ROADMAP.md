@@ -1,5 +1,7 @@
 # Automation roadmap — no order automation approval yet
 
+**December 12, 2026 checkpoint:** [current disposition, evidence and complete change inventory](ALGORY_CHECKPOINT_20261212.md). The canonical [BTC checklist](BTC_ROADMAP.md#backlog) is **44/83 (53.0%), 39 open**.
+
 This is the current implementation/evidence checklist, not a trading authorization.
 Builds and unit tests establish software behavior, not profitable or safe trading.
 All work remains inside the local paper/read-only boundary. Real-money signing is
@@ -40,6 +42,16 @@ delayed-funding reconciliation endpoint: it preserves the baseline, verifies the
 original flat ledger and never lowers the effective loss threshold. It cannot clear
 corruption/overnight evidence problems or unrelated risk halts. Hashes detect accidental modification;
 local administrators can alter the database and hashes, so they are not attestations.
+
+New paper risk-day records seal the IDs of funding rows present at the UTC
+opening boundary calculation. A prior-day settlement that commits later triggers
+review even if its fetch started before the baseline was recorded. After
+reconciliation, each loss check still verifies the original session, pre-midnight
+fills and opening events, as well as the reconciled funding hash. A later repair
+may add settlements only if the previously reconciled rows still match.
+Historical v1 records remain unchanged: without stored IDs, a candidate opening
+inventory must reproduce the original hash. If it cannot, new exposure stays
+blocked for manual evidence repair.
 
 ## Read-only mainnet acceptance
 

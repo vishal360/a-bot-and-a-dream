@@ -172,6 +172,84 @@ After the hourly pass, a fresh copy of the same SHA-verified package launched de
 
 The VM can continue while Cloud Shell and Windows are closed. Leave the VM running through finalization. The watchdog's live health only measures the latest sample. Verify the completed run using its final `sourceSha256` and the inspector, which independently recomputes the extended continuity proof. The deployed package predates the local `verifying` heartbeat. During final replay it may show a stale recording heartbeat. Check the recorder's service state before diagnosing a stall.
 
+At 15:55:56 IST on December 5, the Azure portal Run Command readback verified
+both units active, a 984 ms heartbeat age and 23h 25m 56s of the 25-hour target
+elapsed. The watchdog reported 2,371,872 accepted frames, 152 disconnects, 148
+stale events, zero sequence gaps and zero recording failures. Its live state was
+`healthy` and the recorder state was `recording`. Those labels confirm current
+liveness. The final disk replay must assess the reconnects and continuity. The
+watchdog had yet to verify disk replay or qualify execution data at this check.
+
+At 16:13:30 IST the second direct readback showed both services active, with
+2,406,599 accepted frames, 158 disconnects, 153 stale events and zero sequence
+gaps or recording failures. The watchdog timestamp was 16:13:27.512 IST and
+the heartbeat age was 4,569 ms. Final status, continuity and the December 4
+18:15–18:45 UTC holding path must be inspected from the retained run directory.
+
+**Final on-VM result: replay verified, 25-hour continuity failed.** The [operator-supplied terminal output](../data/roadmap-operator-kit/azure-extended-0a55e221/operator-readback.json) supersedes the live counters. At 17:48:32 IST on December 5 the watchdog reported a finalized failure. The on-VM inspector matched status SHA-256 `6692d52c13b92ba390455c4226a68ddaa4f6fd880b6ef7818d48bac43a7e4404` and replayed 2,531,196/2,531,196 accepted frames. The requested window had no single qualified continuous run (`continuous: false`); the watchdog counted 164 disconnects, 158 stale events, zero sequence gaps and zero recording failures. The summary does not locate individual interruptions or determine coverage of the narrower holding path. This local record transcribes the operator's output; it is not an off-host copy of the archive.
+
+##### Read the existing extended audit without replaying the archive
+
+**Holding verdict:** the operator returned `no-single-qualified-segment` with an empty segment ID list for December 4 18:15-18:45 UTC. The check reached that verdict only after the audit byte pin, market, time bounds and segment inventory checks passed. No qualified segment enclosed both endpoints. The output gives neither exact interruption times nor a verdict on either endpoint alone. The frame-level exit check was not pursued on this source. [Retained operator output](../data/roadmap-operator-kit/azure-extended-0a55e221/holding-readback.json).
+
+In the VM's **Run command > RunShellScript**, paste the block below. It reads one existing JSON file, compares its exact bytes with the inspector's independent pin, and prints a small summary. It does not launch a recorder or replay the 2.5 million frames. The interval is the December 4 18:15-18:45 UTC holding case. No archive-wide gap count or segment duration alone qualifies that interval.
+
+```bash
+run=/opt/algory-btc-research-20261204100807/source/data/btc-archive-probes/0a55e221-a07b-4881-94c4-ebb573c8e4e8
+python3 - "$run/archive-audit.json" eadfa05dbb9769a7193bb6fc4069075d74eb6f51230ad711a2a57e239a37cd05 1796408100000 1796409900000 <<'PY'
+from datetime import datetime, timezone
+from hashlib import sha256
+from pathlib import Path
+import json, sys
+
+path, pin, start, end = sys.argv[1:]
+start, end = int(start), int(end)
+with Path(path).open("rb") as f:
+    raw = f.read(32 * 1024 * 1024 + 1)
+if len(raw) > 32 * 1024 * 1024 or sha256(raw).hexdigest() != pin:
+    sys.exit("Refused: archive audit bytes differ from the inspector pin")
+audit = json.loads(raw)
+if audit["version"] != "archive-audit/v1" or audit["scope"]["market"] != "BTC" or len(audit["coverage"]) != 1:
+    sys.exit("Refused: unexpected archive or market scope")
+c = audit["coverage"][0]
+window = c["coverageWindow"]
+if not c["identity"].startswith("BTC:1:") or not window["fromMs"] <= start < end <= window["toMs"]:
+    sys.exit("Refused: holding interval outside the pinned BTC audit slice")
+
+def utc(ms):
+    return datetime.fromtimestamp(ms / 1000, timezone.utc).isoformat(timespec="milliseconds")
+
+segments = c["segments"]
+complete = not segments["truncated"] and len(segments["list"]) == segments["count"]
+spans = sorted((max(start, s["observedStartMs"]), min(end, s["observedEndMs"]))
+               for s in segments["list"] if s["integrity"] == "qualified"
+               and s["observedStartMs"] is not None and s["observedEndMs"] is not None
+               and s["observedStartMs"] <= end and s["observedEndMs"] >= start)
+holes = []
+cursor = start
+for left, right in spans:
+    if left > cursor:
+        holes.append((cursor, left))
+    cursor = max(cursor, right)
+if cursor < end:
+    holes.append((cursor, end))
+enclosing = spans.count((start, end))
+print(json.dumps({
+    "auditBytesSha256": pin, "archiveReportSha256": audit["reportSha256"],
+    "archiveLongestQualifiedCompleteMinutesInOneRun": c["bars"]["1m"]["longestWithinOneRunBookAndStats"]["qualified"],
+    "archiveBookAndStatsUnionGaps": c["gaps"]["bookAndStats"],
+    "holdingUtc": [utc(start), utc(end)], "segmentListComplete": complete,
+    "enclosingQualifiedSegmentCount": enclosing if complete else None,
+    "observedSegmentHoleCount": len(holes) if complete else None,
+    "firstThreeObservedSegmentHolesUtc": [[utc(a), utc(b)] for a,b in holes[:3]] if complete else None,
+    "holdingVerdict": ("segment-list-incomplete" if not complete else
+                       "requires-frame-check" if enclosing else "no-single-qualified-segment")
+}, indent=2))
+PY
+```
+
+The longest-run metric counts **complete UTC minutes of qualified book and stats across the archive**, not arbitrary elapsed minutes inside the holding interval. The interval-specific holes are gaps between observed qualified segment bounds; the summary cannot locate stale books or stats *within* a segment. An enclosing segment leaves actual reference quotes, post-delay fills and within-segment continuity to raw replay. Truncated segment inventories withhold interval conclusions.
+
 ## P0 · Match funding and costs to the capture
 
 Run commands from the repo root. Enter the first and last eligible funding settlements for the frozen evaluation window as **Unix seconds**, inclusive. The export allows up to 30 days per bundle. Record its printed manifest hash independently and paste it into the verification prompt.
@@ -187,8 +265,7 @@ bun scripts/fetch-replay-funding.ts --verify-bundle $bundle --expect-manifest-sh
 bun scripts/corroborate-lighter-funding.ts --symbol BTC
 ```
 
-- Public history and the public-pool corroborator cover the market input. For the account gate, gather existing Lighter BTC position funding records, the nearby fills or position changes, and the account tier through a read-only workflow. Include UTC timestamps, market ID, the funding ID, direction, size, signed amount, rate and any discount. Retain source records privately. No new mainnet position is needed to collect existing records. If there are no qualifying records, the gate stays open until suitable venue evidence is available.
-- Reconcile matched events to the public hour and the position immediately before settlement, including fills near the hour, zero and nonzero rounding, and revisions. ALGORY still needs a production evidence intake for this reconciliation.
+- Public history and the public-pool corroborator cover the market input. Use the [private account capture and comparison](LIGHTER_FUNDING_EVIDENCE.md#private-btc-account-funding-capture-and-comparison) with an explicitly authorized read-only credential to retain and compare two account observations. Gather independent venue evidence for positions immediately before the hour, fills near the settlement boundary, rounding and finality for reviewer qualification.
 - Use `scripts/extract-btc-depth.ts` on the verified archive. Its `--from-ms` and `--to-ms` take **Unix milliseconds**. Use price and size decimals from the archived market metadata. Set `--displayed-cost-sizes` to a preregistered size grid and use the result to bound spread and visible liquidity. Include latency sensitivity in the frozen evaluator plan. Standard regular orders use the published fee schedule, and actual routing and execution still need reconciliation. [Depth example](BTC_DATA_VERDICT.md#displayed-spread-and-depth-at-size) · [Funding gate](LIGHTER_FUNDING_EVIDENCE.md#still-required-before-promotion) · [Lighter fees](https://docs.lighter.xyz/trading/trading-fees)
 
 ## P1 · Freeze and score the first holdout
@@ -200,7 +277,7 @@ bun scripts/corroborate-lighter-funding.ts --symbol BTC
 
 ## P2 · Run forward paper
 
-Run `bun scripts/paper-parity.ts fixture --profile persistent-liquidity --restart` now to verify the restart path with the existing synthetic fixture. After P1 passes, ALGORY needs the real-candidate adapter and Fleet session controls. Pin the passing version and configure the same risk, cost, exposure, fill and funding policies. Start the authorized paper session through `Paper.submit`. Collect trade and no-trade periods, reconcile the fills and ledger across restarts and gaps, and review against the frozen band. Collect at least 30 days and 30 effective observations for the current release policy. [Parity fixture](PAPER_PARITY.md) · [Forward gate](BTC_ROADMAP.md#p2--strict-forward-paper)
+Run `bun scripts/paper-parity.ts fixture --profile persistent-liquidity --restart` now to verify the restart path with the existing synthetic fixture. After P1 passes, use the read-only forward-paper evidence check with the independently retained protocol and result digests. The receipt identifies the exact candidate and frozen Standard IOC policy and records the four scenario decisions. Paper can enforce that policy per order. ALGORY still needs the qualified candidate scheduler, Fleet session controls and operator authorization before a forward session. Collect trade and no-trade periods, reconcile fills and ledger across restarts and gaps, and review against the frozen band. Collect at least 30 days and 30 effective observations for the current release policy. [Forward evidence command](PAPER_PARITY.md#held-out-evidence-for-forward-paper) · [Paper execution contract](PAPER_PARITY.md#frozen-btc-orders-in-paper) · [Forward gate](BTC_ROADMAP.md#p2--strict-forward-paper)
 
 ## P3 and P4 · Workbench, shadow and challengers
 
@@ -212,7 +289,25 @@ For real evidence, implement versioned provider transcript replay and connect th
 
 - **Release rehearsal now.** Run `bun scripts/paper-release-manifest.ts rehearse-rollback`. It stages a fixture failure, then verifies that retry parks the temporary slot and writes exactly one receipt. For a future reviewed candidate use the manifest verifier with exact source and evidence pins. Production work is still needed for authenticated operator approval, the single candidate slot, and audited activation, expiry and parking. [Release and rollback commands](PAPER_RELEASE_MANIFEST.md#rollback-planning-and-recovery-rehearsal)
 - **Separate-host restore.** Transfer a sealed SQLite snapshot and its sidecar through a private destination. Retain trusted snapshot and ledger SHA-256 values separately. On the other host, run `bun scripts/verify-terminal-restore.ts restore <snapshot.sqlite> <snapshot-sha256> <ledger-sha256> <new-directory>`. Keep the receipt, compare the restored ledger and halt state, and verify captured evidence separately. Drill the watchdog and alert in the dashboard. Record how the independent host detects a stale collector. [Restore procedure](NEXT_STAGES.md#sealed-terminal-ledger-restore)
+- **Independent collector monitoring.** Give the recorder host the run's blob write capability and the independent monitor its read capability. Keep a fresh receipt, then stop the publisher and watchdog separately to confirm the monitor identifies each outage. Open the inspector in terminal mode to see the last mirror time, watchdog check, recorder heartbeat and counters. [Heartbeat commands and outage drill](DATA_ENGINE.md#independent-archive-heartbeat)
+- **Isolated account halt.** From a separate shell run `bun scripts/execution-account-halt.ts halt <existing-coordinator.sqlite> <fixture|testnet> <chain-id> <account-id>`. Keep its receipt and verify the same revision with `status`. Treat previously dispatched orders as unresolved until venue evidence establishes their outcomes. Keep their reservations in place. In a fixture drill, verify the halted revision after a restart, exercise fresh reduce-only recovery, and keep the flatness, working-order and local-reconciliation evidence used for clearance. Require new session authorization after clearance. [Halt procedure](EXECUTION_COORDINATOR.md#independent-account-halt-and-recovery)
 - **Testnet after approval.** Prepare isolated scoped testnet credentials once authorized. Implement and verify the official signer path and order, fill and position reconciliation. Drill partial fills, duplicate and unknown submissions, restarts, limits, stale data, rejected protection, outages, halt and failed flatten. Each drill needs retained evidence of the expected state and actual recovery. No production route currently completes this checkpoint. [Operations gates](BTC_ROADMAP.md#p6--operations-and-testnet)
+
+### Execution incident recovery
+
+| Incident | Immediate action | Evidence to keep before reopening |
+| --- | --- | --- |
+| Timeout, disconnect or restart around dispatch | Latch the account halt. Leave uncertain orders reserved. Reconcile the original client ID and nonce before considering any new intent. | Original order identity and nonce, halt revision, verified order and cumulative fill evidence, and the advancing account snapshot that accounts for the outcome. |
+| Partial fill or a fill during cancellation | Reconcile the cumulative fills and remaining working quantity. Keep the full local reservation until trusted terminal evidence qualifies. | Stable venue order and fill IDs, the terminal status, and a later account snapshot reflecting the fills. |
+| Stale account evidence, a limit rejection or a fenced worker | Keep openings stopped. Inspect the snapshot sequence and authorization, and let the persisted opening-attempt window expire where applicable. | Current matching account evidence, the reason for refusal, and evidence that the refused intent sent no request. |
+| Rejected protection or a failed flatten | Keep the halt latched. Review remaining positions and venue working orders through the authorized account path. Retry a bounded reduction only after reconciling the previous attempt and obtaining a fresh recovery snapshot. | Verified remaining exposure and working orders, the failed attempt with its reason, and the eventual verified flat snapshot and zero working-order count. |
+
+For each drill capture the environment, UTC timestamps, version, account
+scope without credentials, expected and observed transitions, and retained
+receipt paths. If authenticated evidence is unavailable, record the drill as
+unresolved. A local halt receipt confirms the gate in the shared database.
+An authenticated venue check establishes the actual exposure and working
+orders.
 
 ## P7 and P8 · Bounded live pilot and scaling
 
@@ -221,5 +316,5 @@ After economics, paper and testnet pass, review the complete evidence and approv
 ## Optional roadmap items
 
 - Send the frozen preregistration draft to a plan-only reviewer before opening any results.
-- To compare Nautilus mechanics, pin one sealed tape, one fixed IOC schedule and an engine version. Register the comparison before scoring, then document the first disagreement against ALGORY's matching and replay paths.
+- The registered Nautilus mechanics run pinned one sealed tape, one IOC schedule and NautilusTrader 2.0.0rc9. It verified all 36 orders. Use the retained report and commands to read back the comparison. [Nautilus mechanics](BTC_IOC_MECHANICS.md)
 - Add a funding, flow, liquidity or forecast skill only when there is a specific gap to test. Register the proposal and charge its cost to a prospective comparison. Preserve rejected attempts in the registry.

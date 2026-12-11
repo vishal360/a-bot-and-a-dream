@@ -1,5 +1,5 @@
 /** Offline planning for an exact BTC paper release predecessor. */
-import { canonicalBytes, isIso, parseManifestBytes, RELEASE_POLICY, sha256Hex } from './paper-release-manifest';
+import { canonicalBytes, forwardEvidenceStaleAtUse, isIso, parseManifestBytes, RELEASE_POLICY, sha256Hex } from './paper-release-manifest';
 
 const hex = /^[a-f0-9]{64}$/;
 const moneyLimits = ['maxOrderNotionalMicros', 'maxGrossNotionalMicros', 'maxDailyLossMicros'] as const;
@@ -26,6 +26,13 @@ export function assessPaperReleaseRollback(current: Pin, previous: Pin, now: str
   if (at >= Date.parse(expiresAt)) reasons.push('predecessor-expired');
   if (Date.parse(expiresAt) <= Date.parse(issuedAt) || Date.parse(expiresAt) - Date.parse(issuedAt) > RELEASE_POLICY.maxValidityDays * 86_400_000) {
     reasons.push('predecessor-validity-invalid');
+  }
+  const forward = target.evidence.filter(entry => entry.kind === 'forward');
+  if (forward.length !== 1 || forward[0].id !== target.measured.evidenceId ||
+      forward[0].sha256 !== target.bindings.forwardSha256 || forward[0].facts.to !== target.measured.to) {
+    reasons.push('predecessor-forward-window-unbound');
+  } else if (forwardEvidenceStaleAtUse(Date.parse(target.measured.to), at)) {
+    reasons.push('predecessor-forward-evidence-stale');
   }
   if (now < head.validity.issuedAt) reasons.push('current-release-not-yet-issued');
   const higherLimits = [...moneyLimits.filter(key => BigInt(target.limits[key]) > BigInt(head.limits[key])),

@@ -1,5 +1,7 @@
 # ALGORY terminal / Research Lab implementation and release gates
 
+**December 12, 2026 checkpoint:** [current disposition, evidence and complete change inventory](ALGORY_CHECKPOINT_20261212.md). The canonical [BTC checklist](BTC_ROADMAP.md#backlog) is **44/83 (53.0%), 39 open**.
+
 ## Priority and scope
 
 The earlier advisory response was a plan, not a claim that its UI changes already existed. This implementation prioritizes usable research first, honest tactical presentation second, and explicit operational/live gates third. It does not enable real-money execution, submit transactions, collect keys, automatically optimize strategies, or assert profitability.

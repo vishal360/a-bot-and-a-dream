@@ -1,4 +1,4 @@
-import { closeSync, constants, copyFileSync, existsSync, fsyncSync, mkdirSync, openSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
+import { closeSync, constants, copyFileSync, existsSync, fstatSync, fsyncSync, lstatSync, mkdirSync, openSync, readFileSync, readSync, renameSync, unlinkSync, writeFileSync, type BigIntStats } from 'node:fs';
 import { basename, dirname, resolve } from 'node:path';
 import { assertSafePath } from './path-safety';
 export { assertSafePath } from './path-safety';
@@ -11,10 +11,32 @@ export type IndependentCopyReceipt = { provider: string; objectId: string; sha25
  * Implementations must actually read back an independent copy. No adapter is enabled by default. */
 export type IndependentCopyVerifier = (file: string, manifest: IntegrityManifest) => IndependentCopyReceipt | null;
 
+function sameFileVersion(left: BigIntStats, right: BigIntStats) {
+  return right.isFile() && left.dev === right.dev && left.ino === right.ino && left.size === right.size &&
+    left.mtimeNs === right.mtimeNs && left.ctimeNs === right.ctimeNs;
+}
+
 export function digestFile(file: string) {
-  assertSafePath(file);
-  const bytes = readFileSync(file);
-  return { sha256: createHash('sha256').update(bytes).digest('hex'), bytes: bytes.length };
+  const path = assertSafePath(file);
+  const initial = lstatSync(path, { bigint: true });
+  if (!initial.isFile() || initial.size > BigInt(Number.MAX_SAFE_INTEGER)) throw new Error('Expected an ordinary bounded backup file');
+  const fd = openSync(path, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0));
+  try {
+    const current = () => fstatSync(fd, { bigint: true });
+    if (!sameFileVersion(initial, current())) throw new Error('Backup file changed before hashing');
+    const bytes = Number(initial.size), hash = createHash('sha256');
+    const block = Buffer.allocUnsafe(Math.min(1024 * 1024, Math.max(1, bytes)));
+    for (let position = 0; position < bytes;) {
+      const read = readSync(fd, block, 0, Math.min(block.length, bytes - position), position);
+      if (read === 0) throw new Error('Backup file truncated while hashing');
+      hash.update(block.subarray(0, read));
+      position += read;
+    }
+    if (!sameFileVersion(initial, current()) || !sameFileVersion(initial, lstatSync(assertSafePath(path), { bigint: true }))) {
+      throw new Error('Backup file changed while hashing');
+    }
+    return { sha256: hash.digest('hex'), bytes };
+  } finally { closeSync(fd); }
 }
 export function sqliteIntegrity(file: string) {
   assertSafePath(file);
@@ -22,6 +44,7 @@ export function sqliteIntegrity(file: string) {
   try {
     const rows = db.query('PRAGMA integrity_check').all() as Record<string, unknown>[];
     if (rows.length !== 1 || Object.values(rows[0])[0] !== 'ok') throw new Error('SQLite integrity_check failed');
+    if (db.query('PRAGMA foreign_key_check').get()) throw new Error('SQLite foreign_key_check failed');
   } finally { db.close(); }
 }
 /** Flush a new file before its caller publishes it under the final name. */
@@ -74,8 +97,12 @@ export function copyAndVerify(file: string, target: string, m: IntegrityManifest
   } finally { if (existsSync(tmp)) unlinkSync(tmp); }
 }
 /** Offline restore drill: destination directory must be NEW. Never overwrites source. */
-export function restoreCheck(file: string, targetDirectory: string) {
+export function restoreCheck(file: string, targetDirectory: string, expectedSnapshotSha256?: string) {
   const m = verifyBackup(file);
+  // The source sidecar proves integrity. Only a pin retained separately can select the intended generation.
+  if (expectedSnapshotSha256 !== undefined && m.sha256 !== expectedSnapshotSha256) {
+    throw new Error('Snapshot SHA-256 differs from the retained backup receipt');
+  }
   const target = assertSafePath(targetDirectory);
   if (existsSync(target)) throw new Error('restore target must be a new unique directory');
   mkdirSync(target); // exclusive, including race protection

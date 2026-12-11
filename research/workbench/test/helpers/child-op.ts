@@ -1,12 +1,12 @@
-/** Test child process: runs ONE real job command ('work' or 'cancel') with per-point actions.
+/** Test child process: runs ONE real job command ('work', 'cancel' or 'retry') with per-point actions.
  *  argv: <labDir> <json spec>; spec = { command, jobId?, reason?, actions: { [point]: 'hold' | 'crash' }, release? }
  *  hold: print READY <point>, then wait until the release file exists. crash: SIGKILL, no cleanup. */
 import { MemorySaver } from '@langchain/langgraph';
 import { existsSync, writeSync } from 'node:fs';
-import { executeJobCommand } from '../../src/jobs';
+import { executeJobCommand, JobStore } from '../../src/jobs';
 
 const [labDir, specText] = process.argv.slice(2);
-const spec = JSON.parse(specText) as { command: 'work' | 'cancel'; jobId?: string; reason?: string; actions: Record<string, 'hold' | 'crash'>; release?: string; mode?: 'sqlite' };
+const spec = JSON.parse(specText) as { command: 'work' | 'cancel' | 'retry'; jobId?: string; reason?: string; actions: Record<string, 'hold' | 'crash'>; release?: string; mode?: 'sqlite' };
 const hooks = { at: async (point: string) => {
   const action = spec.actions[point];
   if (action === 'crash') {
@@ -19,7 +19,23 @@ const hooks = { at: async (point: string) => {
     while (!(spec.release && existsSync(spec.release)) && Date.now() < deadline) await Bun.sleep(20);
   }
 } };
-const command = spec.command === 'work' ? { type: 'work', ...(spec.jobId ? { jobId: spec.jobId } : {}) } : { type: 'cancel', jobId: spec.jobId, ...(spec.reason ? { reason: spec.reason } : {}) };
+// Only this child pauses. Both retry callers can finish their real state read before
+// either enters the unmodified SQLite compare-and-append transaction.
+if (spec.command === 'retry' && spec.actions['before-retry-append'] === 'hold') {
+  const append = JobStore.prototype.transition;
+  JobStore.prototype.transition = function (...args) {
+    const [id, state, , options] = args;
+    if (id !== spec.jobId || state !== 'queued') throw new Error('Unexpected retry transition');
+    writeSync(1, `READY before-retry-append:${options?.expectedSeq}:${options?.attempt}\n`);
+    const deadline = Date.now() + 15000;
+    while (!spec.release || !existsSync(spec.release)) {
+      if (Date.now() >= deadline) throw new Error('Retry barrier timed out');
+      Bun.sleepSync(10);
+    }
+    return append.apply(this, args);
+  };
+}
+const command = { type: spec.command, ...(spec.jobId && { jobId: spec.jobId }), ...(spec.reason && { reason: spec.reason }) };
 try {
   const result = await executeJobCommand(labDir, command, {
     hooks,

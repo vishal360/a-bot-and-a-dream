@@ -29,6 +29,45 @@ test('reports foregone winners, avoided losers, and every provider cost includin
   expect(report.counts).toMatchObject({ pairs: 5, disagreements: 3, unavailable: 1, foregoneWinners: 1, avoidedLosers: 1 });
   expect(report.authority).toEqual({ paperActivation: false, liveExecution: false, promotion: false });
   expect(reportSha256).toBe(sha256Hex(canonicalBytes(report)));
+  expect(reportSha256).toBe('46ac9cfa81dcd751f2b169266cfd0543d4dcc39987d14c4e1badb82966b0d092');
+});
+
+test('v1 retains its digest with a legacy aggregate-only readback', () => {
+  const input = fixture();
+  const frozen = { ...input.protocol, modelCostPolicy: { role: 'fixture', quoteNumerator: '1', quoteDenominator: '1' } };
+  const report = compareBtcShadowVeto({ ...input, protocol: frozen }, sha256Hex(canonicalBytes(frozen)), now, ({ to }) => {
+    const pair = input.pairs.find(pair => pair.decidedAt === to)!;
+    return { costMicros: pair.modelCostMicros, sha256: pair.usageReceiptSha256 };
+  });
+  expect(report.reportSha256).toBe('5ed67e5d9d50790cc2c4c5667fc953a6af3f3dd6b894ac569e1392b1f45e0d4f');
+});
+
+test('v2 checks readback attempt times against the requested pair window', () => {
+  const input = fixture();
+  const frozen = { ...protocol, modelCostPolicy: { role: 'fixture', quoteNumerator: '1', quoteDenominator: '1',
+    usageBinding: 'pinned-pair-attempts-v1' } };
+  const protocolSha256 = sha256Hex(canonicalBytes(frozen));
+  const pairs = input.pairs.slice(0, 2);
+  // Record the second answer at decision time so only the charge window excludes that endpoint.
+  pairs[1].modelRecordedAt = pairs[1].decidedAt;
+  const links = pairs.map((pair, index) => ({ pairId: pair.id, decidedAt: pair.decidedAt,
+    deterministic: pair.deterministic, model: pair.model, modelRecordedAt: pair.modelRecordedAt,
+    attemptIds: [`00000000-0000-0000-0000-00000000000${index}`] }));
+  const bytes = canonicalBytes({ schema: 'algory-shadow-decision-links-v1', protocolSha256, links });
+
+  function replay(secondStart: string) {
+    return compareBtcShadowVeto({ schema: 'algory-btc-shadow-veto-v2', protocol: frozen, pairs }, protocolSha256, now,
+      ({ from, to }) => {
+        const index = pairs.findIndex(pair => pair.decidedAt === to);
+        return { costMicros: pairs[index].modelCostMicros, sha256: pairs[index].usageReceiptSha256,
+          attempts: [{ id: links[index].attemptIds[0], outcome: 'response', createdAt: index === 0 ? from : secondStart }] };
+      }, { bytes, sha256: sha256Hex(bytes) });
+  }
+
+  expect(replay(pairs[0].decidedAt).graphCausalityVerified).toBe(false);
+  for (const invalid of [stamp(1), pairs[1].decidedAt, '']) {
+    expect(() => replay(invalid)).toThrow('linked attempt');
+  }
 });
 
 test('missing cashflows or spend remain unknown even when sample floors pass', () => {

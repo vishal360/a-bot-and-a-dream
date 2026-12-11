@@ -111,11 +111,13 @@ as attempts. `distinctExecutionIdentities` shows how many execution attempts wer
 | --- | --- | --- | --- |
 | `research-lab` | `POST /api/research/jobs`, `POST /api/research/jobs/:id/rerun` | Request validation and the single-worker pre-check, before `ResearchJobs` reserves the job or spawns the worker | Derived from `research_jobs` by `sync()` at startup, on cancel, after submit and every 2 s. Always `reconciled: true`, with `resultSha256` equal to the `research_result_seals` hash |
 | `fleet-capture-replay` | `POST /api/fleet/backtest` | Capture, market, strategy and params validated | `completed`, or `inconclusive` when funding-ineligible; `failed` on a replay or save error; `resultRef runs:<id>` |
+| `fleet-capture-replay` | `scripts/btc-nautilus-ioc-mechanics.ts run` | Fixed plan, portable runtime, Standard fee and sealed capture pinned before matching | Native matcher agreement or divergence sealed to `report.json`. Coverage shortfalls are `inconclusive`. The comparison carries no strategy score. [Mechanics protocol](BTC_IOC_MECHANICS.md) |
 | `legacy-domain-backtest` | `POST /api/backtest` (synthetic or uploaded bars) | Config and bars validated | `completed` / `failed`; outcome `synthetic-demo` or `uploaded-unverified` |
 | `capture-spa-screen` | `scripts/research-promote.ts` | Capture verified, candidates and params resolved, before the first replay | `inconclusive` (fewer than 2 eligible, or under 102 observations), `completed` (`screen-not-pass` / `screen-pass-not-promoted`), `failed` otherwise |
 | `history-walkforward` | `scripts/research-walkforward.ts` | Quality gate and split, before the train lane | `inconclusive` (train samples), `completed` (`holdout-survivors` / `no-holdout-survivors`), `failed` otherwise |
+| `history-walkforward` | `scripts/btc-funding-boundary-screen.ts` | Exact development plan, engine and candle pins before any returns | `completed` with `park` or `development-screen-passed`, or `failed`; no validation authority |
 | `own-captures-walkforward` | `scripts/research-own-captures.ts` | Split, before the train lane. INSUFFICIENT exits before scoring are not trials | `inconclusive`, `completed`, `failed` |
-| `prospective-holdout` | No runner yet; only `ResearchTrials.admitHoldoutTrial` (v2) | Window end, frozen digests and provenance checks, in the same transaction that consumes the holdout | Whatever the future runner seals; the holdout stays consumed regardless |
+| `prospective-holdout` | `scripts/btc-holdout-runner.ts score` via `ResearchTrials.admitHoldoutTrial` (v2) | Closed window, signed qualification and frozen inputs before the transaction | Sealed decision or failure. The holdout stays consumed regardless. [Production runner](BTC_HOLDOUT_RUNNER.md) |
 
 Research Lab cross-reference: the group stores `{system: 'research-jobs', db: <hash of the research
 DB path>, id: <jobId>, ref: {attemptId, evidenceId}}`. Research Lab files are untouched. The

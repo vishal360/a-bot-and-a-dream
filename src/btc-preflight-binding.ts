@@ -1,7 +1,7 @@
 /** BTC evaluator protocol binding and input preflight (docs/BTC_PREFLIGHT_BINDING.md).
  *
  *  Pure and offline. It maps one validated prospective holdout protocol plus a separately hashed
- *  evaluator binding document onto the exact `btc-execution-evaluator/v3` configuration, and it
+ *  evaluator binding document onto the current BTC execution evaluator configuration, and it
  *  qualifies the exact input bytes a future runner would score. Every value the protocol cannot
  *  express exactly is REJECTED with its field, value and reason; nothing is rounded, widened or
  *  defaulted.
@@ -12,10 +12,12 @@
 import { createHash } from 'node:crypto';
 import { units } from './paper-math';
 import { feeBpsToPpm } from './fee-rate';
+import { iocOpeningBudget, iocQuoteAtPrice } from './paper-ioc-budget';
 import { strictJsonParse } from './paper-release-manifest';
 import { FUNDING_HOUR_SECONDS, validateFundingHistory, type FundingHistoryInput } from './replay-funding';
 import { aggregateCompleteHours, BTC_HOURLY_BREAKOUT } from './btc-hourly-breakout';
-import { BTC_EXECUTION_EVALUATOR_VERSION, BTC_IDENTITY, EVALUATOR_LIMITS, canonicalEvaluatorJson, evaluatorDigest, normalizeBtcObservations, validateBtcEvaluatorConfig, type BookObservation, type EvaluatorConfig, type EvaluatorInput, type evaluateBtcExecution } from './btc-execution-evaluator';
+import { BTC_EXECUTION_EVALUATOR_VERSION, BTC_VENUE_MARK_EVALUATOR_VERSION, BTC_IDENTITY, EVALUATOR_LIMITS, canonicalEvaluatorJson, evaluatorDigest, normalizeBtcObservations, validateBtcEvaluatorConfig, type BookObservation, type EvaluatorConfig, type EvaluatorInput, type evaluateBtcExecution } from './btc-execution-evaluator';
+import { BTC_VENUE_MARK_POLICY, validateBtcVenueMarkGrid, type BtcVenueMarkGrid } from './btc-venue-marks';
 import { LIGHTER_REGULAR_IOC_TIERS, verifyLighterBtcFeeBinding } from './lighter-fee-schedule';
 import { parseUtcSecond, parseUtcWindow, validateHoldoutProtocol, type HoldoutProtocol } from './research-holdouts';
 import { researchHash } from './research-lab';
@@ -40,7 +42,7 @@ export function btcHoldoutTradeCapacity(windowHours: number) {
 /** Engine sources a frozen BTC trial must lock: evaluator, rule and statistics worker. */
 export const REQUIRED_ENGINE_SOURCES = Object.freeze([
   'src/btc-preflight-binding.ts', 'src/btc-execution-evaluator.ts', 'src/btc-hourly-breakout.ts',
-  'src/lighter-fee-schedule.ts', 'src/btc-statistics-input.ts', 'research/btc_trial_statistics.py',
+  'src/lighter-fee-schedule.ts', 'src/btc-statistics-input.ts', 'src/btc-valuation.ts', 'src/btc-venue-marks.ts', 'research/btc_trial_statistics.py',
 ]);
 export const BTC_FROZEN_PLAN_ENGINE_SOURCES = Object.freeze(['src/btc-input-snapshot.ts', 'src/btc-frozen-evaluation.ts', 'src/btc-trial-decision.ts',
   'src/btc-trial-scenarios.ts', 'src/btc-statistics-worker.ts']);
@@ -50,18 +52,18 @@ const STATS = Object.freeze({ minConfidenceBps: 8000, maxConfidenceBps: 9990, mi
 export const BINDING_PREREQUISITES = Object.freeze([
   'Scoring runner: no entrypoint admits a holdout and scores it; this preflight enables neither.',
   'Freeze: confirm the registered protocol pins the evaluator plan before the window begins.',
-  'Candidate registry: freeze material checks resolve candidates through the strategy registry, which deliberately excludes btc-hourly-breakout-draft.',
+  'Candidate evidence: a committed plan binds the fixed BTC rule to the current engine source. Eligibility and qualified evidence are still required for scoring.',
   'Rejection rule: apply the frozen thresholds to hash-bound worker results in the reviewed runner.',
   'Capture provenance: verify immutable snapshot-rooted observations, clock and publication evidence, and protocol.data.minimumCoverageFraction from independent capture facts.',
   'Risk and stress cases: establish reference-price provenance and any hard quote-notional cap before scoring.',
   'Statistics environment: the Python interpreter and its package versions are not part of the engine identity.',
-  'Market precision: sizeDecimals, priceDecimals and minBaseAmount are declared in the binding and must be confirmed against recorded venue metadata.',
+  'Market precision and minimums: sizeDecimals, priceDecimals, minBaseAmount and minQuoteAmount must match recorded venue metadata.',
 ]);
 
 export type BtcEvaluatorBinding = {
   schema: typeof BTC_BINDING_SCHEMA; protocolSha256: string; feeArtifactSha256: string;
   evaluator: { version: string; ruleId: string; ruleVersion: string };
-  market: { sizeDecimals: number; priceDecimals: number; minBaseAmount: string };
+  market: EvaluatorInput['market'];
   sizing: { referencePrice: string; orderQuantity: string };
   execution: { latencyMs: number; maxQuoteAgeMs: number; attemptWindowMs: number; maxAttemptsPerIntent: number };
   stressLatencyMs?: number;
@@ -78,9 +80,11 @@ export type PreflightInput = {
   observationBytes: Uint8Array;
   /** JSON FundingHistoryInput, exactly as it will be passed to the evaluator. */
   fundingBytes: Uint8Array;
+  /** Exact normalized venue mark grid bytes, required by a v6 binding. */
+  venueMarkBytes?: Uint8Array;
   currentEngine: TrialEngine; now: string;
 };
-export type InputDigest = { role: 'protocol' | 'binding' | 'fee-artifact' | 'candles-5m' | 'observations' | 'funding-history'; bytes: number; sha256: string };
+export type InputDigest = { role: 'protocol' | 'binding' | 'fee-artifact' | 'candles-5m' | 'observations' | 'funding-history' | 'venue-marks'; bytes: number; sha256: string };
 export type PreflightResult = {
   schema: typeof BTC_PREFLIGHT_SCHEMA; status: 'blocked' | 'structure-checked';
   rejected: Rejection[];
@@ -89,10 +93,11 @@ export type PreflightResult = {
     planSha256: string | null; stressLatencyMs: number | null; thresholds: BtcDecisionThresholds | null } | null;
   inputs: InputDigest[];
   /** Digests the evaluator records in its own report, for the same-input check. */
-  evaluatorDigests: { hoursSha256: string; observationsSha256: string; observations: number; fundingSourceDigest: string } | null;
+  evaluatorDigests: { hoursSha256: string; observationsSha256: string; observations: number; fundingSourceDigest: string;
+    venueMarksSha256?: string } | null;
   facts: {
     warmup: { mode: 'in-window'; hours: number; firstPossibleDecisionMs: number | null };
-    hours: number; incompleteHours: number; unmarkableBoundaries: number;
+    hours: number; incompleteHours: number; unmarkableBoundaries: number; unmarkableVenueBoundaries?: number;
     declaredCandlesObservedAtMs: number | null;
     funding: { envelopeFrom: number; envelopeTo: number; observedAt: number; scoredRows: { from: number; to: number } | null;
       coversLastScoredHour: boolean; finalThroughEnvelopeTo: boolean } | null;
@@ -105,7 +110,7 @@ export type PreflightResult = {
 // ---------- helpers ----------
 const sha256 = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex');
 export const BTC_PREFLIGHT_INPUT_LIMITS = Object.freeze({ protocol: 128 * 1024, binding: 16 * 1024, 'fee-artifact': 16 * 1024, 'candles-5m': 4 * 1024 * 1024,
-  observations: 64 * 1024 * 1024, 'funding-history': 256 * 1024 });
+  observations: 64 * 1024 * 1024, 'funding-history': 256 * 1024, 'venue-marks': 512 * 1024 });
 const HEX = /^[a-f0-9]{64}$/, DECIMAL = /^\d{1,16}(?:\.\d{1,8})?$/;
 /** Commit to the entire binding except its reverse pointer to the protocol. */
 export function btcEvaluatorPlanDigest(binding: Omit<BtcEvaluatorBinding, 'protocolSha256'> & { protocolSha256?: string }) {
@@ -127,7 +132,7 @@ function strictKeys(v: unknown, keys: string[], path: string, reject: (field: st
   for (const k of keys) if (!Object.hasOwn(v, k)) reject(`${path}.${k}`, null, 'missing field');
   return true;
 }
-function parse(bytes: Uint8Array, role: InputDigest['role'], reject: (field: string, value: unknown, reason: string) => void): unknown {
+function parse(bytes: Uint8Array | undefined, role: InputDigest['role'], reject: (field: string, value: unknown, reason: string) => void): unknown {
   if (!(bytes instanceof Uint8Array)) { reject(role, null, 'exact bytes required'); return undefined; }
   if (bytes.byteLength > BTC_PREFLIGHT_INPUT_LIMITS[role]) { reject(role, bytes.byteLength, `input exceeds ${BTC_PREFLIGHT_INPUT_LIMITS[role]} bytes`); return undefined; }
   // Observation arrays nest deeper than release manifests (observation -> side -> level).
@@ -146,12 +151,17 @@ function validateBinding(raw: unknown, reject: Reject): BtcEvaluatorBinding | nu
   }
   for (const k of ['protocolSha256', 'feeArtifactSha256']) if (typeof b[k] !== 'string' || !HEX.test(b[k])) reject(`binding.${k}`, b[k], 'lowercase sha256 required');
   if (strictKeys(b.evaluator, ['version', 'ruleId', 'ruleVersion'], 'binding.evaluator', reject)) {
-    if (b.evaluator.version !== BTC_EXECUTION_EVALUATOR_VERSION) reject('binding.evaluator.version', b.evaluator.version, `the current evaluator is ${BTC_EXECUTION_EVALUATOR_VERSION}`);
+    if (![BTC_EXECUTION_EVALUATOR_VERSION, BTC_VENUE_MARK_EVALUATOR_VERSION].includes(b.evaluator.version)) {
+      reject('binding.evaluator.version', b.evaluator.version, `supported evaluators are ${BTC_EXECUTION_EVALUATOR_VERSION} and ${BTC_VENUE_MARK_EVALUATOR_VERSION}`);
+    }
     if (b.evaluator.ruleId !== BTC_HOURLY_BREAKOUT.id || b.evaluator.ruleVersion !== BTC_HOURLY_BREAKOUT.version) reject('binding.evaluator.rule', `${b.evaluator.ruleId}@${b.evaluator.ruleVersion}`, `the current rule is ${BTC_HOURLY_BREAKOUT.id}@${BTC_HOURLY_BREAKOUT.version}`);
   }
-  if (strictKeys(b.market, ['sizeDecimals', 'priceDecimals', 'minBaseAmount'], 'binding.market', reject)) {
+  if (strictKeys(b.market, ['sizeDecimals', 'priceDecimals', 'minBaseAmount', 'minQuoteAmount'], 'binding.market', reject)) {
     if (!int(b.market.sizeDecimals, 0, 8)) reject('binding.market.sizeDecimals', b.market.sizeDecimals, 'integer 0..8 required');
     if (!int(b.market.priceDecimals, 0, 8)) reject('binding.market.priceDecimals', b.market.priceDecimals, 'integer 0..8 required');
+    if (typeof b.market.minQuoteAmount !== 'string' || (exactUnits(b.market.minQuoteAmount, 6) ?? 0n) <= 0n) {
+      reject('binding.market.minQuoteAmount', b.market.minQuoteAmount, 'positive decimal string in USDC micros required');
+    }
   }
   if (strictKeys(b.sizing, ['referencePrice', 'orderQuantity'], 'binding.sizing', reject)) {
     for (const k of ['referencePrice', 'orderQuantity']) if (typeof b.sizing[k] !== 'string' || !DECIMAL.test(b.sizing[k])) reject(`binding.sizing.${k}`, b.sizing[k], 'decimal string required (no floats)');
@@ -192,6 +202,12 @@ function mapConfig(protocol: HoldoutProtocol, binding: BtcEvaluatorBinding, fee:
   for (const file of REQUIRED_ENGINE_SOURCES) if (!engine.sources?.some(s => s.file === file)) reject('engine.sources', file, 'required source missing from the locked engine closure');
   const planSha256 = protocol.btcEvaluatorPlanSha256 ?? null;
   const stressLatencyMs = binding.stressLatencyMs ?? null;
+  if (binding.evaluator.version === BTC_VENUE_MARK_EVALUATOR_VERSION) {
+    if (!planSha256) reject('protocol.btcEvaluatorPlanSha256', null, 'causal venue valuation requires a committed evaluator plan');
+    for (const file of ['src/btc-venue-mark-provenance.ts', 'src/btc-input-lineage.ts']) {
+      if (!engine.sources?.some(source => source.file === file)) reject('engine.sources', file, 'venue mark provenance source missing from the locked engine closure');
+    }
+  }
   let thresholds: BtcDecisionThresholds | null = null;
   if (planSha256) {
     if (btcEvaluatorPlanDigest(binding) !== planSha256) reject('protocol.btcEvaluatorPlanSha256', planSha256, 'does not match the canonical evaluator plan settings');
@@ -207,14 +223,14 @@ function mapConfig(protocol: HoldoutProtocol, binding: BtcEvaluatorBinding, fee:
   if (engine.hash !== protocol.engine.hash) reject('engine.hash', engine.hash, 'current engine identity differs from the frozen protocol (source, runtime, platform or arch changed)');
   for (const k of ['runtime', 'platform', 'arch'] as const) if (engine[k] !== binding.engine[k]) reject(`engine.${k}`, engine[k], `frozen trial requires ${binding.engine[k]}`);
   // Leverage, benchmark and fill model: the evaluator is cash-only, long/flat, recorded-depth IOC.
-  if (protocol.config.leverage !== 1) reject('protocol.config.leverage', protocol.config.leverage, 'evaluator v3 is cash collateral only; leverage must be 1');
-  if (protocol.benchmarks.fundingInclusive.kind !== 'perp-hold-long') reject('protocol.benchmarks.fundingInclusive.kind', protocol.benchmarks.fundingInclusive.kind, 'evaluator v3 produces only the funded long benchmark');
+  if (protocol.config.leverage !== 1) reject('protocol.config.leverage', protocol.config.leverage, 'evaluator is cash collateral only; leverage must be 1');
+  if (protocol.benchmarks.fundingInclusive.kind !== 'perp-hold-long') reject('protocol.benchmarks.fundingInclusive.kind', protocol.benchmarks.fundingInclusive.kind, 'evaluator produces only the funded long benchmark');
   // Money: exact micros, never floats.
   const capital = exactUnits(protocol.config.capital, 6), notional = exactUnits(protocol.config.notionalPerOrderUsd, 6), benchmark = exactUnits(protocol.benchmarks.fundingInclusive.notionalUsd, 6);
   if (capital === null) reject('protocol.config.capital', protocol.config.capital, 'not exactly representable in USDC micros');
   if (notional === null) reject('protocol.config.notionalPerOrderUsd', protocol.config.notionalPerOrderUsd, 'not exactly representable in USDC micros');
   if (benchmark === null) reject('protocol.benchmarks.fundingInclusive.notionalUsd', protocol.benchmarks.fundingInclusive.notionalUsd, 'not exactly representable in USDC micros');
-  if (notional !== null && benchmark !== null && notional !== benchmark) reject('protocol.benchmarks.fundingInclusive.notionalUsd', protocol.benchmarks.fundingInclusive.notionalUsd, 'evaluator v3 runs the funded long with the same order quantity; notionals must be equal');
+  if (notional !== null && benchmark !== null && notional !== benchmark) reject('protocol.benchmarks.fundingInclusive.notionalUsd', protocol.benchmarks.fundingInclusive.notionalUsd, 'evaluator runs the funded long with the same order quantity; notionals must be equal');
   // Declared quantity conversion: the largest size-precision quantity whose notional at the declared
   // reference price does not exceed the frozen per-order notional. Rounds down, never up.
   const ref = int(pd, 0, 8) ? exactUnits(binding.sizing.referencePrice, pd) : null, qty = int(sd, 0, 8) ? exactUnits(binding.sizing.orderQuantity, sd) : null;
@@ -228,11 +244,20 @@ function mapConfig(protocol: HoldoutProtocol, binding: BtcEvaluatorBinding, fee:
     expectedQuantity = toDecimal(derived, sd);
     if (derived !== qty) reject('binding.sizing.orderQuantity', binding.sizing.orderQuantity, `floor(notional / referencePrice) at size precision is ${expectedQuantity}`);
     if (minBase && derived < minBase) reject('binding.sizing.orderQuantity', binding.sizing.orderQuantity, 'below minBaseAmount at the declared reference price');
+    const minQuote = exactUnits(binding.market.minQuoteAmount, 6);
+    if (minQuote !== null && iocQuoteAtPrice(derived, ref, sd, pd) < minQuote) {
+      reject('binding.sizing.orderQuantity', binding.sizing.orderQuantity, 'below minQuoteAmount at the declared reference price');
+    }
   }
   // Fees: exact published-schedule artifact for the protocol's tier; taker rate is the evaluator fee.
   const tier = LIGHTER_REGULAR_IOC_TIERS.find(t => t.id === protocol.costs.feeTier);
   try { verifyLighterBtcFeeBinding(fee, protocol.costs); } catch (e) { reject('protocol.costs', { feeTier: protocol.costs.feeTier, takerFeeBps: protocol.costs.takerFeeBps }, (e as Error).message); }
-  try { feeBpsToPpm(protocol.costs.takerFeeBps); } catch (e) { reject('protocol.costs.takerFeeBps', protocol.costs.takerFeeBps, (e as Error).message); }
+  try {
+    const feePpm = feeBpsToPpm(protocol.costs.takerFeeBps);
+    if (qty !== null && ref !== null && capital !== null && iocOpeningBudget({
+      baseAtoms: qty, bestAtoms: ref, baseDecimals: sd, priceDecimals: pd, leverage: 1, feePpm,
+    }).charge > capital) reject('binding.sizing.orderQuantity', binding.sizing.orderQuantity, 'opening reservation at the declared reference price exceeds starting cash');
+  } catch (e) { reject('protocol.costs.takerFeeBps', protocol.costs.takerFeeBps, (e as Error).message); }
   // Latency: the tested lane cannot be faster than the tier's published taker delay (Standard: 300 ms).
   if (binding.execution.latencyMs !== protocol.costs.executionDelayMs) reject('binding.execution.latencyMs', binding.execution.latencyMs, `must equal protocol.costs.executionDelayMs (${protocol.costs.executionDelayMs})`);
   if (tier && protocol.costs.executionDelayMs < tier.venueTakerDelayMs) reject('protocol.costs.executionDelayMs', protocol.costs.executionDelayMs, `below the published ${tier.id} regular IOC taker delay of ${tier.venueTakerDelayMs} ms`);
@@ -257,7 +282,9 @@ function mapConfig(protocol: HoldoutProtocol, binding: BtcEvaluatorBinding, fee:
   const block = meanBlockSeconds % 3600 === 0 ? meanBlockSeconds / 3600 : null;
   if (block === null) reject('protocol.uncertainty.meanBlockSeconds', meanBlockSeconds, 'statistics periods are whole hours; must be a multiple of 3600');
   if (block !== null && binding.statistics.minimumPeriods <= block) reject('binding.statistics.minimumPeriods', binding.statistics.minimumPeriods, 'must exceed the mean block length in periods');
-  if (binding.statistics.minimumPeriods > hours) reject('binding.statistics.minimumPeriods', binding.statistics.minimumPeriods, 'exceeds the number of hourly return periods in the window');
+  if (binding.statistics.minimumPeriods > capacity.executableDecisionHours) {
+    reject('binding.statistics.minimumPeriods', binding.statistics.minimumPeriods, 'exceeds the hourly return periods remaining after warmup');
+  }
   if (reject.count() !== before || capital === null || qty === null || block === null || confidenceBps === null) return null;
   const config: EvaluatorConfig = { capital: toDecimal(capital, 6), orderQuantity: toDecimal(qty, sd), feeBps: protocol.costs.takerFeeBps,
     latencyMs: binding.execution.latencyMs, maxQuoteAgeMs: binding.execution.maxQuoteAgeMs, adverseCapBps: protocol.costs.worstPriceBps,
@@ -296,11 +323,12 @@ export function preflightBtcInputs(input: PreflightInput): PreflightResult {
   },
     { count: () => rejected.length });
   const digests: InputDigest[] = [];
-  const digest = (role: InputDigest['role'], bytes: Uint8Array) => {
+  const digest = (role: InputDigest['role'], bytes: Uint8Array | undefined) => {
     if (bytes instanceof Uint8Array && bytes.byteLength <= BTC_PREFLIGHT_INPUT_LIMITS[role]) digests.push({ role, bytes: bytes.byteLength, sha256: sha256(bytes) });
   };
   digest('protocol', input.protocolBytes); digest('binding', input.bindingBytes); digest('fee-artifact', input.feeArtifactBytes);
   digest('candles-5m', input.candleBytes); digest('observations', input.observationBytes); digest('funding-history', input.fundingBytes);
+  digest('venue-marks', input.venueMarkBytes);
   const sha = (role: InputDigest['role']) => digests.find(d => d.role === role)?.sha256 ?? null;
   const facts: PreflightResult['facts'] = { warmup: { mode: 'in-window', hours: WARMUP_HOURS, firstPossibleDecisionMs: null }, hours: 0, incompleteHours: 0,
     unmarkableBoundaries: 0, declaredCandlesObservedAtMs: null, funding: null };
@@ -386,7 +414,18 @@ export function preflightBtcInputs(input: PreflightInput): PreflightResult {
         if (!markable || t - markable.publicationMs > mapped.config.maxQuoteAgeMs) facts.unmarkableBoundaries++;
       }
     }
-    const evaluatorDigests = observations && funding && hours.length ? { hoursSha256: evaluatorDigest(hours), observationsSha256: evaluatorDigest(observations), observations: observations.length, fundingSourceDigest: funding.sourceDigest } : null;
+    let venueMarks: BtcVenueMarkGrid | null = null;
+    if (binding.evaluator.version === BTC_VENUE_MARK_EVALUATOR_VERSION) {
+      const rawMarks = parse(input.venueMarkBytes, 'venue-marks', reject);
+      if (rawMarks !== undefined) {
+        try {
+          venueMarks = validateBtcVenueMarkGrid(rawMarks, mapped.window, mapped.config.maxQuoteAgeMs);
+          facts.unmarkableVenueBoundaries = venueMarks.points.filter(point => point.observation === null).length;
+        } catch (error) { reject('venue-marks', null, (error as Error).message); }
+      }
+    } else if (input.venueMarkBytes !== undefined) reject('venue-marks', null, 'venue marks require the v6 evaluator binding');
+    const evaluatorDigests = observations && funding && hours.length ? { hoursSha256: evaluatorDigest(hours), observationsSha256: evaluatorDigest(observations),
+      observations: observations.length, fundingSourceDigest: funding.sourceDigest, ...(venueMarks && { venueMarksSha256: evaluatorDigest(venueMarks) }) } : null;
     return result(protocolInfo, mapped, evaluatorDigests);
   } catch (error) {
     reject('preflight', null, `aborted: ${String((error as Error)?.message ?? error).slice(0, 200)}`);
@@ -400,9 +439,11 @@ export function verifyEvaluatorReportBinding(preflight: PreflightResult, report:
   if (preflight.status !== 'structure-checked' || !preflight.mapped || !preflight.evaluatorDigests) return ['preflight did not validate the input structure'];
   const m = preflight.mapped, d = preflight.evaluatorDigests, out: string[] = [];
   const same = (a: unknown, b: unknown) => canonicalEvaluatorJson(a) === canonicalEvaluatorJson(b);
-  if (report.version !== BTC_EXECUTION_EVALUATOR_VERSION) out.push('evaluator version');
+  if (report.version !== (d.venueMarksSha256 ? BTC_VENUE_MARK_EVALUATOR_VERSION : BTC_EXECUTION_EVALUATOR_VERSION)) out.push('evaluator version');
+  if (!same(report.inputs.valuation, d.venueMarksSha256 ? { policy: BTC_VENUE_MARK_POLICY, sha256: d.venueMarksSha256 } : undefined)) out.push('venue marks');
   if (!same(report.identity, m.identity)) out.push('identity');
   if (!same(report.window, m.window)) out.push('window');
+  if (report.scoringStartMs !== preflight.facts.warmup.firstPossibleDecisionMs) out.push('scoring start');
   if (!same(report.market, m.market)) out.push('market');
   if (!same(report.config, m.config)) out.push('config');
   if (report.rule.id !== BTC_HOURLY_BREAKOUT.id || report.rule.version !== BTC_HOURLY_BREAKOUT.version) out.push('rule');

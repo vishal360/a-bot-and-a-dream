@@ -43,6 +43,11 @@ export function positionFundingRows(body: any, markets: number[]): PositionFundi
   return body.position_fundings;
 }
 
+export function accountRateMatchesPublicPercent(accountRate: string, history: Pick<PublicFundingRow, 'direction' | 'rate'>): boolean {
+  const percent = decimal(history.rate);
+  return decimal(accountRate) * 100n === (history.direction === 'short' ? -percent : percent);
+}
+
 /** A candidate interpretation, not a settlement/finality/rounding specification. */
 export function compareFundingEvidence(rows: PositionFundingRow[], histories: Map<number, PublicFundingRow[]>) {
   return rows.map(row => {
@@ -56,7 +61,7 @@ export function compareFundingEvidence(rows: PositionFundingRow[], histories: Ma
     // This accommodates an 8-decimal public value; it is NOT the venue rounding policy.
     const tolerance = MICRO + quantity * 10n ** 10n;
     const difference = account - candidate;
-    const rateMatches = decimal(row.rate) * 100n === (history.direction === 'short' ? -1n : 1n) * decimal(history.rate);
+    const rateMatches = accountRateMatchesPublicPercent(row.rate, history);
     const discountUnmodeled = decimal(row.discount) !== 0n;
     return { ...base, publicValue: history.value, publicRate: history.rate, publicDirection: history.direction,
       candidatePayment: text(candidate), difference: text(difference), tolerance: text(tolerance), ratePercentCandidateMatches: rateMatches,

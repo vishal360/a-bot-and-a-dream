@@ -2,11 +2,13 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import type { workbenchView } from '../agent-workbench-view';
 import type { listNamedWorkspaces } from '../../research/workbench/src/workspace';
 import type { WorkbenchActions } from '../agent-workbench-actions';
+import type { readWorkbenchBtcDevelopment } from '../workbench-btc-evidence';
+import type { BtcReviewMethod, readBtcDevelopmentReview } from '../workbench-btc-review';
 
 const stages = [
-  { title: 'Researcher', artifact: 'research-proposal' },
-  { title: 'Backtest Worker', artifact: 'backtest-result' },
-  { title: 'Independent Reviewer', artifact: 'review' },
+  { title: 'Researcher', artifact: 'research-proposal', role: 'researcher' },
+  { title: 'Backtest Worker', artifact: 'backtest-result', role: null },
+  { title: 'Independent Reviewer', artifact: 'review', role: 'reviewer' },
 ] as const;
 const statuses: Record<string, string> = {
   completed: 'Completed', 'incomplete-resumable': 'Resumable', 'review-inconsistent': 'Review flagged',
@@ -15,6 +17,7 @@ const statuses: Record<string, string> = {
 };
 type View = ReturnType<typeof workbenchView> & { dashboardWorkers?: ReturnType<WorkbenchActions['workerStatus']> };
 type Catalog = ReturnType<typeof WorkbenchActions.catalog>;
+type BtcDevelopment = ReturnType<typeof readWorkbenchBtcDevelopment>;
 type JobState = NonNullable<View['jobs']>[number]['state'];
 const jobStatuses: Record<JobState, string> = {
   queued: 'Queued', running: 'Running', 'cancel-requested': 'Cancellation requested',
@@ -42,17 +45,20 @@ async function postAction(body: Record<string, unknown>): Promise<{ ok: boolean;
 export default function AgentWorkbenchPanel() {
   const [workspaces, setWorkspaces] = useState<ReturnType<typeof listNamedWorkspaces> | null>(null);
   const [catalog, setCatalog] = useState<Catalog | null>(null);
+  const [btcDevelopment, setBtcDevelopment] = useState<BtcDevelopment | null>(null);
   const [name, setName] = useState('');
   const [error, setError] = useState('');
   const [revision, refresh] = useState(0);
   useEffect(() => {
     const request = new AbortController();
     setError('');
-    fetch('/api/agents/workbench', { signal: request.signal }).then(async response => {
+    fetch('/api/agents/workbench', { signal: request.signal, cache: 'no-store' }).then(async response => {
       if (!response.ok) throw new Error();
-      const { workspaces: list, catalog: hypotheses } = await response.json() as { workspaces: ReturnType<typeof listNamedWorkspaces>; catalog?: Catalog };
+      const { workspaces: list, catalog: hypotheses, btcDevelopment: evidence } = await response.json() as {
+        workspaces: ReturnType<typeof listNamedWorkspaces>; catalog?: Catalog; btcDevelopment?: BtcDevelopment;
+      };
       if (!request.signal.aborted) {
-        setWorkspaces(list); setCatalog(hypotheses ?? null);
+        setWorkspaces(list); setCatalog(hypotheses ?? null); setBtcDevelopment(evidence ?? null);
         setName(current => list.some(item => item.name === current) ? current : list[0]?.name ?? '');
       }
     }).catch(() => { if (!request.signal.aborted) setError('This dashboard could not load the Workbench workspace list.'); });
@@ -62,7 +68,9 @@ export default function AgentWorkbenchPanel() {
   return <section className="panel agent-workbench-view" aria-labelledby="agent-workbench-title">
     <div className="row"><h3 id="agent-workbench-title">Agent Workbench</h3>
       <button onClick={() => refresh(current => current + 1)}>Refresh Workbench</button></div>
-    <p className="hint">Saved synthetic research runs and their evidence. Fixture jobs only: no market data, models, orders or approval.</p>
+    {btcDevelopment && <BtcDevelopmentResults view={btcDevelopment}/>}
+    <h4>Fixture workspaces</h4>
+    <p className="hint">Synthetic jobs exercise the research and review workflow.</p>
     {error ? <p className="red" role="alert">{error}</p> : !workspaces ? <p role="status">Loading saved workspaces…</p> : workspaces.length === 0
       ? <><p>No saved Workbench workspaces yet. Finished fixture runs will appear here.</p>
         <CreateWorkspace onCreated={created => { setName(created); refresh(current => current + 1); }}/></>
@@ -74,6 +82,89 @@ export default function AgentWorkbenchPanel() {
           <CreateWorkspace onCreated={created => { setName(created); refresh(current => current + 1); }}/></details>
         {name && <WorkbenchRuns key={`${name}:${revision}`} name={name} catalog={catalog}/>}
       </>}
+  </section>;
+}
+
+const checks: Record<string, string> = {
+  'simulation-failed': 'Simulation failed', 'insufficient-sample': 'Insufficient sample', 'cash-floor': 'Below cash excess floor',
+  'matched-floor': 'Below matched exposure floor', 'drawdown-limit': 'Drawdown limit', 'effect-below-floor': 'Confidence interval below floor',
+  'interval-overlaps-floor': 'Confidence interval overlaps floor', 'frozen-gate': 'Frozen criteria unmet',
+  'criteria-cleared': 'Criteria cleared',
+};
+
+type ProviderReview = ReturnType<typeof import('../../scripts/workbench-btc-role-dispatch').readVerifiedBtcDevelopmentProviderReview>;
+type DevelopmentReview = ReturnType<typeof readBtcDevelopmentReview> | ProviderReview | { status: 'invalid'; method: BtcReviewMethod };
+const reviewLabels = { deterministic: 'Deterministic review', imported: 'Imported responses', provider: 'Budgeted provider review' } satisfies Record<BtcReviewMethod, string>;
+
+function BtcDevelopmentReviews({ trialId, reportSha256 }: { trialId: string; reportSha256: string }) {
+  const [open, setOpen] = useState(false);
+  const [reviews, setReviews] = useState<DevelopmentReview[] | 'unavailable' | null>(null);
+  useEffect(() => {
+    if (!open) return;
+    const request = new AbortController(), query = new URLSearchParams({ trialId, reportSha256 });
+    void fetch(`/api/agents/workbench/development-review?${query}`, { signal: request.signal, cache: 'no-store' }).then(async response => {
+      if (!response.ok) throw new Error('Could not read role reviews');
+      const body: { reviews: DevelopmentReview[] } = await response.json();
+      if (!request.signal.aborted) setReviews(body.reviews);
+    }).catch(() => { if (!request.signal.aborted) setReviews('unavailable'); });
+    return () => request.abort();
+  }, [open, trialId, reportSha256]);
+  return <details onToggle={event => {
+    setOpen(event.currentTarget.open);
+    if (!event.currentTarget.open) setReviews(null);
+  }}>
+    <summary>Researcher and reviewer receipts</summary>
+    {open && (reviews === null ? <p role="status">Checking review receipts…</p> :
+      reviews === 'unavailable' ? <p role="status">Review receipts are unavailable.</p> :
+        reviews.map(review => <section key={review.method} aria-label={reviewLabels[review.method]}>
+          <h5>{reviewLabels[review.method]}</h5>
+          {review.status !== 'verified' ? <p>{review.status === 'missing' ? 'No receipt recorded.' :
+            review.status === 'provider-evidence-missing' ? 'Archived dispatch inputs are unavailable.' : 'Receipt verification failed.'}</p> :
+            <>
+              <p>{review.researcherClaims} Researcher claims · {review.reviewerClaims} Reviewer claims verified against the sealed trial.</p>
+              {'estimatedCostMicros' in review && <p>Archived dispatch verified · Estimated spend USD {(Number(review.estimatedCostMicros) / 1_000_000).toFixed(6)} · Billing unverified</p>}
+              <ul>{review.decisions.map(row => <li key={`${row.candidate}:${row.costBps}`}>
+                {row.candidate} · {row.costBps} bps · {checks[row.reason] ?? row.reason}
+              </li>)}</ul>
+              <p className="hint">Receipt SHA-256 <code>{review.receiptSha256}</code></p>
+            </>}
+        </section>))}
+  </details>;
+}
+
+function BtcDevelopmentResults({ view }: { view: BtcDevelopment }) {
+  const signed = new Intl.NumberFormat('en-US', { style: 'percent', maximumFractionDigits: 2, minimumFractionDigits: 2, signDisplay: 'exceptZero' });
+  const unsigned = new Intl.NumberFormat('en-US', { style: 'percent', maximumFractionDigits: 2, minimumFractionDigits: 2 });
+  const date = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+  const pct = (value: string | null, capital: number, formatter: Intl.NumberFormat) => value === null ? 'Unavailable' : formatter.format(Number(value) / capital);
+  return <section aria-labelledby="workbench-btc-development">
+    <h4 id="workbench-btc-development">BTC development evidence</h4>
+    <p className="hint">Lighter BTC perpetual · Historical simulation · Research only</p>
+    {!view.registryAvailable ? <p role="status">The research registry is unavailable.</p> : !view.entries.length && <p>No sealed Lighter BTC development trials yet.</p>}
+    {view.entries.map((entry, index) => {
+      if (entry.status === 'invalid') return <p key={entry.trialId} role="status">A sealed trial could not be verified. <code>{entry.trialId}</code></p>;
+      const outcome = entry.outcome === 'parked' ? 'Parked' : 'Historical criteria cleared';
+      if (entry.status === 'unpublished') return <p key={entry.trialId}>{outcome} · Sealed report awaiting import. <code>{entry.trialId}</code></p>;
+      const facts = entry.facts;
+      return <details key={entry.trialId} open={index === 0}>
+        <summary><strong>{outcome}</strong> · {date(facts.fromMs)} to {date(facts.toMs)} UTC, end exclusive</summary>
+        <p className="hint">Sealed {entry.sealedAt} · Minimum excess {(facts.minimumExcessBps / 100).toFixed(2)}% · Drawdown limit {(facts.maximumDrawdownBps / 100).toFixed(2)}%</p>
+        <div className="table-scroll" role="region" aria-label="Stage A cost scenarios" tabIndex={0}>
+          <table><caption>Candidate results by one-way cost</caption><thead><tr>
+            <th scope="col">Candidate</th><th scope="col">Cost</th><th scope="col">Closed trades</th><th scope="col">Vs cash</th>
+            <th scope="col">Vs matched exposure</th><th scope="col">Drawdown</th><th scope="col">Criteria</th>
+          </tr></thead><tbody>{facts.candidates.flatMap(candidate => candidate.scenarios.map(scenario => <tr key={`${candidate.rule}:${scenario.cost}`}>
+            <th scope="row">{candidate.rule}</th><td>{scenario.cost} bps{scenario.cost === 2 ? ' · Diagnostic' : ''}</td><td>{scenario.closedCycles}</td>
+            <td>{pct(scenario.excessCashMicros, facts.capitalMicros, signed)}</td><td>{pct(scenario.excessMatchedMicros, facts.capitalMicros, signed)}</td>
+            <td>{pct(scenario.drawdownMicros, facts.capitalMicros, unsigned)}</td>
+            <td>{scenario.passed ? 'Cleared' : scenario.checks.map(key => checks[key] ?? 'Frozen criteria unmet').join(' · ')}</td>
+          </tr>))}</tbody></table>
+        </div>
+        <p className="hint">Trial <code>{entry.trialId}</code>Report SHA-256 <code>{entry.reportSha256}</code></p>
+        <BtcDevelopmentReviews key={entry.reportSha256} trialId={entry.trialId} reportSha256={entry.reportSha256}/>
+      </details>;
+    })}
+    {view.hasMore && <p className="hint">Showing the 20 most recent sealed development trials.</p>}
   </section>;
 }
 
@@ -188,7 +279,11 @@ function WorkbenchRuns({ name, catalog }: { name: string; catalog: Catalog | nul
         <p>{run.hypothesis} · <time dateTime={run.createdAt}>{new Date(run.createdAt).toLocaleString()}</time></p>
         <ul>{stages.map(stage => {
           const artifact = run.artifacts.find(item => item.kind === stage.artifact);
-          return <li key={stage.artifact}><strong>{stage.title}</strong>{artifact ? <><span> · Artifact saved</span><code>{artifact.sha256}</code></> : ' · Awaiting artifact'}</li>;
+          const receipt = run.roleEvidence?.find(item => item.role === stage.role);
+          return <li key={stage.artifact}><strong>{stage.title}</strong>{artifact ? <><span> · Artifact saved</span><code>{artifact.sha256}</code></> : ' · Awaiting artifact'}
+            {receipt?.status === 'verified' ? <span title={receipt.sha256}> · {receipt.claims} evidence claims verified</span>
+              : receipt?.status === 'invalid' ? <span className="red"> · Evidence receipt invalid</span>
+              : receipt ? <span> · Evidence pending</span> : null}</li>;
         })}</ul>
         {run.registry && <p>Trial {run.registry.status}{' '}<code>{run.trialId}</code></p>}
         {run.review && <p>Review · {run.review}</p>}

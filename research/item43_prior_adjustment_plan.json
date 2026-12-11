@@ -1,0 +1,81 @@
+{
+  "study": "item43-prior-selectable-adjustment-v1",
+  "families": 2048,
+  "firstSeed": 29458000,
+  "stepBps": [
+    20,
+    60
+  ],
+  "familyErrorBudgetBps": 500,
+  "pathPlanSha256": "b328d3730f5052c21ef0fb937514deb17102ff34a695969cd52ed0faedff2a85",
+  "sourcePins": {
+    "item43_selection_null.py": "541338d8aa69bb71718b5091f3134dbf0ecc6e19efdcb5231c3c6ccb6549574e",
+    "item43_campaign_funded.py": "1ff2933c6daae7a69db180b16e2f8c3e7dd839a49722bec93bb814be7e233af1",
+    "verify_btc_funded_development.py": "f5f8174ccb1375a3a361e027adbabdd6a9a45e0561c8b1c301d2ae8c957d23a5",
+    "btc_trial_statistics.py": "9adda96b7e3fa1f598ed6275f6319dbd86fa62467953abe36208089f47f71bde"
+  },
+  "admissions": [
+    {
+      "id": "prior",
+      "kind": "execution",
+      "evaluation": {
+        "sample": "same-null-path",
+        "engine": "paired-stage-a-zero-funding-v1",
+        "selection": "any-rule-clears-all-gates",
+        "configurations": [
+          {
+            "rule": "btc-hourly-trend-breadth-v1",
+            "allocationBps": 8000
+          },
+          {
+            "rule": "btc-hourly-failed-auction-v1",
+            "allocationBps": 8000
+          }
+        ]
+      }
+    },
+    {
+      "id": "retry",
+      "kind": "rerun",
+      "rerunOf": "prior",
+      "evaluation": {
+        "sample": "same-null-path",
+        "engine": "paired-stage-a-zero-funding-v1",
+        "selection": "any-rule-clears-all-gates",
+        "configurations": [
+          {
+            "rule": "btc-hourly-trend-breadth-v1",
+            "allocationBps": 8000
+          },
+          {
+            "rule": "btc-hourly-failed-auction-v1",
+            "allocationBps": 8000
+          }
+        ]
+      }
+    },
+    {
+      "id": "current",
+      "kind": "execution",
+      "evaluation": {
+        "sample": "same-null-path",
+        "engine": "paired-stage-a-zero-funding-v1",
+        "selection": "any-rule-clears-all-gates",
+        "configurations": [
+          {
+            "rule": "btc-hourly-trend-breadth-v1",
+            "allocationBps": 9000
+          },
+          {
+            "rule": "btc-hourly-failed-auction-v1",
+            "allocationBps": 9000
+          }
+        ]
+      }
+    }
+  ],
+  "adjustment": "Freeze the entire campaign and both allocations before generating any path. Count each selectable configuration of every original execution on this shared synthetic source. A retry adds zero only for a backwards explicit link and identical full evaluation identity (source, engine, selection and ordered configurations). A changed allocation is a new choice only when registered as a new execution; a changed purported retry is invalid. No reduction for correlation. A separately executed unlinked attempt is counted again.",
+  "confidence": "Use 10000 - floor(500 / count) in basis points for two-sided marginal percentile intervals. Compare family-only counting each two-rule execution separately with a four-choice allocation predeclared before either screen. The planned retry reuses the same verdict. Mandatory stress costs, block-length sensitivities, and conjunctive comparators cannot be selected and add no choices.",
+  "simulation": "Two independent-sign, zero-funding martingale cells as in the pinned shared-path plan. Same 2048 fresh market seeds across step sizes; do not pool. For each path evaluate trend breadth and failed auction at both candidate allocations, preserving the original capital, ledger, matched allocation from each own 5-bps path, deterministic gates, bootstrap seed, 5000 draws and 7-/14-day block lengths. Only confidence changes between paired arms. No interim stop or alternate grid.",
+  "endpoints": "For each cell count any current rule passing under each confidence setting and any of the four passing (campaign-wide). Also report prior at original confidence OR current adjusted: tightening later cannot retract earlier passes. Report paired campaign passes removed by adjustment and their frequency with a two-sided exact 95% binomial Monte Carlo interval. Require no adjusted-only passes; report zero removals if observed. Do not select a production policy or interpret a Monte Carlo interval as a universal false-pass bound."
+}

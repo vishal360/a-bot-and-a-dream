@@ -18,7 +18,7 @@ type Result = ReturnType<typeof evaluateFrozenBtcTrial>;
 type Report = { schema: typeof SCHEMA; authority: typeof AUTHORITY; registrationId: string; trialId: string;
   protocolSha256: string; evaluationHash: string; inputLineageSha256: string; evaluation: Result };
 type RunInput = { registrationId: string; sources: Parameters<typeof verifyBtcInputLineage>[0];
-  retained: Parameters<typeof verifyBtcInputLineage>[2]; fixtureCaptures: HoldoutProvenance['captures']; worker?: Parameters<typeof evaluateFrozenBtcTrial>[1] };
+  retained: Parameters<typeof verifyBtcInputLineage>[2]; fixtureCaptures?: HoldoutProvenance['captures']; worker?: Parameters<typeof evaluateFrozenBtcTrial>[1] };
 
 const terminalStatus = {
   void: 'failed', unresolved: 'failed', 'not-promoted': 'completed', inconclusive: 'inconclusive', 'passed-criteria': 'completed',
@@ -48,7 +48,7 @@ export function createBtcHoldoutRehearsal() {
     root, registryPath,
     register(protocol: unknown) { return withRegistry(trials => trials.registerHoldout(protocol), false); },
     async run({ registrationId, sources, retained, fixtureCaptures, worker }: RunInput) {
-      const captures = structuredClone(fixtureCaptures);
+      const supplied = fixtureCaptures ? structuredClone(fixtureCaptures) : null;
       const holdout = withRegistry(trials => trials.holdout(registrationId));
       if (holdout.use) throw new Error('Holdout already used; this rehearsal never retries scoring');
       if (holdout.state !== 'available-once') throw new Error('Holdout window has not ended');
@@ -58,6 +58,11 @@ export function createBtcHoldoutRehearsal() {
       if (engine.hash !== registration.engineSha256 || !protocol.engine.entries.includes(ENTRY)) throw new Error('Rehearsal runner or current engine differs from the frozen registration');
       const [inputs, candleSource, depthSource, marketSource, fundingSource] = sources;
       const snapshot = await verifyBtcInputLineage([{ ...inputs, currentEngine: engine, now: new Date().toISOString() }, candleSource, depthSource, marketSource, fundingSource], registration, retained);
+      if (snapshot.archiveCaptures && supplied && canonicalEvaluatorJson(snapshot.archiveCaptures) !== canonicalEvaluatorJson(supplied)) {
+        throw new Error('Supplied captures differ from the verified BTC archive members');
+      }
+      const captures = snapshot.archiveCaptures ?? supplied;
+      if (!captures) throw new Error('BTC rehearsal requires verified archive members or explicit legacy fixtures');
       const funding = snapshot.evaluatorInput().funding;
       if (!funding) throw new Error('Prospective BTC evaluation requires funding input');
       return withRegistry(trials => {
