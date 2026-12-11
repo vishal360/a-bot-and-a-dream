@@ -11,4 +11,6 @@ jobs:
         with:
           bun-version: '1.4.2'
       - run: bun install --frozen-lockfile
+      - run: npm ci
+        working-directory: research/workbench
       - run: bun run check
