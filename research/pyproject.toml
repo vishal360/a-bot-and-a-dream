@@ -1,0 +1,21 @@
+# Authoritative lock for the research environment (uv.lock); requirements.txt stays unchanged because its bytes are hashed into engine identities.
+[project]
+name = "algory-research"
+version = "0"
+requires-python = "==3.12.*"
+dependencies = [
+  "arch==8.0.0",
+  "numpy==2.5.5",
+  "scipy==1.18.1",
+  "duckdb==1.5.6",
+  "pandas==2.3.3",
+  "statsmodels==0.15.0",
+  "nautilus_trader==1.231.0",
+]
+
+[dependency-groups]
+reporting = ["quantstats==0.0.86"]
+
+[tool.uv]
+package = false  # flat scripts; uv must not build or install the project
+required-version = ">=0.13.15"
