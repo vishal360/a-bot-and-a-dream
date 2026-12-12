@@ -1,5 +1,5 @@
 import { test, expect } from 'bun:test';
-import { mkdtempSync, mkdirSync, copyFileSync, writeFileSync, rmSync, existsSync, readFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, copyFileSync, writeFileSync, rmSync, existsSync, readFileSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -15,6 +15,15 @@ const FIXTURE_SERVER = [
   "return Response.json({status:'ok',liveTrading:false});}});",
 ].join('');
 const psQuote = (value: string) => `'${value.replace(/'/g, "''")}'`;
+// Failure diagnostics only: files left under the fixture root and live processes whose command line or image names it.
+const holders = (root: string) => {
+  let files: string[] = [];
+  try { files = readdirSync(root, { recursive: true }).map(String); } catch {}
+  const ps = Bun.spawnSync(['powershell.exe', '-NoProfile', '-Command', `$r = ${psQuote(root)}; Get-CimInstance Win32_Process | ` +
+    `Where-Object { $_.ProcessId -ne $PID -and (([string]$_.CommandLine).Contains($r) -or ([string]$_.ExecutablePath).Contains($r)) } | ` +
+    `ForEach-Object { '{0} {1} parent={2}' -f $_.ProcessId, $_.Name, $_.ParentProcessId }`], { stdout: 'pipe', stderr: 'pipe', timeout: 30000 });
+  return `files=[${files.join(', ')}] processes=[${ps.stdout.toString().trim().split(/\r?\n/).filter(Boolean).join('; ')}] self=${process.pid}`;
+};
 const powershell = (command: string) => Bun.spawnSync(['powershell.exe', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', command], { stdout: 'pipe', stderr: 'pipe', timeout: 60000 });
 
 test.skipIf(process.platform !== 'win32')('Windows launcher starts/stops only its isolated fixture, detects a foreign listener and hands off an encrypted operator token', async () => {
@@ -122,14 +131,14 @@ test.skipIf(process.platform !== 'win32')('Windows launcher starts/stops only it
   } finally {
     probe.stop(true);
     run('Stop');
-    // Exact unique fixture directory returned by mkdtempSync above. Stop-Process returns before the killed server
-    // (or a scanner on the CI image) has released its handles in the fixture root, so allow a bounded EBUSY/EPERM
-    // wait. Bun's rmSync ignores maxRetries (checked with Bun 1.4.4), hence the explicit loop.
-    const deadline = performance.now() + 15_000;
+    // Exact unique fixture directory returned by mkdtempSync above. A short EBUSY/EPERM wait covers a scanner on
+    // the CI image (Bun 1.4.4 ignores rmSync maxRetries). If the root stays busy, report what still holds it.
+    const deadline = performance.now() + 5_000;
     for (;;) {
       try { rmSync(root, { recursive: true, force: true }); break; }
       catch (error) {
-        if (!['EBUSY', 'EPERM'].includes((error as NodeJS.ErrnoException).code ?? '') || performance.now() > deadline) throw error;
+        if (!['EBUSY', 'EPERM'].includes((error as NodeJS.ErrnoException).code ?? '')) throw error;
+        if (performance.now() > deadline) throw new Error(`fixture root still busy: ${holders(root)}`, { cause: error });
         Bun.sleepSync(250);
       }
     }
