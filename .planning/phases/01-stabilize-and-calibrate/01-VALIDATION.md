@@ -2,7 +2,7 @@
 phase: 1
 slug: stabilize-and-calibrate
 status: draft
-nyquist_compliant: false
+nyquist_compliant: true
 wave_0_complete: false
 created: 2026-12-12
 ---
@@ -55,6 +55,38 @@ The planner fills in the task rows. The requirement-level map below comes from 0
 | STAB-08 | The launcher passes the token and reopens with it | integration | `bun test ./tests/dashboard-launcher.test.ts` | ✅ | ⬜ pending |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
+
+### Task rows
+
+| Plan / Task | Requirement | Automated Command |
+|-------------|-------------|-------------------|
+| 01-01 T1 | STAB-05 | human legitimacy check (arch) |
+| 01-01 T2 | STAB-05 | `uv lock --check --project research` + import smoke |
+| 01-02 T1 | STAB-03 | discover `-p "test_collect_lighter_free_depth.py"` and `-p "test_combine_lighter_depth_archives.py"` |
+| 01-02 T2 | STAB-03 | discover `-p "test_protocol_pins.py"` |
+| 01-03 T1 | STAB-08 | `bun test ./tests/operator-session.test.ts` |
+| 01-03 T2 | STAB-08 | `bun test ./tests/operator-session-http.test.ts ./tests/http.test.ts ./tests/agent-workbench-actions.test.ts` |
+| 01-04 T1 | STAB-08 | `bun test ./tests/web-operator-session.test.ts` + typecheck + build |
+| 01-04 T2 | STAB-08 | `bun run test:e2e` |
+| 01-05 T1 | STAB-08 | `bun test ./tests/dashboard-launcher.test.ts` (Windows) |
+| 01-05 T2 | STAB-08 | grep checks on docs |
+| 01-05 T3 | STAB-08 | human desktop check |
+| 01-06 T1 | STAB-07 | `gitleaks git . --exit-code 1` + planted-key exit 3 |
+| 01-06 T2 | STAB-04 | Dockerfile/README Bun grep |
+| 01-06 T3 | STAB-01, STAB-02 | workflow YAML structural parse |
+| 01-07 T1 | STAB-06 | plan JSON parse + LF sha |
+| 01-07 T2 | STAB-06 | `bun test ./tests/stage-a-null-dgp.test.ts` |
+| 01-07 T3 | STAB-06 | harness smoke run |
+| 01-08 T1-T2 | STAB-01, STAB-02 | `gh run list` conclusion success on both legs |
+| 01-09 T1 | STAB-06 | receipt has 600 rows |
+| 01-09 T2 | STAB-06 | `bun test ./tests/stage-a-null-diagnosis.test.ts` |
+| 01-10 T1 | STAB-06 | `bun test ./tests/btc-stage-a-calibration.test.ts` (tighten branch) |
+| 01-10 T2 | STAB-06 | decision file consistency check |
+| 01-11 T1-T2 | STAB-06 | `bun test ./tests/btc-stage-a.test.ts`; workbench `bun test ./test` (v2 branch) |
+| 01-12 T1-T2 | STAB-06 | `gh run list --workflow "Null calibration"` success |
+| 01-13 T1-T2 | STAB-01 | protection readback; probe PR BLOCKED |
+
+
 
 ---
 

@@ -52,7 +52,21 @@ Decimal phases appear between their surrounding integers in numeric order.
   3. The 3 previously failing Python research tests pass, and the protocol re-pin policy is written down in the repo.
   4. The CI null-calibration job over 200 synthetic null families reports a Stage A false-pass rate at or below 5%, and the cause of the old 14.5–17.5% excess is documented.
   5. A planted test key fails the CI secret scan, and an HTTP call that tries to arm, halt, flatten or change limits without a valid session token is rejected.
-**Plans**: TBD
+**Plans**: 13 plans
+Plans:
+- [ ] 01-01-PLAN.md — Hashed uv research environment (Python 3.12) with arch legitimacy checkpoint
+- [ ] 01-02-PLAN.md — Fix the two path-alias tests; pin ledger, pin audit test and re-pin policy
+- [ ] 01-03-PLAN.md — Operator session module and default-deny POST guard in the server
+- [ ] 01-04-PLAN.md — Browser token capture, header on every POST, e2e token flow
+- [ ] 01-05-PLAN.md — Windows launcher and helper scripts carry the token; docs; desktop check
+- [ ] 01-06-PLAN.md — CI matrix (Linux + Windows, four suites), gitleaks scan, Bun 1.4.4 pins, delete uptill.txt
+- [ ] 01-07-PLAN.md — Pre-registered null-calibration plan, DGP generators and measurement harness
+- [ ] 01-08-PLAN.md — Push, first CI runs, cross-OS triage to green, failure probe
+- [ ] 01-09-PLAN.md — Measure the real gate on 3 x 200 nulls, diagnose, decide, fix cadence
+- [ ] 01-10-PLAN.md — Conditional: versioned v2 conjunctive gate, never-loosen property test, confirmation
+- [ ] 01-11-PLAN.md — Conditional: wire v2 into the Stage A runner and workbench job
+- [ ] 01-12-PLAN.md — Null-calibration CI workflow and first successful run
+- [ ] 01-13-PLAN.md — Branch protection on main via gh, blocked-merge probe PR
 **Research**: The calibration excess has a confirmed size but an unknown cause. Diagnose it before changing the gate. Research also suggests disabling LangSmith tracing here (not a tracked requirement).
 **Handoff notes**: Known issues are listed in `.planning/codebase/CONCERNS.md`. The failing tests are in `collect_lighter_free_depth`, `combine_lighter_depth_archives` (path alias) and `item43_locked_replication` (stale `src/btc-stage-a.ts` pin). CI today runs only `bun run check`.
 
