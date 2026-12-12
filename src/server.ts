@@ -37,6 +37,9 @@ import { readBtcDatasetCatalog } from './btc-dataset-catalog';
 import { readBtcResearchReplay } from './btc-research-replay';
 import { readBtcTradeFlowEvidence } from './btc-trade-flow-evidence';
 import { registeredFleetReplay, registeredLegacyBacktest } from './research-trial-lanes';
+import { createOperatorSession, OPERATOR_HEADER } from './operator-session';
+// First statement: reads and removes ALGORY_OPERATOR_TOKEN before any child process or service exists.
+const operatorSession = createOperatorSession();
 mkdirSync('data', { recursive: true });
 const store = new Store('data/terminal.sqlite');
 // Fixed lab root (server cwd data/lab); requests only ever supply a validated workspace NAME.
@@ -147,6 +150,7 @@ const server = Bun.serve({
         }
         if (req.method === 'POST') {
           if (![origin, `http://localhost:${port}`].includes(req.headers.get('origin') || '') || !req.headers.get('content-type')?.startsWith('application/json')) return json({ error: 'Same-origin JSON requests required' }, 403);
+          if (!operatorSession.verify(req.headers.get(OPERATOR_HEADER))) return json({ error: 'Operator session token required. Open the dashboard from the launcher to get an operator session.' }, 401);
           // Synthetic Workbench fixture actions: bounded body (4 KiB), typed actions, fixed subprocess.
           if (url.pathname === '/api/agents/workbench/actions') {
             try { return json(await workbenchActions.execute(await readBoundedJson(req)), 200); }
@@ -320,3 +324,4 @@ const server = Bun.serve({
   }
 });
 console.log(`A Bot and a Dream: http://127.0.0.1:${server.port} — PAPER ONLY (port ${server.port})`);
+console.log(operatorSession.bannerLine(Number(server.port),process.stdout.isTTY === true));

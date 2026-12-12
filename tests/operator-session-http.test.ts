@@ -33,14 +33,14 @@ test('every state-changing POST requires the operator token and the token never 
     for (let i = 0; i < 200; i++) { try { ready = (await fetch(base + '/api/health')).ok; } catch {} if (ready) break; await Bun.sleep(50); }
     expect(ready).toBe(true);
     for (const route of STATE_CHANGING) {
-      for (const headers of [{}, { 'X-Algory-Operator': wrong }, { 'X-Algory-Operator': '' }, { 'X-Algory-Operator': token.slice(1) }]) {
+      for (const headers of [{}, { 'X-Algory-Operator': wrong }, { 'X-Algory-Operator': '' }, { 'X-Algory-Operator': token.slice(1) }] as Record<string, string>[]) {
         const response = await post(route, headers);
         expect({ route, status: response.status }).toEqual({ route, status: 401 });
         expect(JSON.parse(await text(response)).error).toStartWith('Operator session token required');
       }
     }
     // The Origin/content-type 403 stays first, with or without a token.
-    for (const headers of [{}, { 'X-Algory-Operator': token }]) {
+    for (const headers of [{}, { 'X-Algory-Operator': token }] as Record<string, string>[]) {
       const crossSite = await post('halt', headers, 'https://attacker.example');
       expect(crossSite.status).toBe(403); expect(JSON.parse(await text(crossSite)).error).toBe('Same-origin JSON requests required');
     }

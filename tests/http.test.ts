@@ -3,9 +3,10 @@ import { randomBytes } from 'node:crypto';
 import { defaultConfig } from '../src/domain';
 test('HTTP boundary, backtest, promotion and durable halt workflow', async () => {
   // Isolated working directory keeps integration state away from operator data.
-  const { mkdtempSync, rmSync } = await import('node:fs');
+  const { mkdtempSync, realpathSync, rmSync } = await import('node:fs');
   const { tmpdir } = await import('node:os'); const { join, resolve } = await import('node:path');
-  const dir = mkdtempSync(join(tmpdir(), 'dream-http-'));
+  // Resolved scratch root: an 8.3 short-name TEMP would trip the server's path-alias guard.
+  const dir = mkdtempSync(join(realpathSync.native(tmpdir()), 'dream-http-'));
   const port = 18000 + Math.floor(Math.random() * 10000), base = `http://127.0.0.1:${port}`;
   const operatorToken = randomBytes(32).toString('base64url');
   const proc = Bun.spawn([process.execPath, '--preload', resolve('e2e/market-preload.ts'), resolve('src/server.ts')], { cwd: dir, env: { ...process.env, PORT: String(port), ALGORY_OPERATOR_TOKEN: operatorToken }, stdout: 'ignore', stderr: 'pipe' });
