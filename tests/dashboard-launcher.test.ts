@@ -31,7 +31,14 @@ test.skipIf(process.platform !== 'win32')('Windows launcher starts/stops only it
   const port = probe.port!;
   const runtime = join(root, 'data', 'dashboard-launcher');
   const tokenPath = join(runtime, `operator-token-${port}.json`);
-  const run = (action: string) => Bun.spawnSync(['powershell.exe', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', script, '-Action', action, '-Port', String(port), '-NoBrowser'], { stdout: 'pipe', stderr: 'pipe', timeout: 60000 });
+  // Output goes to files, not pipes: a cold Start's Start-Process hands the launcher's inheritable handles to the
+  // long-lived server, so a captured pipe would not reach EOF until the server exits (spawnSync would wait for its timeout).
+  let runs = 0;
+  const run = (action: string) => {
+    const out = join(root, `run-${++runs}.stdout`), err = join(root, `run-${runs}.stderr`);
+    const result = Bun.spawnSync(['powershell.exe', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', script, '-Action', action, '-Port', String(port), '-NoBrowser'], { stdout: Bun.file(out), stderr: Bun.file(err), timeout: 60000 });
+    return { exitCode: result.exitCode, stdout: readFileSync(out), stderr: readFileSync(err) };
+  };
   const readToken = () => powershell(`. ${psQuote(helper)}; $t = Read-OperatorToken -Runtime ${psQuote(runtime)} -Port ${port}; if ($t) { [Console]::Out.Write($t) }`).stdout.toString().trim();
   // Runs an action with Start-Process shadowed by a recorder, so no browser opens; returns the opened URLs.
   const opened = (action: string) => {
