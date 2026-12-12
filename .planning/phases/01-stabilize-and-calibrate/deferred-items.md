@@ -30,3 +30,9 @@ A fresh `core.autocrlf=true` clone of 9e31736 shows 19 files under `data/qualia-
 ## Found during 01-03: `tests/lighter-btc-candle-recorder.test.ts` is flaky on Windows
 
 Across three runs, different tests failed in this file each time ("permanent disk failure during the success footer...", "retains a failed, count-consistent capture after invalid JSON...", "a missing five-minute close cannot be hidden..."), and one run passed 27/27. The file does not touch the server or the operator session. Not changed.
+
+## Found during 01-06: follow-ups from the CI plan
+
+- **CLAUDE.md still describes the old Bun and pip facts.** Line 31 says `Dockerfile` uses `oven/bun:1.4.2` and README says 1.4.2; line 37 says pip with `research/requirements.txt`. Both are now wrong (Dockerfile and README say 1.4.4; the research env is `research/pyproject.toml` + `research/uv.lock`). The executor did not edit CLAUDE.md because it is the project instruction file; `.planning/codebase/STACK.md` has the corrected text to copy. Needs the operator's OK, or a regeneration from STACK.md.
+- **Dangling `uptill.txt` references.** `uptill.txt` was deleted (operator decision 2026-12-12). `docs/HANDOFF.md:54`, `docs/HANDOFF.md:86` and `docs/CLOUD_ACCEPTANCE.md:221` still point readers to it. The file is in git history before commit 74e02c0. `scripts/lighter-review-bundle.ts` still lists it in `explicitReviewFiles`; that is harmless because the bundle walks `git ls-files`.
+- **Windows long-path TEMP step in CI.** `.github/workflows/ci.yml` sets `TEMP`/`TMP` to a long path on the Windows leg before the Bun and Playwright suites, because of the 88 root tests above. Remove that step once the tests resolve their scratch roots.

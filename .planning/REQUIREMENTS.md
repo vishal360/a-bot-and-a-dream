@@ -12,10 +12,10 @@
 - [ ] **STAB-01**: CI runs the root Bun suite, the Workbench suite, the Python unittest suite and the Playwright suite on every push. Any failure blocks merge.
 - [ ] **STAB-02**: CI includes a Windows job alongside Linux, because the operator's machine is Windows and path-safety checks differ there.
 - [x] **STAB-03**: The 3 failing Python research tests pass. Two have a path-alias cause in `collect_lighter_free_depth` and `combine_lighter_depth_archives`. One has a stale `src/btc-stage-a.ts` protocol pin in `item43_locked_replication`. The re-pin policy is documented.
-- [ ] **STAB-04**: Bun is pinned to 1.4.4 everywhere: CI, Dockerfile and README.
+- [x] **STAB-04**: Bun is pinned to 1.4.4 everywhere: CI, Dockerfile and README.
 - [x] **STAB-05**: Python is 3.12 with a hashed `uv` lockfile. It pins `arch==8.0.0`, `duckdb==1.5.6`, `pandas<3`, statsmodels and nautilus_trader. A fresh clone reproduces the research environment with one command.
 - [ ] **STAB-06**: A null-calibration job runs in CI. Across 200 synthetic null families, the Stage A gate's false-pass rate is at or below 5%. The current 14.5–17.5% excess is diagnosed and fixed.
-- [ ] **STAB-07**: CI runs a secret scan and fails on any committed key, token or private key.
+- [x] **STAB-07**: CI runs a secret scan and fails on any committed key, token or private key.
 - [ ] **STAB-08**: Every state-changing server endpoint requires a per-session operator token. Unauthenticated HTTP calls cannot arm, halt, flatten or change limits.
 
 ### Venue Interface (VENUE)
@@ -220,10 +220,10 @@ Which phases cover which requirements. Updated during roadmap creation.
 | STAB-01 | Phase 1 | Pending |
 | STAB-02 | Phase 1 | Pending |
 | STAB-03 | Phase 1 | Complete |
-| STAB-04 | Phase 1 | Pending |
+| STAB-04 | Phase 1 | Complete |
 | STAB-05 | Phase 1 | Complete |
 | STAB-06 | Phase 1 | Pending |
-| STAB-07 | Phase 1 | Pending |
+| STAB-07 | Phase 1 | Complete |
 | STAB-08 | Phase 1 | In Progress (server side done in 01-03; client 01-04, launcher 01-05, e2e 01-14, fallback 01-15) |
 | VENUE-01 | Phase 2 | Pending |
 | VENUE-02 | Phase 2 | Pending |

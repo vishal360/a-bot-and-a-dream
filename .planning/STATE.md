@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Completed 01-03-PLAN.md
-last_updated: "2026-12-12T17:31:20.455Z"
+stopped_at: Completed 01-06-PLAN.md
+last_updated: "2026-12-12T17:41:45.111Z"
 last_activity: 2026-12-12
 progress:
   total_phases: 18
   completed_phases: 0
   total_plans: 16
-  completed_plans: 3
+  completed_plans: 4
   percent: 0
 ---
 
@@ -26,11 +26,11 @@ See: .planning/PROJECT.md (updated 2026-12-12)
 ## Current Position
 
 Phase: 1 of 18 (Stabilize and Calibrate)
-Plan: 3 of 16 in current phase
+Plan: 4 of 16 in current phase
 Status: Ready to execute
 Last activity: 2026-12-12
 
-Progress: [██░░░░░░░░] 19%
+Progress: [███░░░░░░░] 25%
 
 ## Performance Metrics
 
@@ -55,6 +55,7 @@ Progress: [██░░░░░░░░] 19%
 | Phase 01 P01 | 6min | 2 tasks | 3 files |
 | Phase 01 P02 | 15 min | 2 tasks | 5 files |
 | Phase 01 P03 | 45min | 2 tasks | 7 files |
+| Phase 01 P06 | 10 min | 3 tasks | 10 files |
 
 ## Accumulated Context
 
@@ -74,6 +75,8 @@ Recent decisions affecting current work:
 - [Phase 01]: Pin audit stays strict: research/test_protocol_pins.py fails on unledgered drift; sourcePins raw bytes, pins/workerSourceLfSha256/sourceLfPins CRLF->LF
 - [Phase 01]: Operator token: supplied ALGORY_OPERATOR_TOKEN over 256 chars is refused at startup because verify() refuses headers over 256 chars
 - [Phase 01]: Operator token: dashboard UI POSTs return 401 until plan 01-04 ships header delivery; e2e specs fail until plan 01-14
+- [Phase 01]: Windows CI leg sets a resolved long-path TEMP/TMP via GITHUB_ENV before the Bun and Playwright suites; Python suites run first under the runner's 8.3 TEMP
+- [Phase 01]: ALGORY_VERIFY_REAL_BTC_WORKER stays unset in Phase 1 CI; null calibration covers the real worker
 
 ### Pending Todos
 
@@ -98,6 +101,6 @@ Items acknowledged and carried forward from previous milestone close:
 
 ## Session Continuity
 
-Last session: 2026-12-12T17:31:20.448Z
-Stopped at: Completed 01-03-PLAN.md
+Last session: 2026-12-12T17:41:45.104Z
+Stopped at: Completed 01-06-PLAN.md
 Resume file: None
