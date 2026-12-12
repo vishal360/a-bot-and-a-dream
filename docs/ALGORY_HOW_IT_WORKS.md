@@ -175,8 +175,17 @@ Where model strength matters, from most to least:
 | Claude Haiku 5.5 | $0.10 / $0.50 (prompts up to 100K) | $0.001 | ~$2 |
 | Claude Sonnet 5.5 | $2 / $10 | $0.027 | ~$38 |
 | Claude Opus 5.5 | $4 / $20 | $0.054 | ~$76 |
+| Gemini 3.8 Flash | $0.75 / $3.75 until 2026-12-31, then $1.50 / $7.50 | $0.010 → $0.020 | ~$14 → ~$28 |
+| Gemini 4 Hydrogen | $1.50 / $7.50 | $0.020 | ~$28 |
+| Gemini 4 Neon | $3 / $15 | $0.041 | ~$57 |
+| Gemini 4 Carbon / Argon | $4 / $20 | $0.054 | ~$76 |
+| DeepSeek V4.1 Flash | $0.15 / $0.60 off-peak, double at peak | $0.002–0.004 | ~$3–5 |
+| DeepSeek V4 Pro | $0.66 / $1.98 off-peak, double at peak | $0.007–0.014 | ~$10–19 |
+| Qwen3.8-Max (International) | $2 / $6 | $0.021 | ~$29 |
 
-Claude prices are Anthropic's first-party API rates, checked 2026-12-12. A Claude API key is billed separately from Claude subscriptions and from the Google credit.
+Claude prices are Anthropic's first-party API rates, checked 2026-12-12. Gemini 4, DeepSeek and Qwen prices come from third-party pricing guides in December 2026 and should be confirmed on each provider's own page before choosing. The Google Pro credit pays only for Gemini. Claude, DeepSeek and Qwen each need their own API key and are billed separately.
+
+**Switching models.** Every agent role names its provider and model in config, so any role can be switched without code changes. The router has adapters for Gemini and for OpenAI-compatible APIs such as DeepSeek and Qwen. Every response is checked locally against the same schema whichever provider answered. A new reviewer model must pass the reviewer benchmark before it takes the role. (`AGENT-09`) Running the two trade reviewers on different model families also lowers the chance that both make the same mistake.
 
 **Recommendation: tier the models and let measurement decide.**
 
