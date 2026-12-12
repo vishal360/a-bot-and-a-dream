@@ -34,6 +34,10 @@ It also requires a per-session operator token for every state-changing server en
 - **Merge blocking:** Claude sets up branch protection on `main` of `vishal360/a-bot-and-a-dream` with the gh CLI, requiring the CI checks to pass. Admin direct pushes stay allowed unless the operator says otherwise.
 - **`uptill.txt`:** delete the stale tracked file in this phase. It remains recoverable from git history.
 
+### Operator decisions after plan check (2026-12-12)
+- **Launcher token storage:** the Windows launcher may store the operator token only DPAPI-encrypted (`ConvertFrom-SecureString`, CurrentUser scope), in a file whose ACL is restricted to the current user. It is never stored in plain text. The server never persists or logs the token, and removes `ALGORY_OPERATOR_TOKEN` from `process.env` after reading it, so child processes don't inherit it.
+- **Gate tightening and old frozen studies:** if calibration shows a fix is needed, wiring the calibrated gate into the Stage A runner changes the engine identity. Old frozen plans and reports would then fail closed on the new code and verify only on their archived checkout. Before applying it, Claude must list every affected frozen Stage A plan (under `data/funding-evidence/` and `data/item58-*`), including any with unopened confirmation holdouts, and get the operator's explicit approval. The engine-identity check itself must never be weakened. The engine move is recorded in `research/protocol_pin_ledger.json` and `docs/PROTOCOL_PINS.md`.
+
 ### Claude's Discretion
 Implementation choices not listed above are at Claude's discretion: CI layout, scanner choice, uv project layout and token mechanism. Base them on the research, codebase conventions and the ROADMAP success criteria.
 
