@@ -70,7 +70,7 @@ Plans:
 **Wave 2** *(blocked on Wave 1 completion)*
 
 - [x] 01-04-PLAN.md — Browser token capture and header on every POST, with a static guard
-- [ ] 01-09-PLAN.md — Measure the real gate on 3 x 200 nulls, diagnose, decide, fix cadence
+- [x] 01-09-PLAN.md — Measure the real gate on 3 x 200 nulls, diagnose, decide, fix cadence
 
 **Wave 3** *(blocked on Wave 2 completion)*
 
@@ -392,7 +392,7 @@ Parallel opportunities (dependencies allow them): Phase 7 alongside Phases 5–6
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Stabilize and Calibrate | 7/16 | In Progress|  |
+| 1. Stabilize and Calibrate | 8/16 | In Progress|  |
 | 2. Venue Contract and Lighter Adapter | 0/TBD | Not started | - |
 | 3. Market-Agnostic Core | 0/TBD | Not started | - |
 | 4. Multi-Market Recording and Dataset Catalog | 0/TBD | Not started | - |

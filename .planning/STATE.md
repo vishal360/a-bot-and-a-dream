@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Completed 01-14-PLAN.md
-last_updated: "2026-12-12T18:23:05.492Z"
+stopped_at: Completed 01-09-PLAN.md
+last_updated: "2026-12-12T18:29:02.220Z"
 last_activity: 2026-12-12
 progress:
   total_phases: 18
   completed_phases: 0
   total_plans: 16
-  completed_plans: 7
+  completed_plans: 8
   percent: 0
 ---
 
@@ -26,11 +26,11 @@ See: .planning/PROJECT.md (updated 2026-12-12)
 ## Current Position
 
 Phase: 1 of 18 (Stabilize and Calibrate)
-Plan: 7 of 16 in current phase
+Plan: 8 of 16 in current phase
 Status: Ready to execute
 Last activity: 2026-12-12
 
-Progress: [████░░░░░░] 44%
+Progress: [█████░░░░░] 50%
 
 ## Performance Metrics
 
@@ -59,6 +59,7 @@ Progress: [████░░░░░░] 44%
 | Phase 01 P07 | 25 min | 3 tasks | 4 files |
 | Phase 01 P04 | 8 min | 2 tasks | 12 files |
 | Phase 01 P14 | 13 min | 2 tasks | 10 files |
+| Phase 01 P09 | 75min | 2 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -86,6 +87,9 @@ Recent decisions affecting current work:
 - [Phase 01]: Static POST guard in tests/web-operator-session.test.ts accepts only fetch( or api( callees for method: 'POST', so a new wrapper fails until reviewed
 - [Phase 01]: e2e operator token is randomBytes(32) base64url minted once per Playwright worker; servers restarted within a spec reuse it
 - [Phase 01]: Foreign-Origin 403 e2e requests also carry the operator header so they keep testing the Origin gate
+- [Phase 01]: Stage A null calibration: no gate change; base gate false passes iid 0/200, dependent-residual 0/200, volatility-regimes 1/200 (limit 10/200); plans 01-10 and 01-11 not needed
+- [Phase 01]: Null-calibration CI cadence is path-filtered-nightly: measured summed compute 8,406,495 ms (140 min) exceeds the pre-registered 10-minute rule
+- [Phase 01]: The 14.5-17.5% figure is the item-43 worker stress study, not the production gate; production bootstrap SD ratios are 0.555-1.017, but the two-lane conjunction and cost-5 drag keep the family false-pass rate low
 
 ### Pending Todos
 
@@ -110,6 +114,6 @@ Items acknowledged and carried forward from previous milestone close:
 
 ## Session Continuity
 
-Last session: 2026-12-12T18:23:05.484Z
-Stopped at: Completed 01-14-PLAN.md
+Last session: 2026-12-12T18:29:02.212Z
+Stopped at: Completed 01-09-PLAN.md
 Resume file: None
