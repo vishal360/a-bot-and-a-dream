@@ -3,8 +3,8 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Completed 01-05-PLAN.md (A3 failed; 01-15 triggered)
-last_updated: "2026-12-12T19:19:02.098Z"
+stopped_at: "01-15 Task 3 checkpoint: operator desktop check of the ?bootstrap= flow (Tasks 1-2 committed b3f907f)"
+last_updated: "2026-12-12T19:41:56.041Z"
 last_activity: 2026-12-12
 progress:
   total_phases: 18
@@ -117,6 +117,6 @@ Items acknowledged and carried forward from previous milestone close:
 
 ## Session Continuity
 
-Last session: 2026-12-12T19:19:02.089Z
-Stopped at: Completed 01-05-PLAN.md (A3 failed; 01-15 triggered)
-Resume file: None
+Last session: 2026-12-12T19:41:56.030Z
+Stopped at: 01-15 Task 3 checkpoint: operator desktop check of the ?bootstrap= flow (Tasks 1-2 committed b3f907f)
+Resume file: .planning/phases/01-stabilize-and-calibrate/01-15-PLAN.md
