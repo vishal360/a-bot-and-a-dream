@@ -533,3 +533,82 @@ Replay the retained fixture from the repository root:
 ```powershell
 & data/btc-statistics-test-env/Scripts/python.exe -B research/item66_shadow_priced_uncertainty.py replay data/item66-shadow-missing-usage e22123d8d5638e1297600da724cd9d2c0cac83aeaa68850666213810dc500589 missingUsage
 ```
+
+## Stage A null calibration (Phase 1, 2026-12)
+
+This section measures the production Stage A gate on null tapes, explains where the older 14.5–17.5% figure came from, and records the decision. It was written from the receipt below before any change to the gate. No change was made: `src/btc-stage-a.ts` and `research/btc_trial_statistics.py` are unchanged.
+
+### Pre-registration
+
+The [plan](../research/stage_a_null_calibration_plan.json) was committed alone in `ec0316b` (2026-12-12), before any harness code existed. Its LF SHA-256 is `0aee8d2de9bd4b1357c0603e3cb02a7170a1b3a87ea8866e7180665f6e085e1b`, and the measurement CLI refuses to run against other plan bytes. The plan fixes the gate (`evaluateStageA` on the registered funded family `btc-hourly-trend-breadth-v1` and `btc-hourly-failed-auction-v1`, prior selectable count 2, so m = 4 and `confidenceBps` 9875; 90-day window from 2026-01-01; capital $10,000, 25 bps excess floor, 12% drawdown limit, bootstrap seed 20261205). It also fixes the PRNG, the three null processes, the seed sets, the endpoint (at most 10 false passes of 200 families per process), the diagnostics, the tightening procedure and the CI cadence rule. The measurement seed set (families 0–199) was run once; no shard crashed, so nothing was rerun.
+
+### The three null processes
+
+Every process has zero expected price drift: each five-minute substep multiplies the price by (1 + s) or (1 − s) with equal probability, so prices are a martingale and no price-reading rule has an edge before costs.
+
+- **iid:** s = 0.00173 (about 0.6% hourly SD), zero funding.
+- **dependent-residual:** prices exactly as iid. Funding is a 27-day moving sum of independent daily signs, so the funding residual's autocorrelation decays over 27 days, longer than both bootstrap blocks (7 and 14 days). The evaluated rules never read funding, and the funding stream is independent of prices, so the expected funding earned by a rule's position against its matched exposure is zero. This is the dependence stress the earlier worker study pointed at, built so the production rules can see it.
+- **volatility-regimes:** s switches between 0.000866 and 0.003464 with probability 1/240 per hour (mean regime length 10 days), zero funding. Volatility clusters but the drift stays zero.
+
+### Measured false passes (primary endpoint)
+
+A false pass is a family where `evaluateStageA(...).survivor !== null`. Intervals are 95% Wilson intervals.
+
+| Null process | False passes | Rate | Wilson 95% | Acceptance (≤ 10/200) |
+| --- | ---: | ---: | ---: | --- |
+| iid | 0/200 | 0.0% | 0.0–1.9% | met |
+| dependent-residual | 0/200 | 0.0% | 0.0–1.9% | met |
+| volatility-regimes | 1/200 | 0.5% | 0.1–2.8% | met |
+
+The one false pass is volatility-regimes family 129, with `btc-hourly-failed-auction-v1` as survivor at 14.5% exposure. 200 families cannot certify a 5% rate in general, but every upper bound here is below 3%.
+
+[Receipt](../research/stage_a_null_calibration_measurement_receipt.json): 600 rows (both rules, both cost-5 interval blocks, both lanes, with means and bounds), LF SHA-256 `fd2557175ce30b3dd1ec119e5dcd2a6be140d0bc40a587c656683316290b7623`. Runtime: Bun 1.4.4 on win32; statistics worker Python 3.12.16, arch 8.0.0, numpy 2.5.5 from `research/.venv`. Six shards ran in parallel on a 16-thread Windows 11 machine: wall time 1,412,640 ms (23.5 min), summed compute 8,406,495 ms (140.1 min, about 14 s per family). Reproduce with `bun scripts/stage-a-null-calibration.ts run --plan research/stage_a_null_calibration_plan.json --seed-set measurement --shard i/6 --out <temp file>` for i = 0–5, then `merge`; the rows are deterministic.
+
+### Pre-registered diagnostics
+
+These are descriptive and are not acceptance criteria. Computed by `bun scripts/stage-a-null-diagnosis.ts --receipt research/stage_a_null_calibration_measurement_receipt.json --plan research/stage_a_null_calibration_plan.json`.
+
+Per-rule marginal passes were 0/200 for both rules on iid and dependent-residual, and 0/200 (trend breadth) and 1/200 (failed auction) on volatility-regimes. The statistical criterion (both cost-5 interval verdicts `passed-criteria`, ignoring the point-excess, cycle, exposure and drawdown conditions) was met by 0, 0 and 1 families. So the non-interval conditions did not reject any family that the intervals passed. Trend breadth had too few closed cycles for an interval in 6, 8 and 5 families; those rows are excluded from the SD ratios below.
+
+The bootstrap SD ratio is the median over families of (mean − lower) / 2.4977, divided by the across-family sample SD of the mean. A ratio below 1 means the interval is narrower than the true sampling spread.
+
+| Null process | Rule | Flat, 7 d | Flat, 14 d | Funded hold, 7 d | Funded hold, 14 d |
+| --- | --- | ---: | ---: | ---: | ---: |
+| iid | trend breadth | 0.986 | 0.902 | 1.017 | 0.923 |
+| iid | failed auction | 0.941 | 0.845 | 0.909 | 0.816 |
+| dependent-residual | trend breadth | 0.653 | 0.618 | 0.831 | 0.752 |
+| dependent-residual | failed auction | 0.567 | 0.555 | 0.740 | 0.673 |
+| volatility-regimes | trend breadth | 0.887 | 0.800 | 0.870 | 0.772 |
+| volatility-regimes | failed auction | 0.988 | 0.893 | 0.981 | 0.887 |
+
+The horizon factor (families 0–99 at 180 and 360 days) applies only to a process over the acceptance limit, so it was not run.
+
+### Where the 14.5–17.5% figure came from
+
+The 14.5–17.5% figures are from the [bootstrap replication and block-length sensitivity study](#bootstrap-replication-and-block-length-sensitivity-item-43) above (`research/item43_bootstrap_sensitivity.py`). That study called the paired statistics worker directly on a hand-built stress process. It did not run the Stage A gate. Its settings differ from the production gate on every axis that matters for tail calibration:
+
+| Setting | Stress study (item 43) | Production Stage A gate |
+| --- | --- | --- |
+| Periods | hourly, 720 hours | daily, 90 days |
+| Mean block | 24 or 72 hours, one per cell | 7 and 14 days, both must pass |
+| Replications | 500 or 2,000 | 5,000 |
+| Members | 4 | 2 rules plus 2 prior selectable (m = 4) |
+| Confidence | 9750, one-sided (1.25% lower tail) | 9875 two-sided (0.625% lower tail) |
+| Floor | lower bound > 0 | lower bound > 25 bps of capital over the sample |
+| Lanes | one comparison per candidate | flat and funded hold, both must clear |
+| Costs | none | 5 and 10 bps scenarios, with cycle, exposure and drawdown conditions |
+| Process | 27-hour moving sum of ±1 signs, 12 h on/off | the null processes above, read by the real rule schedules |
+
+The study's own excess has two causes. First, the block bootstrap underestimates the SD of the mean: an exploratory check during Phase 1 research (not a receipt) found ratios of 0.83–0.84 on the stress process at both 24- and 72-hour blocks. A 17% SD shortfall turns a nominal 1.25% one-sided tail into about 3% per member, or roughly 12% per four-member family. Second, 500 replications leave about 6 draws in a 1.25% tail; going to 2,000 replications removed six null passes at 24 hours (17.5% to 14.5%).
+
+The production measurement confirms that the first mechanism is present under production settings. SD ratios are below 1 in most cells, lower for 14-day than 7-day blocks (about 6 effective blocks in 90 days), and lowest, 0.555–0.653, on the flat lane under the 27-day funding residual. A descriptive check on the receipt rows (not a pre-registered endpoint) shows the effect at the lane level: on dependent-residual, the failed-auction flat lane's lower bound cleared its floor in 10 of 200 families at each block (9 at both), about 5% against a nominal 0.625%. Such a narrow interval, applied to lane means centred about 0.26 SDs below zero, predicts roughly that rate.
+
+That shortfall did not reach the production gate's family rate. None of those 9 families cleared the funded-hold lane (1 of 200 families cleared it at any block, a different one), which nets out most of the funding residual because the benchmark holds the same exposure. The production gate also differs from the stress study in two more ways. All cost-5 lane means sit 0.26–1.03 across-family SDs below zero, because the null has no gross edge and the 5 bps cost is charged on every trade. And 5,000 replications leave about 31 draws in the 0.625% tail, so tail resolution is a much smaller factor than at 500. So the old figure is a property of the worker under the stress settings. It is not the production gate's false-pass rate.
+
+This also bounds what the measurement shows. It covers these two funded rules, these three processes and a 90-day horizon. A rule whose cost-adjusted null mean sits nearer zero, or a process whose dependence reaches both lanes, would expose the measured SD shortfall more directly. The CI job keeps this measurement running against any change to the Stage A or statistics paths.
+
+### Decision and next steps
+
+Under the pre-registered acceptance rule every process is at or below 10 of 200, so the outcome is **no gate change** ([decision file](../research/stage_a_null_calibration_decision.json): `decision` `no-gate-change`, `exceedingDgps` empty, `gateInForce` base gate on the measurement set). This is the outcome the plan registered for that case: the deliverable is this documented measurement plus a CI job, and the gate is not touched. The tightening procedure (k grid, confirmation sets) is not run, and plan 01-10's calibrated gate is not needed.
+
+The summed compute time, 140.1 minutes, exceeds the pre-registered 10-minute threshold. The cadence is therefore `path-filtered-nightly`: the CI job runs the base gate on the measurement set on changes to Stage A or statistics paths, nightly and on manual dispatch, and is not a required check. The single-process smoke rate from plan 01-07 (11.3 s per family, about 113 minutes for 600) leads to the same cadence, so the result does not depend on shard contention.

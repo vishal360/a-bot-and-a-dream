@@ -1,0 +1,41 @@
+{
+  "cadence": "path-filtered-nightly",
+  "confirmation": null,
+  "decision": "no-gate-change",
+  "exceedingDgps": [],
+  "gateInForce": {
+    "gate": "base",
+    "seedSet": "measurement"
+  },
+  "inflation": null,
+  "measuredComputeMs": 8406495,
+  "measurement": {
+    "dependent-residual": {
+      "falsePasses": 0,
+      "families": 200,
+      "wilson95": [
+        0,
+        0.018845326668962936
+      ]
+    },
+    "iid": {
+      "falsePasses": 0,
+      "families": 200,
+      "wilson95": [
+        0,
+        0.018845326668962936
+      ]
+    },
+    "volatility-regimes": {
+      "falsePasses": 1,
+      "families": 200,
+      "wilson95": [
+        0.0008831687058453754,
+        0.02777370469642793
+      ]
+    }
+  },
+  "measurementReceiptLfSha256": "fd2557175ce30b3dd1ec119e5dcd2a6be140d0bc40a587c656683316290b7623",
+  "planLfSha256": "0aee8d2de9bd4b1357c0603e3cb02a7170a1b3a87ea8866e7180665f6e085e1b",
+  "schema": "algory-stage-a-null-calibration-decision-v1"
+}
