@@ -52,7 +52,7 @@ Decimal phases appear between their surrounding integers in numeric order.
   3. The 3 previously failing Python research tests pass, and the protocol re-pin policy is written down in the repo.
   4. The CI null-calibration job over 200 synthetic null families reports a Stage A false-pass rate at or below 5%, and the cause of the old 14.5–17.5% excess is documented.
   5. A planted test key fails the CI secret scan, and an HTTP call that tries to arm, halt, flatten or change limits without a valid session token is rejected.
-**Plans**: 15 plans
+**Plans**: 16 plans
 Plans:
 - [ ] 01-01-PLAN.md — Hashed uv research environment (Python 3.12) with arch legitimacy checkpoint
 - [ ] 01-02-PLAN.md — Fix the two path-alias tests; pin ledger, pin audit test and re-pin policy
@@ -69,6 +69,7 @@ Plans:
 - [ ] 01-13-PLAN.md — Branch protection on main via gh, blocked-merge probe PR
 - [ ] 01-14-PLAN.md — e2e suite runs the operator-token flow (split from 01-04), smoke spec first
 - [ ] 01-15-PLAN.md — Conditional: one-time ?bootstrap= exchange if the browser drops the #operator= fragment (A3 failed)
+- [ ] 01-16-PLAN.md — Conditional: sealed Stage A report readers (workbench evidence, brief, review) accept the calibrated verdict
 **Research**: The calibration excess has a confirmed size but an unknown cause. Diagnose it before changing the gate. Research also suggests disabling LangSmith tracing here (not a tracked requirement).
 **Handoff notes**: Known issues are listed in `.planning/codebase/CONCERNS.md`. The failing tests are in `collect_lighter_free_depth`, `combine_lighter_depth_archives` (path alias) and `item43_locked_replication` (stale `src/btc-stage-a.ts` pin). CI today runs only `bun run check`.
 
