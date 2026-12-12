@@ -85,3 +85,14 @@ None.
 
 - FOUND: research/test_protocol_pins.py, research/protocol_pin_ledger.json, docs/PROTOCOL_PINS.md, research/test_collect_lighter_free_depth.py, research/test_combine_lighter_depth_archives.py, .planning/phases/01-stabilize-and-calibrate/deferred-items.md
 - FOUND commits: 5c9e002, 08ccfc8, 08b108b
+
+## Follow-up: gitattributes fix (operator-approved)
+
+Resolves the deferred "item-43 plan-hash constants do not reproduce on fresh clones" issue above. Scope came from the operator decision recorded in `01-CONTEXT.md`.
+
+- **Commit:** 9e31736 `fix(01-02): store item-43 plan bytes exactly via gitattributes (operator-approved)`
+- **`.gitattributes`:** added exactly four lines and changed no other line. `research/item43_after_cost_power_plan.json text eol=lf` and `research/item43_prior_adjustment_plan.json text eol=lf` are in the locked-study `eol=lf` block. `research/item43_campaign_null_plan.json -text` and `research/item43_selection_null_plan.json -text` sit after the existing mixed-endings `-text` entries.
+- **Blobs:** `git add --renormalize` on the four plans. The two `-text` blobs now hash to `PLAN_PIN` b328d373... and b70d89f2... (before: f1b7aead... and 45bd14b1... LF blobs). The two `eol=lf` blobs were already LF and already equal `PLAN_SHA` bf90b2bc... and `PLAN` 9521897d..., so they were not re-staged as changes.
+- **Verification:** before the change, the working-tree bytes of the two mixed plans matched `../scratch-0102/mixed-bytes-backup/` and their pins. After it, the sha256 of all 8 files (4 plans, 4 modules) was unchanged, `git diff` on the `.py` files was empty, and the `.gitattributes` diff was the 4 added lines only. On fresh clones of 9e31736 (`core.autocrlf=false` and `core.autocrlf=true`), all four plans hashed to their pins and `python -B -m unittest research.test_protocol_pins` (research venv) passed 5/5 in both.
+- **Note:** the existing comment above the `-text` group still says "These two retained sources have mixed endings", and the group now holds four entries. The comment was left as is because the approved scope allowed no other line changes.
+- **Out of scope, logged:** a `core.autocrlf=true` clone shows 19 pre-existing "modified" files under `data/qualia-audit-20261204-23cce2d5/` (nested archive `.gitattributes`). See `deferred-items.md`.

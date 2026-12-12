@@ -4,7 +4,7 @@ milestone: v1.0
 milestone_name: milestone
 status: executing
 stopped_at: Completed 01-02-PLAN.md
-last_updated: "2026-12-12T15:19:27.330Z"
+last_updated: "2026-12-12T17:13:36.507Z"
 last_activity: 2026-12-12
 progress:
   total_phases: 18
@@ -84,7 +84,6 @@ None yet.
 - Phase 13: no evidence yet that any family has an edge. Three survivors may not be reachable. Gates must not be lowered to hit the count.
 - Phase 8: about $10/month buys roughly 490 `gemini-3.8-flash` calls after 2027-01-01. Confirm how Pro credits are drawn.
 - Research flags (run research before planning): Phases 2, 3, 5, 7, 11, 17.
-- Four item-43 plan-hash constants (campaign_null, selection_null, after_cost_power, prior_adjustment) fail on fresh clones; .gitattributes fix needs operator decision before 01-08 CI triage (see deferred-items.md)
 
 ## Deferred Items
 

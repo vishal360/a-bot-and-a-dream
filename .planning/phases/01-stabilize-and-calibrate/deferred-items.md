@@ -2,6 +2,8 @@
 
 ## From 01-02: item-43 plan-hash constants do not reproduce on fresh clones
 
+**Status: RESOLVED in commit 9e31736 (operator-approved, 2026-12-12).** `.gitattributes` gained exactly the four suggested lines, and the two `-text` plans were renormalized so their blobs hold the pinned mixed bytes. The `eol=lf` plans already had LF blobs equal to their pins. Working-tree bytes and every `PLAN_*` constant are unchanged. `research.test_protocol_pins` passes 5/5 on fresh clones of 9e31736 with `core.autocrlf=false` and `core.autocrlf=true`.
+
 Found by `research/test_protocol_pins.py::test_plan_sha_constants_match_plan_bytes`. It passes in the current working copy and fails on fresh clones. Verified on 2026-12-12 with two local clones of HEAD 08b108b.
 
 | Module constant | Plan file | `.gitattributes` | Linux clone (LF) | Windows clone (`core.autocrlf=true`) |
@@ -16,3 +18,7 @@ Cause: these modules hash raw plan bytes, but the plan files have no eol attribu
 Effect: on any fresh clone these study CLIs refuse their own plans, and the pin audit fails on the CI matrix that 01-06 adds.
 
 Suggested fix (operator decision, it changes `.gitattributes`, which 01-02 was not allowed to touch): add `research/item43_campaign_null_plan.json -text` and `research/item43_selection_null_plan.json -text`, then `git add --renormalize` those two files so the blobs store the exact mixed bytes. Add `text eol=lf` for `research/item43_after_cost_power_plan.json` and `research/item43_prior_adjustment_plan.json`. Working bytes and every `PLAN_*` constant stay unchanged. Then re-run the audit on both fresh-clone settings. This must land before 01-08's CI triage.
+
+## Found during the item-43 gitattributes follow-up: Qualia archive files show as modified on a `core.autocrlf=true` clone
+
+A fresh `core.autocrlf=true` clone of 9e31736 shows 19 files under `data/qualia-audit-20261204-23cce2d5/` as modified right after checkout (for example `.../upstream/package.json`, `i/crlf w/crlf attr/text eol=crlf`). The nested `.gitattributes` inside the archive applies `text eol=crlf` to blobs that are stored with CRLF, so git reports them as needing renormalization. The `core.autocrlf=false` clone was clean. This predates the follow-up (archive added in 4b81ca8) and does not affect `research.test_protocol_pins`. Out of scope; not changed. It may matter for any CI step that checks for a clean tree on Windows.
