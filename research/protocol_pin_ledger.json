@@ -1,0 +1,22 @@
+{
+  "schema": "algory-protocol-pin-ledger-v1",
+  "entries": [
+    {
+      "id": "item43-locked-replication-btc-stage-a-engine-moved",
+      "recordedAt": "2026-12-12",
+      "plan": "research/item43_locked_replication_plan.json",
+      "dependency": "src/btc-stage-a.ts",
+      "pinnedSha256": "c910493d05f88dcf367d7fe6a9381ce7f24b13f6d839e893fb3ea1e70137d799",
+      "currentSha256": "fa7d42705f497d424e7cca72d6cf35cca29c18ef03516136197e10c9d8b29c58",
+      "status": "closed-study-engine-moved",
+      "classification": "additive; not protocol-relevant for the study's registered rules",
+      "rationale": [
+        "Six new rule families (DIP, RELIEF, BREAKOUT6, BREAKOUT3, SQUEEZE, STRONG_CLOSE) were added to STAGE_A_RULES; every one requires tape.market === 'lighter-btc-1' and none is a rule registered by the item-43 study.",
+        "StageAPolicy gained an optional maximumBlockExposureDriftBps with exposureBlocks(); when the field is absent, passed is unchanged (exposureDrift?.withinLimit !== false is true) and the output object is unchanged.",
+        "simulate() gained an optional hourlyExposure accumulator that has no effect on results."
+      ],
+      "consequence": "The closed study's lock and run CLIs keep refusing the moved engine; no in-place re-pin",
+      "decidedBy": "operator decision 2026-12-12, .planning/phases/01-stabilize-and-calibrate/01-CONTEXT.md"
+    }
+  ]
+}
