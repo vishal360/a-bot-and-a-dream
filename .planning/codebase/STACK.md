@@ -15,7 +15,7 @@
 ## Runtime
 
 **Environment:**
-- Bun 1.4.4 (CI `.github/workflows/ci.yml` uses `bun-version: '1.4.4'`; `Dockerfile` uses `oven/bun:1.4.2`; README says tested with 1.4.2). Server is run directly by Bun (`bun run src/server.ts`), no Node build step for the backend.
+- Bun 1.4.4 everywhere it is pinned: CI `.github/workflows/ci.yml` (`bun-version: '1.4.4'`), `Dockerfile` (`oven/bun:1.4.4`) and README ("tested with 1.4.4"). Server is run directly by Bun (`bun run src/server.ts`), no Node build step for the backend.
 - Node APIs via `node:` imports (`node:crypto`, `node:fs`) under Bun. Bun built-ins: `Bun.serve`, `Bun.spawn`, `Bun.which`, `bun:sqlite` (`new Database(...)` in `src/store.ts`).
 - Python interpreter for research: venv at `research/.venv` (git-ignored); `ALGORY_RESEARCH_PYTHON` overrides, otherwise `Bun.which('python')` (`src/btc-statistics-worker.ts`).
 - Browser target for e2e: Microsoft Edge (`channel: 'msedge'`).
@@ -23,7 +23,7 @@
 **Package Manager:**
 - Bun (root): lockfile `bun.lock` present; install with `bun install --frozen-lockfile`.
 - npm (sub-project `research/workbench/`): `package-lock.json` present; CI runs `npm ci` there. It is also run with Bun (`bun run src/cli.ts`).
-- pip: `research/requirements.txt`, `research/requirements-reporting.txt`.
+- uv: `research/pyproject.toml` + `research/uv.lock` (authoritative; `uv sync --project research --locked --group reporting`). `research/requirements.txt` and `research/requirements-reporting.txt` stay byte-identical because their bytes are hashed into engine identities.
 
 ## Frameworks
 

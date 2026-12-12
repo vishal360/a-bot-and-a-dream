@@ -98,7 +98,7 @@ See [Operations guide](docs/OPERATIONS.md) for connection setup, accounting sema
 
 ## Run
 
-Install [Bun](https://bun.sh) (tested with 1.4.2), then from this project directory:
+Install [Bun](https://bun.sh) (tested with 1.4.4), then from this project directory:
 
 ```sh
 bun install --frozen-lockfile
@@ -117,6 +117,26 @@ It verifies activation, allocation rejection, partial fills, accounting, refresh
 restart-paused recovery and halted position closure. Mobile viewport testing is not
 verification on a physical phone or Safari. Screenshots and failure traces are saved
 under `test-results/`; the HTML report is under `playwright-report/`.
+
+### Research environment
+
+The Python research workers and their tests use a locked environment. Install
+[uv](https://docs.astral.sh/uv/) 0.13.15, then from the repository root run:
+
+```sh
+uv sync --project research --locked --group reporting
+```
+
+This creates `research/.venv` with Python 3.12 and the exact packages in
+`research/uv.lock`. The lock file is authoritative. `research/requirements.txt` is
+kept unchanged because its bytes are hashed into recorded engine identities; do not
+install from it. Run the Python tests with:
+
+```sh
+uv run --project research --locked python -B -m unittest discover -s research -p "test_*.py"
+```
+
+CI runs the same commands on Linux and Windows; see [CI](docs/CI.md).
 
 ## Included
 
