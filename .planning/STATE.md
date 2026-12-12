@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Completed 01-02-PLAN.md
-last_updated: "2026-12-12T17:13:36.507Z"
+stopped_at: Completed 01-03-PLAN.md
+last_updated: "2026-12-12T17:31:20.455Z"
 last_activity: 2026-12-12
 progress:
   total_phases: 18
   completed_phases: 0
   total_plans: 16
-  completed_plans: 2
+  completed_plans: 3
   percent: 0
 ---
 
@@ -26,11 +26,11 @@ See: .planning/PROJECT.md (updated 2026-12-12)
 ## Current Position
 
 Phase: 1 of 18 (Stabilize and Calibrate)
-Plan: 2 of 16 in current phase
+Plan: 3 of 16 in current phase
 Status: Ready to execute
 Last activity: 2026-12-12
 
-Progress: [█░░░░░░░░░] 13%
+Progress: [██░░░░░░░░] 19%
 
 ## Performance Metrics
 
@@ -54,6 +54,7 @@ Progress: [█░░░░░░░░░] 13%
 *Updated after each plan completion*
 | Phase 01 P01 | 6min | 2 tasks | 3 files |
 | Phase 01 P02 | 15 min | 2 tasks | 5 files |
+| Phase 01 P03 | 45min | 2 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -71,6 +72,8 @@ Recent decisions affecting current work:
 - [Phase 01]: arch 8.0.0 approved by operator as genuine bashtage/arch after PyPI check
 - [Phase 01]: item-43 src/btc-stage-a.ts pin divergence recorded as ledger entry closed-study-engine-moved; closed study plan, PLAN_SHA and receipt chain untouched
 - [Phase 01]: Pin audit stays strict: research/test_protocol_pins.py fails on unledgered drift; sourcePins raw bytes, pins/workerSourceLfSha256/sourceLfPins CRLF->LF
+- [Phase 01]: Operator token: supplied ALGORY_OPERATOR_TOKEN over 256 chars is refused at startup because verify() refuses headers over 256 chars
+- [Phase 01]: Operator token: dashboard UI POSTs return 401 until plan 01-04 ships header delivery; e2e specs fail until plan 01-14
 
 ### Pending Todos
 
@@ -95,6 +98,6 @@ Items acknowledged and carried forward from previous milestone close:
 
 ## Session Continuity
 
-Last session: 2026-12-12T15:19:27.324Z
-Stopped at: Completed 01-02-PLAN.md
+Last session: 2026-12-12T17:31:20.448Z
+Stopped at: Completed 01-03-PLAN.md
 Resume file: None

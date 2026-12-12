@@ -22,3 +22,11 @@ Suggested fix (operator decision, it changes `.gitattributes`, which 01-02 was n
 ## Found during the item-43 gitattributes follow-up: Qualia archive files show as modified on a `core.autocrlf=true` clone
 
 A fresh `core.autocrlf=true` clone of 9e31736 shows 19 files under `data/qualia-audit-20261204-23cce2d5/` as modified right after checkout (for example `.../upstream/package.json`, `i/crlf w/crlf attr/text eol=crlf`). The nested `.gitattributes` inside the archive applies `text eol=crlf` to blobs that are stored with CRLF, so git reports them as needing renormalization. The `core.autocrlf=false` clone was clean. This predates the follow-up (archive added in 4b81ca8) and does not affect `research.test_protocol_pins`. Out of scope; not changed. It may matter for any CI step that checks for a clean tree on Windows.
+
+## Found during 01-03: the root bun suite fails on this machine's 8.3 short-name TEMP
+
+`bun run check` on 2026-12-12 (TEMP = `C:\Users\AWPERA~1\AppData\Local\Temp`) ran 1255 tests: 1147 pass, 88 fail. The failures are tests that build scratch roots from `tmpdir()` without `realpathSync.native`, so the unchanged path-alias guards in `src/path-safety.ts` and the archive readers refuse them (for example `symlink/reparse or aliased path refused: C:\Users\AWPERA~1\...`). Re-running `bun test ./tests` with `TEMP`/`TMP` set to the resolved long path gives 1234 pass, 1 fail, and that one is the flaky test below. 01-03 fixed only `tests/http.test.ts`, because it is in the plan's file list. The other tests are outside 01-03's scope. Fix either by resolving each scratch root, as 01-02 did for the depth tests, or by setting a long-path TEMP for the local check. CI on Linux is unaffected.
+
+## Found during 01-03: `tests/lighter-btc-candle-recorder.test.ts` is flaky on Windows
+
+Across three runs, different tests failed in this file each time ("permanent disk failure during the success footer...", "retains a failed, count-consistent capture after invalid JSON...", "a missing five-minute close cannot be hidden..."), and one run passed 27/27. The file does not touch the server or the operator session. Not changed.
