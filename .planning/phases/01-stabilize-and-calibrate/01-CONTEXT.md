@@ -1,0 +1,66 @@
+# Phase 1: Stabilize and Calibrate - Context
+
+**Gathered:** 2026-12-12
+**Status:** Ready for planning
+**Mode:** Smart discuss, infrastructure phase. No grey areas needed operator input.
+
+<domain>
+## Phase Boundary
+
+This phase delivers four things:
+- CI tests every push across all four suites (root Bun, Workbench, Python unittest, Playwright) on both Linux and Windows.
+- The research environment is pinned and reproducible: Bun 1.4.4 everywhere, Python 3.12 with a hashed `uv` lockfile.
+- The 3 failing Python tests are fixed, and a written re-pin policy covers protocol pins.
+- The Stage A gate's false-pass rate on synthetic null families is at or below 5%, the cause of the old excess is documented, and a CI secret scan runs.
+
+It also requires a per-session operator token for every state-changing server endpoint. This phase adds no trading features.
+
+</domain>
+
+<decisions>
+## Implementation Decisions
+
+### Locked by project constraints (from PROJECT.md, STATE.md and the operator)
+- The 18 observer-pinned feed files must not change. They change only in deliberate feed releases.
+- Evidence files, protocol pins and sealed holdouts are preserved. Holdouts stay sealed. Any re-pin (for example the stale `src/btc-stage-a.ts` pin in `item43_locked_replication`) is an explicit, documented act with a written reason. It is never a silent hash update.
+- Do not launch any new live data capture, including candle capture.
+- `server.ts` must never import the ExecutionCoordinator, the bridge or the testnet adapter.
+- Calibration fixes the gate's false-pass rate on nulls only. The gate is never loosened so that real strategies pass. Diagnose the cause first and record it, then fix.
+- The operator works on Windows. The Windows CI job is a first-class gate, not best-effort.
+- The session-token design must keep the existing Windows launcher and the browser terminal working without manual token copying on the local machine.
+
+### Claude's Discretion
+Implementation choices not listed above are at Claude's discretion: CI layout, scanner choice, uv project layout and token mechanism. Base them on the research, codebase conventions and the ROADMAP success criteria.
+
+</decisions>
+
+<code_context>
+## Existing Code Insights
+
+### Reusable Assets
+- `.github/workflows/ci.yml`: one job (Bun 1.4.4, `bun install --frozen-lockfile`, `npm ci` in research/workbench, `bun run check`).
+- Python tests: `python -B -m unittest discover -s research -p 'test_*.py'`, with `ALGORY_RESEARCH_PYTHON` falling back to `Bun.which('python')`.
+
+### Established Patterns
+- Known issues are listed in `.planning/codebase/CONCERNS.md`, and test structure in `.planning/codebase/TESTING.md`.
+- The Dockerfile and README say Bun 1.4.2 while CI uses 1.4.4. duckdb, pandas and nautilus_trader are unpinned.
+
+### Integration Points
+- Server routes live in `server.ts` and its routers. The Windows launcher is described in `docs/WINDOWS_LAUNCHER.md`.
+
+</code_context>
+
+<specifics>
+## Specific Ideas
+
+- Optional, not a tracked requirement: disable LangSmith tracing if it exists.
+- This phase can run in parallel with planning for Phase 8 (the model router), which depends only on Phase 1.
+
+</specifics>
+
+<deferred>
+## Deferred Ideas
+
+None. The discussion stayed within phase scope.
+
+</deferred>
