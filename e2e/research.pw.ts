@@ -5,10 +5,11 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { BTC_RESEARCH_REPLAY_ANCHORS } from '../src/btc-research-replay';
 import { BTC_TRADE_FLOW_ANCHORS } from '../src/btc-trade-flow-evidence';
+import { operatorEnv, operatorHeader, operatorUrl } from './operator';
 test('tactical command center and guided research use real jobs without fictitious live approval', async ({ page }, testInfo) => {
   const dir = mkdtempSync(join(realpathSync.native(tmpdir()), 'dream-research-browser-'));
   cpSync(resolve('dist'), join(dir, 'dist'), { recursive: true });
-  const child: ChildProcess = spawn('bun', ['--preload', resolve('e2e/market-preload.ts'), resolve('src/server.ts')], { cwd: dir, env: { ...process.env, PORT: '0' }, stdio: ['ignore', 'pipe', 'pipe'] });
+  const child: ChildProcess = spawn('bun', ['--preload', resolve('e2e/market-preload.ts'), resolve('src/server.ts')], { cwd: dir, env: operatorEnv({ ...process.env, PORT: '0' }), stdio: ['ignore', 'pipe', 'pipe'] });
   let base = '', startup = '';
   child.stdout!.on('data', (chunk: Buffer) => {
     if (base) return;
@@ -27,7 +28,11 @@ test('tactical command center and guided research use real jobs without fictitio
     } catch (error) {
       throw new Error(`Research fixture server failed to start. Exit ${child.exitCode}. ${stderr || startup}`, { cause: error });
     }
-    await page.goto(base);
+    await page.goto(operatorUrl(base, '/'));
+    // The launcher fragment is consumed before the first render and never stays in the address bar.
+    await expect.poll(() => page.url().includes('#operator=')).toBe(false);
+    // A same-origin JSON POST without the operator header is refused even inside a real browser session.
+    expect((await page.request.post(base + '/api/halt', { data: {}, headers: { Origin: base } })).status()).toBe(401);
     // Phones navigate with the workspace picker; wider layouts use the grouped nav buttons.
     const go = async (name: string) => { const picker = page.getByLabel('Go to workspace', { exact: true }); if (await picker.isVisible()) await picker.selectOption(name); else await page.getByRole('button', { name, exact: true }).click(); };
     await page.getByText('Simulation assumptions & limitations', { exact: true }).click();
@@ -165,18 +170,18 @@ test('tactical command center and guided research use real jobs without fictitio
     expect(JSON.parse(evidence.originalJson).klines).toHaveLength(720);
     const attempts = await (await page.request.get(base + '/api/research/attempts?jobId=' + job.id)).json();
     expect(attempts.attempts).toHaveLength(1);
-    expect((await page.request.post(base + '/api/research/jobs/' + job.id + '/rerun', { data: { confirm: 'RERUN RESEARCH' }, headers: { Origin: 'https://foreign.example' } })).status()).toBe(403);
-    expect((await page.request.post(base + '/api/research/jobs/' + job.id + '/rerun', { data: {}, headers: { Origin: base } })).status()).toBe(400);
-    const rerun = await (await page.request.post(base + '/api/research/jobs/' + job.id + '/rerun', { data: { confirm: 'RERUN RESEARCH' }, headers: { Origin: base } })).json();
+    expect((await page.request.post(base + '/api/research/jobs/' + job.id + '/rerun', { data: { confirm: 'RERUN RESEARCH' }, headers: { ...operatorHeader, Origin: 'https://foreign.example' } })).status()).toBe(403);
+    expect((await page.request.post(base + '/api/research/jobs/' + job.id + '/rerun', { data: {}, headers: { ...operatorHeader, Origin: base } })).status()).toBe(400);
+    const rerun = await (await page.request.post(base + '/api/research/jobs/' + job.id + '/rerun', { data: { confirm: 'RERUN RESEARCH' }, headers: { ...operatorHeader, Origin: base } })).json();
     expect(rerun.id).not.toBe(job.id);
     expect(rerun.rerunOf).toBe(job.id);
     await expect.poll(async () => (await (await page.request.get(base + '/api/research/jobs/' + rerun.id)).json()).status).toBe('completed');
     await expect(page.getByRole('button', { name: 'Export retained evidence' })).toBeEnabled();
     await go('AI agents');
     await expect(page.getByRole('button', { name: 'Paper executor not connected' })).toBeDisabled();
-    expect((await page.request.post(base + '/api/agents/promote', { data: { confirm: 'ENABLE AGENT PAPER ORDERS' }, headers: { Origin: base } })).status()).toBe(400);
+    expect((await page.request.post(base + '/api/agents/promote', { data: { confirm: 'ENABLE AGENT PAPER ORDERS' }, headers: { ...operatorHeader, Origin: base } })).status()).toBe(400);
     await go('Research Lab');
-    expect((await page.request.post(base + '/api/research/jobs', { data: {}, headers: { Origin: 'https://foreign.example' } })).status()).toBe(403);
+    expect((await page.request.post(base + '/api/research/jobs', { data: {}, headers: { ...operatorHeader, Origin: 'https://foreign.example' } })).status()).toBe(403);
     await page.screenshot({ path: testInfo.outputPath('research-lab.png'), fullPage: true });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
     expect(errors).toEqual([]);
