@@ -122,7 +122,16 @@ test.skipIf(process.platform !== 'win32')('Windows launcher starts/stops only it
   } finally {
     probe.stop(true);
     run('Stop');
-    // Exact unique fixture directory returned by mkdtempSync above.
-    rmSync(root, { recursive: true, force: true });
+    // Exact unique fixture directory returned by mkdtempSync above. Stop-Process returns before the killed server
+    // (or a scanner on the CI image) has released its handles in the fixture root, so allow a bounded EBUSY/EPERM
+    // wait. Bun's rmSync ignores maxRetries (checked with Bun 1.4.4), hence the explicit loop.
+    const deadline = performance.now() + 15_000;
+    for (;;) {
+      try { rmSync(root, { recursive: true, force: true }); break; }
+      catch (error) {
+        if (!['EBUSY', 'EPERM'].includes((error as NodeJS.ErrnoException).code ?? '') || performance.now() > deadline) throw error;
+        Bun.sleepSync(250);
+      }
+    }
   }
 }, 180000);
