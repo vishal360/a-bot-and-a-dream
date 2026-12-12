@@ -18,6 +18,17 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/install-dashboar
 
 To choose another port, pass `-Port 3100` to the installer or control script. The installer refuses to overwrite an existing shortcut. Moving/deleting this checkout breaks its shortcut; reinstall it from the new location.
 
+## Operator session
+
+The dashboard changes state only with the operator session token (details in [OPERATOR_SESSION.md](OPERATOR_SESSION.md)). The launcher handles it for you:
+
+- **Start (cold):** generates a fresh token, hands it to the server process through its environment only, stores it DPAPI-encrypted in `data/dashboard-launcher/operator-token-<port>.json` (ACL limited to your Windows user, bound to that server process), and opens the browser already authorized. The address bar loses the `#operator=` part once the page has loaded.
+- **Start (warm) and Open Dashboard:** reuse the stored token for the same running server. If the launcher cannot read a token for that exact process, it opens the plain URL and reports: *Dashboard is running but its operator session is not available to this launcher; the browser is read-only. Stop and start the dashboard from the launcher to get an operator session.*
+- **Stop Dashboard:** deletes the token file together with `owner.json`.
+- The token never appears in `stdout.log`, `stderr.log`, `owner.json`, Status output or the panel.
+- **ABAD button (`scripts/start-terminal.ps1`, port 3000):** starts the server the same way and opens the authorized URL. If port 3000 is already running and the button has a token for that process, it opens the dashboard; otherwise it opens nothing and says: *The terminal on port 3000 is running, but this button did not start it, so it cannot open an operator session. Stop it with ABAD Stop (or the launcher's Stop) and press this button again.*
+- `scripts/enable-shadow.ps1` and `scripts/set-telegram.ps1 -Test` send the token automatically, or stop with *No operator session. Start the dashboard with the launcher first.*
+
 ## Safety and ownership
 
 - Start does **not** authorize trading or launch the 24-hour acceptance run. Normal server startup behavior applies, including any previously configured persistent shadow observers; execution latches remain session-only.
@@ -26,7 +37,7 @@ To choose another port, pass `-Port 3100` to the installer or control script. Th
 - **Stopping takes local monitoring, local stop/target evaluation, recording and alert delivery offline.** The Stop button asks for confirmation. This is a process stop, not a position-flattening action or exchange order cancellation. Never rely on a closed dashboard to protect exposure.
 - Process termination is not a graceful drain. SQLite recovery and application restart reconciliation still apply; paper authorization must be deliberately restored after restart.
 - A mutex serializes concurrent control actions. Failed/timed-out startup leaves the owned process tracked for inspection/Stop, not blindly relaunched.
-- State/logs are stored in ignored `data/dashboard-launcher/owner.json`, `stdout.log` and `stderr.log`. No keys/DBs are deleted by Stop. Process ownership mismatch fails closed.
+- State/logs are stored in ignored `data/dashboard-launcher/owner.json`, `operator-token-<port>.json` (encrypted), `stdout.log` and `stderr.log`. Stop deletes only `owner.json` and the token file; no other keys/DBs are deleted. Process ownership mismatch fails closed.
 
 Optional command-line diagnostics (not needed for routine use):
 
@@ -36,6 +47,6 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/dashboard-contro
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/dashboard-control.ps1 -Action Stop
 ```
 
-The Windows integration test uses a fresh temporary checkout and a fake local health server. It verifies foreign-port refusal, start, duplicate-start identity, status and idempotent Stop without running the actual trading dashboard or touching original data.
+The Windows integration test uses a fresh temporary checkout and a fake local health server. It verifies foreign-port refusal, start, duplicate-start identity, status and idempotent Stop, plus the operator token: no plaintext in the token file, a current-user-only ACL, the decrypted token accepted by the fixture server, reuse on warm start and removal on Stop, without running the actual trading dashboard or touching original data.
 
 For account transfer or a Workbench route returning 404 after a source update, use the [current continuation handoff](CONTINUE_ALGORY.md#use-and-verify-the-local-dashboard). The BTC acceptance observer has its own process and progress window.
