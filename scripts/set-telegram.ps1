@@ -17,6 +17,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+. (Join-Path $PSScriptRoot 'operator-token.ps1')
 if (-not $EnvPath) { $EnvPath = Join-Path $repo '.env' }
 
 if (-not $Token) {
@@ -66,7 +67,12 @@ Write-Host ("Alerting configured: {0}" -f $status.configured)
 if (-not $status.configured) { throw 'Server started but reports alerting NOT configured - check .env.' }
 
 if ($Test) {
-  $headers = @{ Origin = 'http://127.0.0.1:3000' }
+  # Operator session: the server was just restarted by start-terminal.ps1 with a fresh token, so prefer its
+  # encrypted token for the live server; an explicit ALGORY_OPERATOR_TOKEN is the fallback.
+  $operatorToken = Read-OperatorToken -Runtime (Join-Path $repo 'data\dashboard-launcher') -Port 3000
+  if (-not $operatorToken) { $operatorToken = $env:ALGORY_OPERATOR_TOKEN }
+  if (-not $operatorToken) { throw 'No operator session. Start the dashboard with the launcher first.' }
+  $headers = @{ Origin = 'http://127.0.0.1:3000'; 'X-Algory-Operator' = $operatorToken }
   $result = Invoke-RestMethod -Uri 'http://127.0.0.1:3000/api/alerts/test' -Method Post -Headers $headers -ContentType 'application/json' -Body '{}' -TimeoutSec 20
   if ($result.ok) { Write-Host 'Test alert SENT - check your phone.' } else { throw "Test alert failed: $($result.error)" }
 }

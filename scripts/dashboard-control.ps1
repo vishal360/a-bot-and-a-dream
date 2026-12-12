@@ -8,6 +8,8 @@ $Root = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 $Runtime = Join-Path $Root 'data\dashboard-launcher'
 $StateFile = Join-Path $Runtime 'owner.json'
 $Url = "http://127.0.0.1:$Port"
+. (Join-Path $PSScriptRoot 'operator-token.ps1')
+$ReadOnlyMessage = 'Dashboard is running but its operator session is not available to this launcher; the browser is read-only. Stop and start the dashboard from the launcher to get an operator session.'
 
 function Get-Owner {
     if (!(Test-Path -LiteralPath $StateFile)) { return $null }
@@ -39,6 +41,8 @@ function Start-Dashboard {
     if ($owner) {
         if ([int]$owner.port -ne $Port) { throw "Already running on port $($owner.port). Stop it before selecting another port." }
         if (!(Test-Ready)) { throw 'Managed process exists but is not healthy. Inspect logs or stop it first.' }
+        # Warm start: reuse the stored token for this exact process; never generate a fresh one for a running server.
+        $token = Read-OperatorToken -Runtime $Runtime -Port $Port
     } else {
         $listener = Get-NetTCPConnection -State Listen -LocalPort $Port -ErrorAction SilentlyContinue
         if ($listener) { throw "Port $Port is already occupied. This launcher will not replace or stop that application. Close it yourself or use a different port." }
@@ -55,13 +59,17 @@ function Start-Dashboard {
             if ($builder.ExitCode -ne 0) { throw 'Dashboard build failed. See the console output.' }
         }
         New-Item -ItemType Directory -Path $Runtime -Force | Out-Null
+        $token = New-OperatorToken
         $previousPort = $env:PORT
+        $previousToken = $env:ALGORY_OPERATOR_TOKEN
         try {
             $env:PORT = [string]$Port
+            $env:ALGORY_OPERATOR_TOKEN = $token
             $child = Start-Process -FilePath $bun -ArgumentList @('run', ('"' + (Join-Path $Root 'src\server.ts') + '"')) -WorkingDirectory $Root -WindowStyle Hidden -PassThru -RedirectStandardOutput (Join-Path $Runtime 'stdout.log') -RedirectStandardError (Join-Path $Runtime 'stderr.log')
-        } finally { $env:PORT = $previousPort }
+        } finally { $env:PORT = $previousPort; $env:ALGORY_OPERATOR_TOKEN = $previousToken }
         $child.Refresh()
         $state = @{ processId=$child.Id; startTicks=$child.StartTime.ToUniversalTime().Ticks.ToString(); root=$Root; executable=$bun; port=$Port }
+        Save-OperatorToken -Runtime $Runtime -Port $Port -Token $token -ProcessId $state.processId -StartTicks $state.startTicks
         $state | ConvertTo-Json | Set-Content -LiteralPath $StateFile -Encoding UTF8
         $deadline = (Get-Date).AddSeconds(30)
         while ((Get-Date) -lt $deadline) {
@@ -71,8 +79,19 @@ function Start-Dashboard {
         }
         if (!(Test-Ready)) { throw 'Startup timed out. The managed process is retained; inspect logs or use Stop.' }
     }
-    if (!$NoBrowser) { Start-Process $Url }
+    if (!$token) {
+        if (!$NoBrowser) { Start-Process $Url }
+        return $ReadOnlyMessage
+    }
+    if (!$NoBrowser) { Start-Process "$Url/#operator=$token" }
     return "Dashboard ready at $Url. Starting the dashboard does not authorize trading."
+}
+function Open-Dashboard {
+    if (!(Test-Ready)) { throw 'No healthy dashboard on the selected port. Start it first.' }
+    $token = Read-OperatorToken -Runtime $Runtime -Port $Port
+    if (!$token) { Start-Process $Url; return $ReadOnlyMessage }
+    Start-Process "$Url/#operator=$token"
+    return "Opened $Url"
 }
 function Stop-Dashboard {
     $owner = Get-Owner
@@ -83,6 +102,7 @@ function Stop-Dashboard {
     # Exact launcher-owned metadata path; never remove application databases or keys.
     if ([IO.Path]::GetFullPath($StateFile) -ne (Join-Path $Runtime 'owner.json')) { throw 'Unexpected metadata path' }
     Remove-Item -LiteralPath $StateFile -Force
+    Remove-OperatorToken -Runtime $Runtime -Port ([int]$verified.port)
     return 'Dashboard stopped. Local monitoring and alert delivery are offline until restarted.'
 }
 # Serialize CLI/panel actions across instances, including competing Start clicks.
@@ -98,7 +118,7 @@ function Invoke-Control([string]$Selected) {
             'Start' { Start-Dashboard }
             'Stop' { Stop-Dashboard }
             'Status' { Get-Status }
-            'Open' { if (!(Test-Ready)) { throw 'No healthy dashboard on the selected port. Start it first.' }; Start-Process $Url; "Opened $Url" }
+            'Open' { Open-Dashboard }
         }
     } finally { if ($locked) { $mutex.ReleaseMutex() }; $mutex.Dispose() }
 }

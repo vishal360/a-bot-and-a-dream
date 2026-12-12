@@ -3,29 +3,90 @@ import { mkdtempSync, mkdirSync, copyFileSync, writeFileSync, rmSync, existsSync
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
-test.skipIf(process.platform !== 'win32')('Windows launcher starts/stops only its isolated fixture and detects a foreign listener', () => {
+// Isolation: a fresh temporary checkout with a fixture server; never touches the real dashboard or data.
+// The fixture token is never printed: assertions compare booleans so a failure cannot echo it.
+const FIXTURE_SERVER = [
+  "const expected = process.env.ALGORY_OPERATOR_TOKEN ?? ''; delete process.env.ALGORY_OPERATOR_TOKEN;",
+  "Bun.serve({hostname:'127.0.0.1',port:Number(process.env.PORT),fetch:(req)=>{",
+  "if (req.method === 'POST' && (!expected || req.headers.get('x-algory-operator') !== expected)) return Response.json({error:'Operator session token required'},{status:401});",
+  "return Response.json({status:'ok',liveTrading:false});}});",
+].join('');
+const psQuote = (value: string) => `'${value.replace(/'/g, "''")}'`;
+const powershell = (command: string) => Bun.spawnSync(['powershell.exe', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', command], { stdout: 'pipe', stderr: 'pipe', timeout: 60000 });
+
+test.skipIf(process.platform !== 'win32')('Windows launcher starts/stops only its isolated fixture, detects a foreign listener and hands off an encrypted operator token', async () => {
   const root = mkdtempSync(join(tmpdir(), 'abad-launcher-'));
   const script = join(root, 'scripts', 'dashboard-control.ps1');
+  const helper = join(root, 'scripts', 'operator-token.ps1');
   mkdirSync(join(root, 'scripts')); mkdirSync(join(root, 'src')); mkdirSync(join(root, 'node_modules'));
   copyFileSync(resolve('scripts/dashboard-control.ps1'), script);
+  copyFileSync(resolve('scripts/operator-token.ps1'), helper);
   writeFileSync(join(root, 'package.json'), JSON.stringify({ scripts: { build: 'bun run build.ts' } }));
   writeFileSync(join(root, 'build.ts'), "import {mkdirSync,writeFileSync} from 'node:fs'; mkdirSync('dist',{recursive:true});writeFileSync('dist/index.html','fixture');");
-  writeFileSync(join(root, 'src', 'server.ts'), "Bun.serve({hostname:'127.0.0.1',port:Number(process.env.PORT),fetch:()=>Response.json({status:'ok',liveTrading:false})});");
+  writeFileSync(join(root, 'src', 'server.ts'), FIXTURE_SERVER);
   const probe = Bun.serve({ hostname: '127.0.0.1', port: 0, fetch: () => new Response('foreign') });
   const port = probe.port!;
+  const runtime = join(root, 'data', 'dashboard-launcher');
+  const tokenPath = join(runtime, `operator-token-${port}.json`);
   const run = (action: string) => Bun.spawnSync(['powershell.exe', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', script, '-Action', action, '-Port', String(port), '-NoBrowser'], { stdout: 'pipe', stderr: 'pipe', timeout: 60000 });
+  const readToken = () => powershell(`. ${psQuote(helper)}; $t = Read-OperatorToken -Runtime ${psQuote(runtime)} -Port ${port}; if ($t) { [Console]::Out.Write($t) }`).stdout.toString().trim();
+  const post = (headers: Record<string, string>) => fetch(`http://127.0.0.1:${port}/api/halt`, { method: 'POST', headers: { 'content-type': 'application/json', origin: `http://127.0.0.1:${port}`, ...headers }, body: '{}' });
   try {
     const refused = run('Start'); expect(refused.exitCode).not.toBe(0); expect(refused.stderr.toString()).toContain('already occupied');
     expect(run('Stop').exitCode).toBe(0); expect(probe.port).toBe(port);
+    expect(existsSync(tokenPath)).toBe(false);
     probe.stop(true);
     const started = run('Start'); expect(started.exitCode, started.stderr.toString()).toBe(0);
     const statePath = join(root, 'data', 'dashboard-launcher', 'owner.json');
     expect(existsSync(statePath)).toBe(true);
-    const first = JSON.parse(readFileSync(statePath, 'utf8').replace(/^\uFEFF/, ''));
-    expect(run('Start').exitCode).toBe(0);
+    const ownerText = readFileSync(statePath, 'utf8');
+    expect(ownerText).not.toContain('operatorToken');
+    expect(ownerText).not.toContain('protectedToken');
+    const first = JSON.parse(ownerText.replace(/^\uFEFF/, ''));
+
+    // Encrypted token file: present, bound to the owned process, no plaintext at rest, current-user-only ACL.
+    expect(existsSync(tokenPath)).toBe(true);
+    const token = readToken();
+    expect(/^[A-Za-z0-9_-]{43}$/.test(token)).toBe(true);
+    const tokenFile = readFileSync(tokenPath, 'utf8');
+    expect(tokenFile.includes(token)).toBe(false);
+    const record = JSON.parse(tokenFile);
+    expect(record.processId).toBe(first.processId);
+    expect(record.startTicks).toBe(first.startTicks);
+    expect(record.port).toBe(port);
+    expect(typeof record.protectedToken).toBe('string');
+    expect(Object.keys(record).sort()).toEqual(['port', 'processId', 'protectedToken', 'startTicks']);
+    const aclProbe = powershell(`$a = Get-Acl -LiteralPath ${psQuote(tokenPath)}; $r = @($a.GetAccessRules($true, $true, [System.Security.Principal.SecurityIdentifier])); ` +
+      `[pscustomobject]@{ protected = $a.AreAccessRulesProtected; sids = @($r | ForEach-Object { $_.IdentityReference.Value }); types = @($r | ForEach-Object { [string]$_.AccessControlType }); me = [System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value } | ConvertTo-Json -Compress`);
+    expect(aclProbe.exitCode, aclProbe.stderr.toString()).toBe(0);
+    const acl = JSON.parse(aclProbe.stdout.toString());
+    expect(acl.protected).toBe(true);
+    expect([acl.sids].flat()).toEqual([acl.me]);
+    expect([acl.types].flat()).toEqual(['Allow']);
+
+    // The token never reaches the redirected log or Status output.
+    const status = run('Status').stdout.toString();
+    expect(status).toContain('Managed dashboard PID');
+    expect(status.includes(token)).toBe(false);
+    expect(started.stdout.toString().includes(token)).toBe(false);
+    const stdoutLog = join(runtime, 'stdout.log');
+    expect(existsSync(stdoutLog) && readFileSync(stdoutLog, 'utf8').includes(token)).toBe(false);
+
+    // The stored token is the one the server holds.
+    expect((await post({})).status).toBe(401);
+    expect((await post({ 'x-algory-operator': token })).status).not.toBe(401);
+
+    // Warm start reuses the same process and the same encrypted token file.
+    const tokenBytes = readFileSync(tokenPath);
+    const warm = run('Start'); expect(warm.exitCode, warm.stderr.toString()).toBe(0);
+    expect(warm.stdout.toString()).toContain('Dashboard ready');
+    expect(warm.stdout.toString().includes(token)).toBe(false);
     expect(JSON.parse(readFileSync(statePath, 'utf8').replace(/^\uFEFF/, '')).processId).toBe(first.processId);
-    expect(run('Status').stdout.toString()).toContain('Managed dashboard PID');
+    expect(readFileSync(tokenPath).equals(tokenBytes)).toBe(true);
+    expect(readToken() === token).toBe(true);
+
     expect(run('Stop').exitCode).toBe(0); expect(existsSync(statePath)).toBe(false);
+    expect(existsSync(tokenPath)).toBe(false);
     expect(run('Stop').exitCode).toBe(0);
   } finally {
     probe.stop(true);
@@ -33,4 +94,4 @@ test.skipIf(process.platform !== 'win32')('Windows launcher starts/stops only it
     // Exact unique fixture directory returned by mkdtempSync above.
     rmSync(root, { recursive: true, force: true });
   }
-}, 120000);
+}, 180000);

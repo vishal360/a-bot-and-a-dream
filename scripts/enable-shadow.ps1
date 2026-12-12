@@ -11,9 +11,14 @@
 #>
 param([switch]$SessionOnly, [switch]$Off)
 $ErrorActionPreference = 'Stop'
-$headers = @{ Origin = 'http://127.0.0.1:3000' }
 try { Invoke-RestMethod -Uri 'http://127.0.0.1:3000/api/agents' -TimeoutSec 10 | Out-Null }
 catch { throw 'The terminal is not running. Start it first (desktop ABAD Start, or scripts\start-terminal.ps1).' }
+# Operator session: an explicit ALGORY_OPERATOR_TOKEN, else the launcher's encrypted token for the live server.
+. (Join-Path $PSScriptRoot 'operator-token.ps1')
+$operatorToken = $env:ALGORY_OPERATOR_TOKEN
+if (-not $operatorToken) { $operatorToken = Read-OperatorToken -Runtime (Join-Path (Join-Path $PSScriptRoot '..') 'data\dashboard-launcher') -Port 3000 }
+if (-not $operatorToken) { throw 'No operator session. Start the dashboard with the launcher first.' }
+$headers = @{ Origin = 'http://127.0.0.1:3000'; 'X-Algory-Operator' = $operatorToken }
 
 if ($Off) {
   $status = Invoke-RestMethod -Uri 'http://127.0.0.1:3000/api/agents/disable' -Method Post -Headers $headers -ContentType 'application/json' -Body '{}' -TimeoutSec 15
