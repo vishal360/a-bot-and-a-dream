@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: "01-15 Task 3 checkpoint: operator desktop check of the ?bootstrap= flow (Tasks 1-2 committed b3f907f)"
-last_updated: "2026-12-12T19:41:56.041Z"
+stopped_at: Completed 01-15-PLAN.md
+last_updated: "2026-12-12T22:51:55.004Z"
 last_activity: 2026-12-12
 progress:
   total_phases: 18
   completed_phases: 0
   total_plans: 16
-  completed_plans: 9
+  completed_plans: 10
   percent: 0
 ---
 
@@ -26,11 +26,11 @@ See: .planning/PROJECT.md (updated 2026-12-12)
 ## Current Position
 
 Phase: 1 of 18 (Stabilize and Calibrate)
-Plan: 9 of 16 in current phase
+Plan: 10 of 16 in current phase
 Status: Ready to execute
 Last activity: 2026-12-12
 
-Progress: [██████░░░░] 56%
+Progress: [██████░░░░] 63%
 
 ## Performance Metrics
 
@@ -61,6 +61,7 @@ Progress: [██████░░░░] 56%
 | Phase 01 P14 | 13 min | 2 tasks | 10 files |
 | Phase 01 P09 | 75min | 2 tasks | 5 files |
 | Phase 01 P05 | 40 min | 3 tasks | 8 files |
+| Phase 01 P15 | 23 min | 3 tasks | 14 files |
 
 ## Accumulated Context
 
@@ -93,6 +94,9 @@ Recent decisions affecting current work:
 - [Phase 01]: The 14.5-17.5% figure is the item-43 worker stress study, not the production gate; production bootstrap SD ratios are 0.555-1.017, but the two-lane conjunction and cost-5 drag keep the family false-pass rate low
 - [Phase 01]: A3 failed on the operator desktop: Brave launched by Start-Process (ShellExecute) dropped the #operator= fragment, so plan 01-15's ?bootstrap= fallback is triggered and STAB-08 stays open
 - [Phase 01]: Read-OperatorToken returns the launcher token only for the recorded live PID with matching start ticks that owns the listener on the port
+- [Phase 01]: Bootstrap fallback (01-15): launchers open a one-time 60 s ?bootstrap= code minted with the operator token in a header; the page strips it and exchanges it once for a browser token; no #operator= URL is ever opened
+- [Phase 01]: Bootstrap codes never verify as operator tokens; if the launcher gets no well-formed code it opens the plain URL read-only with a message
+- [Phase 01]: Operator desktop check of the bootstrap flow passed 2026-12-13 (Brave via ShellExecute, port 3001); STAB-08 closed
 
 ### Pending Todos
 
@@ -117,6 +121,6 @@ Items acknowledged and carried forward from previous milestone close:
 
 ## Session Continuity
 
-Last session: 2026-12-12T19:41:56.030Z
-Stopped at: 01-15 Task 3 checkpoint: operator desktop check of the ?bootstrap= flow (Tasks 1-2 committed b3f907f)
-Resume file: .planning/phases/01-stabilize-and-calibrate/01-15-PLAN.md
+Last session: 2026-12-12T22:51:45.496Z
+Stopped at: Completed 01-15-PLAN.md
+Resume file: None

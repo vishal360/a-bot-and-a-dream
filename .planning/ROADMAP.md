@@ -79,7 +79,7 @@ Plans:
 
 **Wave 4** *(blocked on Wave 3 completion)*
 
-- [ ] 01-15-PLAN.md — Conditional: one-time ?bootstrap= exchange if the browser drops the #operator= fragment (A3 failed)
+- [x] 01-15-PLAN.md — Conditional: one-time ?bootstrap= exchange if the browser drops the #operator= fragment (A3 failed)
 
 **Wave 5** *(blocked on Wave 4 completion)*
 
@@ -392,7 +392,7 @@ Parallel opportunities (dependencies allow them): Phase 7 alongside Phases 5–6
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Stabilize and Calibrate | 9/16 | In Progress|  |
+| 1. Stabilize and Calibrate | 10/16 | In Progress|  |
 | 2. Venue Contract and Lighter Adapter | 0/TBD | Not started | - |
 | 3. Market-Agnostic Core | 0/TBD | Not started | - |
 | 4. Multi-Market Recording and Dataset Catalog | 0/TBD | Not started | - |
