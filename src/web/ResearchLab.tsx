@@ -8,6 +8,7 @@ import { isValidFeeBps } from '../fee-rate';
 import { LIGHTER_REGULAR_IOC_TIERS, lighterFeeTierLabel } from '../lighter-fee-schedule';
 import BtcEvidenceReplay from './BtcEvidenceReplay';
 import BtcTradeFlowAudit from './BtcTradeFlowAudit';
+import { operatorHeaders } from './operator-session';
 
 type StrategyInfo = { id: string; name: string; description: string; params: ParamSpec; researchOnly?: boolean };
 type Dataset = ResearchLabRequest['dataset'];
@@ -199,7 +200,7 @@ export default function ResearchLab() {
     if (!canRun) return;
     setBusy(true); setError('');
     try {
-      const next = await api<Job>('/api/research/jobs', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ klines, dataset, strategyId, params, capital, feeBps, spreadBps, notionalPerOrderUsd: notional, mode, demo }) });
+      const next = await api<Job>('/api/research/jobs', { method: 'POST', headers: { 'Content-Type': 'application/json', ...operatorHeaders() }, body: JSON.stringify({ klines, dataset, strategyId, params, capital, feeBps, spreadBps, notionalPerOrderUsd: notional, mode, demo }) });
       selection.current++; setJob(next); setExperiments(previous => [next, ...previous.filter(item => item.id !== next.id)]);
     } catch (reason) { setError(reason instanceof Error ? reason.message : 'Could not start research job.'); }
     finally { setBusy(false); }
@@ -227,7 +228,7 @@ export default function ResearchLab() {
     if (!job?.evidenceId || active(job) || !window.confirm('Run the retained input again under identical engine and strategy identities? This creates a new recorded attempt, not independent evidence.')) return;
     setBusy(true); setError('');
     try {
-      const next = await api<Job>(`/api/research/jobs/${job.id}/rerun`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ confirm: 'RERUN RESEARCH' }) });
+      const next = await api<Job>(`/api/research/jobs/${job.id}/rerun`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...operatorHeaders() }, body: JSON.stringify({ confirm: 'RERUN RESEARCH' }) });
       selection.current++; setJob(next); setExperiments(previous => [next, ...previous.filter(item => item.id !== next.id)]);
     } catch (reason) { setError(reason instanceof Error ? reason.message : 'Exact rerun unavailable.'); }
     finally { setBusy(false); }
@@ -235,7 +236,7 @@ export default function ResearchLab() {
   async function cancel() {
     if (!job || !active(job)) return;
     setBusy(true);
-    try { const next = await api<Job>(`/api/research/jobs/${encodeURIComponent(job.id)}/cancel`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }); if (next.id) setJob(next); else await resume(job.id); }
+    try { const next = await api<Job>(`/api/research/jobs/${encodeURIComponent(job.id)}/cancel`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...operatorHeaders() }, body: '{}' }); if (next.id) setJob(next); else await resume(job.id); }
     catch (reason) { setError(reason instanceof Error ? reason.message : 'Cancellation failed.'); }
     finally { setBusy(false); }
   }

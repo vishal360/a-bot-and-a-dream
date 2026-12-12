@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { operatorHeaders } from './operator-session';
 type Policy = { allocationPct: number; dailyLossPct: number; maxLeverage: number; executionEnabled: boolean };
 type Preview = Policy & { equity: number | null; marginBudget: number | null; snapshotTime: string | null; network: string | null; accountIndex: number | null; status: string; reason: string };
 export default function PortfolioAllocation() {
@@ -16,14 +17,14 @@ export default function PortfolioAllocation() {
   const save = async () => {
     setBusy(true); setMessage('');
     try {
-      const r = await fetch('/api/risk/allocation', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ allocationPct: pct }) });
+      const r = await fetch('/api/risk/allocation', { method: 'POST', headers: { 'Content-Type': 'application/json', ...operatorHeaders() }, body: JSON.stringify({ allocationPct: pct }) });
       const p = await r.json(); if (!r.ok) throw new Error(p.error); setSaved(p); setMessage('Allocation policy saved. Venue execution remains disabled.');
     } catch (e) { setMessage((e as Error).message); } finally { setBusy(false); }
   };
   const refresh = async () => {
     setBusy(true); setPreview(null); setMessage('');
     try {
-      const r = await fetch('/api/lighter/sync', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+      const r = await fetch('/api/lighter/sync', { method: 'POST', headers: { 'Content-Type': 'application/json', ...operatorHeaders() }, body: '{}' });
       const data = await r.json(); if (!r.ok) throw new Error(data.error);
       const p = await fetch('/api/risk/allocation/preview'); if (!p.ok) throw new Error('Could not load refreshed preview'); setPreview(await p.json());
     } catch (e) { setMessage((e as Error).message); } finally { setBusy(false); }

@@ -3,6 +3,7 @@ import type { btcFleetEvidenceBrief } from '../fleet-evidence-brief';
 import FleetBtcDeployment from './FleetBtcDeployment';
 import type { FleetManager } from '../fleet';
 import './fleet.css';
+import { operatorHeaders } from './operator-session';
 
 type ParamSpec = { key: string; label: string; min: number; max: number; default: number; integer?: boolean };
 type StrategyMeta = { id: string; name: string; description: string; params: ParamSpec[]; hash: string };
@@ -183,7 +184,7 @@ export default function FleetConsole() {
   const act = async (path: string, body: unknown) => {
     setBusy(true); setError(''); setNotice('');
     try {
-      const r = await fetch('/api/' + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      const r = await fetch('/api/' + path, { method: 'POST', headers: { 'Content-Type': 'application/json', ...operatorHeaders() }, body: JSON.stringify(body) });
       const res = await r.json(); if (!r.ok) throw new Error(res.error || 'Request failed');
       setNotice(res.bots ? 'Fleet updated.' : 'Done.'); await refresh(); return res;
     } catch (e) { setError((e as Error).message); await refresh(); } finally { setBusy(false); }

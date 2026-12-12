@@ -4,6 +4,7 @@ import type { Fill } from '../ledger';
 import { LIGHTER_FEE_SCHEDULE, LIGHTER_REGULAR_IOC_TIERS, LIGHTER_STANDARD_IOC_TIER, lighterFeeTierLabel } from '../lighter-fee-schedule';
 import './terminal.css';
 import './manual-controls.css';
+import { operatorHeaders } from './operator-session';
 type Snapshot = ReturnType<Paper['status']>;
 type Analytics = ReturnType<typeof import('../paper-ledger').paperAnalytics>;
 const money = (v: number | null | undefined) => v == null ? '—' : v.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 2 });
@@ -36,7 +37,7 @@ export default function PaperAccount() {
   const act = async (path: string, body: unknown) => {
     setBusy(true); setError(''); setNotice('');
     try {
-      const r = await fetch('/api/' + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      const r = await fetch('/api/' + path, { method: 'POST', headers: { 'Content-Type': 'application/json', ...operatorHeaders() }, body: JSON.stringify(body) });
       const result = await r.json(); if (!r.ok || result.status === 'rejected') throw new Error(result.error || 'Order rejected');
       setNotice(result.status ? `${result.status}: ${qty(result.filled ?? 0)} ${result.symbol ?? data?.symbol ?? 'BTC'} filled${result.canceled ? ` · ${qty(result.canceled)} canceled` : ''}` : 'Settings saved.'); await refresh();
     } catch (e) { setError((e as Error).message); await refresh().catch(() => {}); }

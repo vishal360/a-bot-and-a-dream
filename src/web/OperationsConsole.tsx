@@ -8,9 +8,10 @@ import StatsArchive from './StatsArchive';
 import StrategyJournal from './StrategyJournal';
 import PortfolioAllocation from './PortfolioAllocation';
 import PaperAccount from './PaperAccount';
+import { operatorHeaders } from './operator-session';
 type Snapshot = ReturnType<Operations['snapshot']>;
 const n = (v: number | null | undefined) => v == null ? 'UNKNOWN' : v.toLocaleString('en-US', { maximumFractionDigits: 2 });
-async function api(path: string, body?: unknown) { const r = await fetch('/api/' + path, body === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); const d = await r.json(); if (!r.ok) throw new Error(d.error); return d; }
+async function api(path: string, body?: unknown) { const r = await fetch('/api/' + path, body === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json', ...operatorHeaders() }, body: JSON.stringify(body) }); const d = await r.json(); if (!r.ok) throw new Error(d.error); return d; }
 function Graph({ values, title }: { values: number[]; title: string }) {
   const [hover, setHover] = useState<number | null>(null);
   if (!values.length) return <p>No observations yet.</p>;

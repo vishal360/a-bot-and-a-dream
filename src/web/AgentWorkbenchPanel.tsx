@@ -4,6 +4,7 @@ import type { listNamedWorkspaces } from '../../research/workbench/src/workspace
 import type { WorkbenchActions } from '../agent-workbench-actions';
 import type { readWorkbenchBtcDevelopment } from '../workbench-btc-evidence';
 import type { BtcReviewMethod, readBtcDevelopmentReview } from '../workbench-btc-review';
+import { operatorHeaders } from './operator-session';
 
 const stages = [
   { title: 'Researcher', artifact: 'research-proposal', role: 'researcher' },
@@ -36,7 +37,7 @@ const canRetry = (s: JobState) => s === 'failed' || s === 'interrupted';
 /** POST one typed fixture action. The server checks Host/Origin, bounds the body and runs the fixed jobs CLI. */
 async function postAction(body: Record<string, unknown>): Promise<{ ok: boolean; message: string; data?: any }> {
   try {
-    const response = await fetch('/api/agents/workbench/actions', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const response = await fetch('/api/agents/workbench/actions', { method: 'POST', headers: { 'Content-Type': 'application/json', ...operatorHeaders() }, body: JSON.stringify(body) });
     const data = await response.json().catch(() => ({}));
     return response.ok ? { ok: true, message: '', data } : { ok: false, message: String(data.error ?? `Action failed (${response.status})`) };
   } catch { return { ok: false, message: 'The dashboard could not reach the Workbench action endpoint.' }; }

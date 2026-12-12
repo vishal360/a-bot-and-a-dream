@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import AgentWorkbenchPanel from './AgentWorkbenchPanel';
 import './agents.css';
+import { operatorHeaders } from './operator-session';
 
 type JournalEntry = {
   id: number; time: string; bot_id: string; strategy_id: string; symbol: string; decision: string;
@@ -76,7 +77,7 @@ export default function AgentsConsole() {
   const act = async (path: string, body: unknown) => {
     setBusy(true); setError(''); setNotice('');
     try {
-      const r = await fetch('/api/' + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      const r = await fetch('/api/' + path, { method: 'POST', headers: { 'Content-Type': 'application/json', ...operatorHeaders() }, body: JSON.stringify(body) });
       const res = await r.json(); if (!r.ok) throw new Error(res.error || 'Request failed');
       setNotice('Done.'); await refresh(); return res;
     } catch (e) { setError((e as Error).message); await refresh().catch(() => {}); } finally { setBusy(false); }
