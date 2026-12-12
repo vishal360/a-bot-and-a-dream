@@ -313,7 +313,7 @@ A 17% SD shortfall turns a nominal 1.25% one-sided tail (z = 2.24) into an effec
    - a minimum effective-block count;
    - a simulation-calibrated critical value from the pre-registered null.
    A conjunctive rule satisfies `new_pass ⇒ old_pass` by construction. Add a property test asserting it on every evaluated path.
-6. **Version the change.** `btc_trial_statistics.py` (sha `9adda96b…`) and `src/btc-stage-a.ts` are pinned by item-43 plans and tests. Put the new condition in a new module/schema version (e.g. `algory-btc-trial-statistics-v2` worker file, or a new `src/btc-stage-a-calibration.ts` consumed by the decision step). Record the change in the pin ledger. Re-run the 200-family job on the fixed gate and commit the receipt.
+6. **Version the change.** `btc_trial_statistics.py` (sha `9adda96b…`) and `src/btc-stage-a.ts` are pinned by item-43 plans and tests. Put the new condition in a new module/schema version (e.g. `algory-btc-trial-statistics-v2` worker file, or a new `src/btc-stage-a-calibration.ts` consumed by the decision step). Planning note: the plans name it `src/btc-stage-a-calibrated-gate.ts` with schema `algory-btc-stage-a-null-calibration-v1` ("calibrated gate") to avoid colliding with roadmap Phase 7 "Stage A v2". Record the change in the pin ledger. Re-run the 200-family job on the fixed gate and commit the receipt.
 
 ### Runtime and CI shape
 - One in-process worker call takes about 0.05 s. A cold Python start with `numpy` + `arch` takes about 1.5 s [VERIFIED: timed]. `evaluateStageA` spawns Python per call (`Bun.spawnSync`, 30 s timeout), giving 2 calls per rule. For 200 families × 2 rules that is 800 spawns, about 20 min serial. Shard across processes or a 4-way job matrix. Measure in Wave 0.
