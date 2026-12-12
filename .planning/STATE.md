@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Completed 01-07-PLAN.md
-last_updated: "2026-12-12T17:56:11.507Z"
+stopped_at: Completed 01-04-PLAN.md
+last_updated: "2026-12-12T18:07:12.896Z"
 last_activity: 2026-12-12
 progress:
   total_phases: 18
   completed_phases: 0
   total_plans: 16
-  completed_plans: 5
+  completed_plans: 6
   percent: 0
 ---
 
@@ -26,11 +26,11 @@ See: .planning/PROJECT.md (updated 2026-12-12)
 ## Current Position
 
 Phase: 1 of 18 (Stabilize and Calibrate)
-Plan: 5 of 16 in current phase
+Plan: 6 of 16 in current phase
 Status: Ready to execute
 Last activity: 2026-12-12
 
-Progress: [███░░░░░░░] 31%
+Progress: [████░░░░░░] 38%
 
 ## Performance Metrics
 
@@ -57,6 +57,7 @@ Progress: [███░░░░░░░] 31%
 | Phase 01 P03 | 45min | 2 tasks | 7 files |
 | Phase 01 P06 | 10 min | 3 tasks | 10 files |
 | Phase 01 P07 | 25 min | 3 tasks | 4 files |
+| Phase 01 P04 | 8 min | 2 tasks | 12 files |
 
 ## Accumulated Context
 
@@ -80,6 +81,8 @@ Recent decisions affecting current work:
 - [Phase 01]: ALGORY_VERIFY_REAL_BTC_WORKER stays unset in Phase 1 CI; null calibration covers the real worker
 - [Phase 01]: Stage A null-calibration plan pre-registered in its own commit (ec0316b), LF sha256 0aee8d2d...e1b pinned as PLAN_LF_SHA256; harness refuses any other plan bytes
 - [Phase 01]: Null calibration costs about 11.3 s per family serial on Windows; the full 600-family run (~113 min) exceeds 10 min, so per the plan the CI job is path-triggered, nightly and manual, not a required check
+- [Phase 01]: Browser stores the operator token in sessionStorage only when it is base64url of 43-512 chars; any #operator= fragment is stripped even when rejected
+- [Phase 01]: Static POST guard in tests/web-operator-session.test.ts accepts only fetch( or api( callees for method: 'POST', so a new wrapper fails until reviewed
 
 ### Pending Todos
 
@@ -104,6 +107,6 @@ Items acknowledged and carried forward from previous milestone close:
 
 ## Session Continuity
 
-Last session: 2026-12-12T17:56:11.498Z
-Stopped at: Completed 01-07-PLAN.md
+Last session: 2026-12-12T18:07:12.885Z
+Stopped at: Completed 01-04-PLAN.md
 Resume file: None
