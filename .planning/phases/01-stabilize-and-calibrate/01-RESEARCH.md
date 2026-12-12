@@ -7,7 +7,7 @@
 <user_constraints>
 ## User Constraints
 
-No CONTEXT.md exists; discuss-phase was not run. The constraints below come from the orchestrator brief, `CLAUDE.md` and `.planning/PROJECT.md`. Treat them as locked.
+This research was written before discuss-phase ran. `01-CONTEXT.md` now exists and is the authority for user decisions, including the "Operator decisions after research" and "Operator decisions after plan check" sections. The constraints below come from the orchestrator brief, `CLAUDE.md` and `.planning/PROJECT.md`; where they differ from `01-CONTEXT.md`, the context file wins.
 
 ### Locked Decisions (from orchestrator brief)
 - The 18 observer-pinned feed files change only in deliberate feed releases. Do not touch them.
@@ -527,17 +527,23 @@ LangSmith: tracing is already disabled in code. `research/workbench/src/checkpoi
 | A7 | `arch` source repo is github.com/bashtage/arch | Legitimacy | Low; long-standing dependency |
 | A8 | `actions/upload-artifact@v4` is current | Code Examples | Use the latest major |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
 1. **Which null DGP defines "≤5% across 200 null families"?**
    - Known: i.i.d. nulls give <1% on the real funded gate; the stress worker study gives 14.5–17.5%.
    - Unclear: whether the requirement targets the real gate under a dependent null, and with what dependence.
    - Recommendation: the user confirms the DGP list and acceptance rule in the pre-registered plan (point estimate ≤10/200 on every DGP; report the Wilson upper bound).
+   - **RESOLVED:** the real production `evaluateStageA` gate is measured on 200 families for each of three nulls (i.i.d. random walk, dependent residual, volatility regimes); acceptance is ≤10/200 per process with the Wilson 95% interval reported. Source: `01-CONTEXT.md` "Operator decisions after research" (Calibration); pre-registered in plan 01-07.
 2. **Should the item-43 study get an equivalence receipt?** It needs ignored `data/` inputs and cannot run in CI. Recommendation: the ledger entry is enough for Phase 1; equivalence is optional and run locally.
+   - **RESOLVED:** the protocol pin ledger entry is enough for Phase 1; an equivalence receipt is optional, local only and out of CI. Source: plan 01-02 Task 2 (Claude's discretion per `01-CONTEXT.md`).
 3. **Calibration trigger: every push or path-filtered plus nightly?** Depends on the measured runtime. Recommendation: measure in Wave 0, then decide.
+   - **RESOLVED:** plan 01-07 pre-registers the rule: if the full 600-family run takes 10 minutes or less it runs on every push as a required check; otherwise it runs on Stage A and statistics path changes, nightly and on manual dispatch, and is not required. Plan 01-12 applies the measured result. Source: plans 01-07 and 01-12 (Claude's discretion on CI layout per `01-CONTEXT.md`).
 4. **Enable real-worker tests (`ALGORY_VERIFY_REAL_BTC_WORKER=1`) in CI?** This adds coverage and time. The user decides.
+   - **RESOLVED:** not enabled in Phase 1 CI; the calibration job already runs the real Python worker through the unmodified `evaluateStageA`. Source: plan 01-06 context block, recorded in `docs/CI.md` (Claude's discretion on CI layout per `01-CONTEXT.md`).
 5. **Delete `uptill.txt`?** It is tracked and stale (mentions 1.4.2). Ask before deleting.
+   - **RESOLVED:** delete it in this phase; it stays recoverable from git history. Source: `01-CONTEXT.md` "Operator decisions after research" (`uptill.txt`); plan 01-06.
 6. **Branch protection:** needs repository admin action by the user.
+   - **RESOLVED:** Claude sets up branch protection on `main` with the gh CLI, requiring the CI checks; admin direct pushes stay allowed. Source: `01-CONTEXT.md` "Operator decisions after research" (Merge blocking); plan 01-13.
 
 ## Environment Availability
 
