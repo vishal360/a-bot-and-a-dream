@@ -38,6 +38,13 @@ It also requires a per-session operator token for every state-changing server en
 - **Launcher token storage:** the Windows launcher may store the operator token only DPAPI-encrypted (`ConvertFrom-SecureString`, CurrentUser scope), in a file whose ACL is restricted to the current user. It is never stored in plain text. The server never persists or logs the token, and removes `ALGORY_OPERATOR_TOKEN` from `process.env` after reading it, so child processes don't inherit it.
 - **Gate tightening and old frozen studies:** if calibration shows a fix is needed, wiring the calibrated gate into the Stage A runner changes the engine identity. Old frozen plans and reports would then fail closed on the new code and verify only on their archived checkout. Before applying it, Claude must list every affected frozen Stage A plan (under `data/funding-evidence/` and `data/item58-*`), including any with unopened confirmation holdouts, and get the operator's explicit approval. The engine-identity check itself must never be weakened. The engine move is recorded in `research/protocol_pin_ledger.json` and `docs/PROTOCOL_PINS.md`.
 
+### Operator decision during execution (2026-12-12, after plan 01-02)
+- **`.gitattributes` exception for four item-43 plan files:** the operator approved editing `.gitattributes` for exactly these files, overriding the research note "never edit .gitattributes in this phase" for them only:
+  - `research/item43_campaign_null_plan.json` and `research/item43_selection_null_plan.json` are marked `-text` and re-staged with `git add --renormalize`, so git stores their exact current mixed-ending bytes.
+  - `research/item43_after_cost_power_plan.json` and `research/item43_prior_adjustment_plan.json` are marked `text eol=lf`.
+
+  Working-tree bytes and every `PLAN_*` constant must stay byte-identical, which is verified by sha256 before and after. The fix must be proven with `research/test_protocol_pins.py` on fresh LF and `core.autocrlf=true` clones. No other `.gitattributes` line changes. It must land before plan 01-08.
+
 ### Claude's Discretion
 Implementation choices not listed above are at Claude's discretion: CI layout, scanner choice, uv project layout and token mechanism. Base them on the research, codebase conventions and the ROADMAP success criteria.
 
