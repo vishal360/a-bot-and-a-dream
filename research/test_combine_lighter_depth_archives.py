@@ -10,7 +10,7 @@ from combine_lighter_depth_archives import combine
 class CombineDepthArchivesTest(TestCase):
     def test_packs_exact_hour_bytes_and_rejects_overlapping_or_missing_days(self):
         with TemporaryDirectory() as tmp:
-            root = Path(tmp)
+            root = Path(tmp).resolve()  # canonical scratch root; the production alias guard stays strict
 
             def packed(day):
                 path = root / day

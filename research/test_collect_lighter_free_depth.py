@@ -15,7 +15,7 @@ class FreeDepthCollectionTest(TestCase):
         with self.assertRaisesRegex(ValueError, "completed"):
             validate_range(first, 3, now=date(2026, 12, 1))
         with TemporaryDirectory() as scratch:
-            root = Path(scratch) / "evidence"
+            root = Path(scratch).resolve() / "evidence"  # canonical scratch root; the production alias guard stays strict
             visits = []
             fake = b"PAR1" + b"example" + b"PAR1"
 
