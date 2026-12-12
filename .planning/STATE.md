@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Completed 01-04-PLAN.md
-last_updated: "2026-12-12T18:07:12.896Z"
+stopped_at: Completed 01-14-PLAN.md
+last_updated: "2026-12-12T18:23:05.492Z"
 last_activity: 2026-12-12
 progress:
   total_phases: 18
   completed_phases: 0
   total_plans: 16
-  completed_plans: 6
+  completed_plans: 7
   percent: 0
 ---
 
@@ -26,11 +26,11 @@ See: .planning/PROJECT.md (updated 2026-12-12)
 ## Current Position
 
 Phase: 1 of 18 (Stabilize and Calibrate)
-Plan: 6 of 16 in current phase
+Plan: 7 of 16 in current phase
 Status: Ready to execute
 Last activity: 2026-12-12
 
-Progress: [████░░░░░░] 38%
+Progress: [████░░░░░░] 44%
 
 ## Performance Metrics
 
@@ -58,6 +58,7 @@ Progress: [████░░░░░░] 38%
 | Phase 01 P06 | 10 min | 3 tasks | 10 files |
 | Phase 01 P07 | 25 min | 3 tasks | 4 files |
 | Phase 01 P04 | 8 min | 2 tasks | 12 files |
+| Phase 01 P14 | 13 min | 2 tasks | 10 files |
 
 ## Accumulated Context
 
@@ -83,6 +84,8 @@ Recent decisions affecting current work:
 - [Phase 01]: Null calibration costs about 11.3 s per family serial on Windows; the full 600-family run (~113 min) exceeds 10 min, so per the plan the CI job is path-triggered, nightly and manual, not a required check
 - [Phase 01]: Browser stores the operator token in sessionStorage only when it is base64url of 43-512 chars; any #operator= fragment is stripped even when rejected
 - [Phase 01]: Static POST guard in tests/web-operator-session.test.ts accepts only fetch( or api( callees for method: 'POST', so a new wrapper fails until reviewed
+- [Phase 01]: e2e operator token is randomBytes(32) base64url minted once per Playwright worker; servers restarted within a spec reuse it
+- [Phase 01]: Foreign-Origin 403 e2e requests also carry the operator header so they keep testing the Origin gate
 
 ### Pending Todos
 
@@ -107,6 +110,6 @@ Items acknowledged and carried forward from previous milestone close:
 
 ## Session Continuity
 
-Last session: 2026-12-12T18:07:12.885Z
-Stopped at: Completed 01-04-PLAN.md
+Last session: 2026-12-12T18:23:05.484Z
+Stopped at: Completed 01-14-PLAN.md
 Resume file: None

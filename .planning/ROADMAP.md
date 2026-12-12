@@ -75,7 +75,7 @@ Plans:
 **Wave 3** *(blocked on Wave 2 completion)*
 
 - [ ] 01-05-PLAN.md — Windows launcher and helper scripts carry the token (DPAPI-encrypted, current-user ACL); docs; desktop check records A3
-- [ ] 01-14-PLAN.md — e2e suite runs the operator-token flow (split from 01-04), smoke spec first
+- [x] 01-14-PLAN.md — e2e suite runs the operator-token flow (split from 01-04), smoke spec first
 
 **Wave 4** *(blocked on Wave 3 completion)*
 
@@ -392,7 +392,7 @@ Parallel opportunities (dependencies allow them): Phase 7 alongside Phases 5–6
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Stabilize and Calibrate | 6/16 | In Progress|  |
+| 1. Stabilize and Calibrate | 7/16 | In Progress|  |
 | 2. Venue Contract and Lighter Adapter | 0/TBD | Not started | - |
 | 3. Market-Agnostic Core | 0/TBD | Not started | - |
 | 4. Multi-Market Recording and Dataset Catalog | 0/TBD | Not started | - |
