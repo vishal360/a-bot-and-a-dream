@@ -98,3 +98,92 @@ test('the default environment is process.env and the token is removed from it af
     expect(session.source).toBe('supplied'); expect(session.verify(token)).toBe(true);
   } finally { if (previous === undefined) delete process.env.ALGORY_OPERATOR_TOKEN; else process.env.ALGORY_OPERATOR_TOKEN = previous; }
 });
+
+// Bootstrap fallback (plan 01-15, A3 failed): codes and browser tokens are minted at runtime and compared as booleans,
+// so a failing assertion never prints a code or token.
+const CODE_SHAPE = /^[A-Za-z0-9_-]{43}$/;
+
+test('a bootstrap code is 43 base64url characters and redeems once for a new browser token that verifies', () => {
+  const { session, token } = generated();
+  const code = session.mintBootstrapCode(1_000);
+  expect(CODE_SHAPE.test(code)).toBe(true); expect(code === token).toBe(false);
+  const browser = session.redeemBootstrapCode(code, 1_000 + 59_999);
+  expect(typeof browser === 'string' && CODE_SHAPE.test(browser)).toBe(true);
+  expect(browser === code || browser === token).toBe(false);
+  expect(session.verify(browser)).toBe(true); expect(session.verify(token)).toBe(true);
+  expect(session.redeemBootstrapCode(code, 1_000 + 59_999) === null).toBe(true);
+  expect(session.verify(browser)).toBe(true);
+});
+
+test('a bootstrap code expires 60 seconds after minting and fails closed on a backwards clock', () => {
+  const { session } = generated();
+  const late = session.mintBootstrapCode(5_000);
+  expect(session.redeemBootstrapCode(late, 5_000 + 60_000) === null).toBe(true);
+  expect(session.redeemBootstrapCode(late, 5_000 + 1) === null).toBe(true);
+  const early = session.mintBootstrapCode(5_000);
+  expect(session.redeemBootstrapCode(early, 4_999) === null).toBe(true);
+  const fresh = session.mintBootstrapCode();
+  expect(session.redeemBootstrapCode(fresh) === null).toBe(false);
+});
+
+test('minting a new bootstrap code replaces the outstanding one', () => {
+  const { session } = generated();
+  const first = session.mintBootstrapCode(10_000), second = session.mintBootstrapCode(10_000);
+  expect(first === second).toBe(false);
+  expect(session.redeemBootstrapCode(first, 10_001) === null).toBe(true);
+  expect(session.redeemBootstrapCode(second, 10_001) === null).toBe(false);
+});
+
+test('wrong, empty, non-string or oversized bootstrap codes are refused and leave the outstanding code usable', () => {
+  const { session, token } = generated();
+  const code = session.mintBootstrapCode(0);
+  for (const bad of [randomBytes(32).toString('base64url'), '', code.slice(1), code + 'x', 'a'.repeat(257), code.padEnd(300, 'A'), 42, null, undefined, { code }, [code], token]) {
+    expect(session.redeemBootstrapCode(bad, 1) === null).toBe(true);
+  }
+  expect(session.redeemBootstrapCode(code, 1) === null).toBe(false);
+  expect(session.redeemBootstrapCode(randomBytes(32).toString('base64url'), 1) === null).toBe(true);
+  const unminted = generated().session;
+  expect(unminted.redeemBootstrapCode(randomBytes(32).toString('base64url'), 1) === null).toBe(true);
+});
+
+test('a bootstrap code never passes verify, before or after redemption', () => {
+  const { session } = generated();
+  const code = session.mintBootstrapCode(0);
+  expect(session.verify(code)).toBe(false);
+  session.redeemBootstrapCode(code, 1);
+  expect(session.verify(code)).toBe(false);
+  const supplied = createOperatorSession({ ALGORY_OPERATOR_TOKEN: randomBytes(32).toString('base64url') });
+  const suppliedCode = supplied.mintBootstrapCode(0);
+  expect(supplied.verify(suppliedCode)).toBe(false);
+  expect(supplied.verify(supplied.redeemBootstrapCode(suppliedCode, 1))).toBe(true);
+});
+
+test('at most 8 redeemed browser tokens are kept; a ninth drops the oldest', () => {
+  const { session, token } = generated();
+  const browsers: string[] = [];
+  for (let i = 0; i < 9; i++) browsers.push(session.redeemBootstrapCode(session.mintBootstrapCode(i), i)!);
+  expect(new Set(browsers).size).toBe(9);
+  expect(session.verify(browsers[0])).toBe(false);
+  for (let i = 1; i < 9; i++) expect({ i, ok: session.verify(browsers[i]) }).toEqual({ i, ok: true });
+  expect(session.verify(token)).toBe(true);
+});
+
+test('serializing a session with outstanding codes and browser tokens still shows only the source', () => {
+  const { session, token } = generated();
+  const browser = session.redeemBootstrapCode(session.mintBootstrapCode(0), 1)!;
+  const pending = session.mintBootstrapCode(2);
+  expect(JSON.stringify(session)).toBe('{"source":"generated"}');
+  for (const secret of [token, browser, pending]) { expect(String(session).includes(secret)).toBe(false); expect(JSON.stringify({ session }).includes(secret)).toBe(false); }
+});
+
+test('minting and redeeming never print anything and leave the banner unchanged', () => {
+  const lines: unknown[][] = [];
+  const original = { log: console.log, info: console.info, warn: console.warn, error: console.error, debug: console.debug };
+  for (const name of Object.keys(original) as (keyof typeof original)[]) console[name] = (...args: unknown[]) => { lines.push(args); };
+  try {
+    const { session } = generated();
+    session.redeemBootstrapCode(session.mintBootstrapCode(0), 1); session.redeemBootstrapCode('wrong', 1);
+    expect(session.bannerLine(4123, false)).toBe('Operator session: token not shown because stdout is not a terminal. Start the dashboard with the launcher (Dashboard.cmd) or set ALGORY_OPERATOR_TOKEN.');
+  } finally { Object.assign(console, original); }
+  expect(lines.length).toBe(0);
+});

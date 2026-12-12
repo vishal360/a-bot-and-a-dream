@@ -13,7 +13,7 @@ const STATE_CHANGING = ['agents/workbench/actions', 'research/jobs', `research/j
   'paper/session', 'paper/fee-profile', 'paper/baseline-reconcile', 'paper/market', 'paper/protection', 'paper/leverage', 'paper/mainnet-order', 'paper/cancel', 'paper/order', 'paper/flatten',
   'risk/allocation', 'risk/save', 'halt', 'reset', 'stats/reset', 'fleet/brake', 'connections/save', 'connections/delete', 'connections/sync', 'lighter/save', 'lighter/delete', 'lighter/sync',
   'ingestion-token', 'fills/import', 'bots/add', 'command', 'backtest', 'promote', 'agents/enable', 'agents/disable', 'agents/tick', 'agents/promote', 'agents/lock',
-  'alerts/acknowledge', 'alerts/test', 'fleet/enable', 'fleet/disable', 'fleet/create', 'fleet/update', 'fleet/delete', 'fleet/start', 'fleet/pause', 'fleet/backtest',
+  'alerts/acknowledge', 'alerts/test', 'operator/bootstrap-code', 'fleet/enable', 'fleet/disable', 'fleet/create', 'fleet/update', 'fleet/delete', 'fleet/start', 'fleet/pause', 'fleet/backtest',
   // A route that does not exist yet is still denied: the check runs before routing.
   'future/unlisted-route'];
 
@@ -103,3 +103,78 @@ test('A server without a supplied token and with piped stdout never prints the o
   expect(stdout).toContain('Operator session:');
   expect(stdout).toContain('stdout is not a terminal'); expect(stdout).not.toContain('#operator=');
 }, 30000);
+
+/** True when any secret appears in a file under dir or in any text or blob column of the terminal store. */
+function leakedAnywhere(dir: string, secrets: string[]): { file: string | null; table: string | null } {
+  for (const file of filesUnder(dir)) { const bytes = readFileSync(file); if (secrets.some(secret => bytes.includes(secret))) return { file, table: null }; }
+  const db = new Database(join(dir, 'data', 'terminal.sqlite'), { readonly: true });
+  try {
+    for (const { name } of db.query("SELECT name FROM sqlite_master WHERE type = 'table'").all() as { name: string }[]) {
+      for (const row of db.query(`SELECT * FROM "${name.replaceAll('"', '""')}"`).values()) {
+        for (const value of row) {
+          const text = typeof value === 'string' ? value : value instanceof Uint8Array ? Buffer.from(value).toString('latin1') : '';
+          if (secrets.some(secret => text.includes(secret))) return { file: null, table: name };
+        }
+      }
+    }
+  } finally { db.close(); }
+  return { file: null, table: null };
+}
+
+test('a bootstrap code is minted only with the operator token, redeems once after the Origin check, and never leaks', async () => {
+  const dir = scratch('bootstrap');
+  const port = 40000 + Math.floor(Math.random() * 10000), base = `http://127.0.0.1:${port}`;
+  const token = randomBytes(32).toString('base64url');
+  const proc = Bun.spawn([process.execPath, '--preload', resolve('e2e/market-preload.ts'), resolve('src/server.ts')], { cwd: dir, env: { ...process.env, PORT: String(port), ALGORY_OPERATOR_TOKEN: token }, stdout: 'pipe', stderr: 'pipe' });
+  const post = (path: string, body: unknown, headers: Record<string, string> = {}, origin = base) => fetch(base + '/api/' + path, { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: origin, ...headers }, body: JSON.stringify(body) });
+  const secrets: string[] = [token], bodies: string[] = [];
+  const read = async (response: Response) => { const body = await response.text(); bodies.push(body); return JSON.parse(body); };
+  const mint = async () => { const response = await post('operator/bootstrap-code', {}, { 'X-Algory-Operator': token }); expect(response.status).toBe(200); const { code } = await response.json(); expect(/^[A-Za-z0-9_-]{43}$/.test(code)).toBe(true); secrets.push(code); return code as string; };
+  try {
+    let ready = false;
+    for (let i = 0; i < 200; i++) { try { ready = (await fetch(base + '/api/health')).ok; } catch {} if (ready) break; await Bun.sleep(50); }
+    expect(ready).toBe(true);
+    // Minting needs the operator token.
+    const anonymous = await post('operator/bootstrap-code', {});
+    expect(anonymous.status).toBe(401); expect((await read(anonymous)).error).toStartWith('Operator session token required');
+    const code = await mint();
+    // A cross-origin or non-JSON redemption is refused by the 403 check before the code is looked at, so the code survives.
+    const crossSite = await post('operator/bootstrap', { code }, {}, 'https://attacker.example');
+    expect(crossSite.status).toBe(403); expect((await read(crossSite)).error).toBe('Same-origin JSON requests required');
+    const plain = await fetch(base + '/api/operator/bootstrap', { method: 'POST', headers: { 'Content-Type': 'text/plain', Origin: base }, body: JSON.stringify({ code }) });
+    expect(plain.status).toBe(403); await read(plain);
+    // A code is never an operator token by itself.
+    const codeAsToken = await post('halt', {}, { 'X-Algory-Operator': code });
+    expect(codeAsToken.status).toBe(401); await read(codeAsToken);
+    for (const body of [{ code: randomBytes(32).toString('base64url') }, {}, { code: 42 }, { code: 'x'.repeat(300) }]) {
+      const wrong = await post('operator/bootstrap', body);
+      expect(wrong.status).toBe(401); expect(await read(wrong)).toEqual({ error: 'Bootstrap code invalid or expired' });
+    }
+    const malformed = await fetch(base + '/api/operator/bootstrap', { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: base }, body: '{not json' });
+    expect(malformed.status).toBe(401); await read(malformed);
+    const redeemed = await post('operator/bootstrap', { code });
+    expect(redeemed.status).toBe(200);
+    const { token: browser } = await redeemed.json();
+    expect(typeof browser === 'string' && /^[A-Za-z0-9_-]{43}$/.test(browser) && browser !== token && browser !== code).toBe(true);
+    secrets.push(browser);
+    const replay = await post('operator/bootstrap', { code });
+    expect(replay.status).toBe(401); expect(await read(replay)).toEqual({ error: 'Bootstrap code invalid or expired' });
+    // The browser token reaches a state-changing route.
+    const acknowledged = await post('alerts/acknowledge', {}, { 'X-Algory-Operator': browser });
+    expect(acknowledged.status === 401).toBe(false); await read(acknowledged);
+    // A second launcher Open mints a fresh code that also works once.
+    const second = await mint();
+    const again = await post('operator/bootstrap', { code: second });
+    expect(again.status).toBe(200); const { token: browser2 } = await again.json(); secrets.push(browser2);
+    expect((await post('halt', {}, { 'X-Algory-Operator': browser2 })).status).toBe(200);
+    for (const path of ['state', 'operations']) await read(await fetch(base + '/api/' + path));
+    for (const body of bodies) expect(secrets.some(secret => body.includes(secret))).toBe(false);
+  } finally { proc.kill(); await proc.exited; }
+  try {
+    const stdout = await new Response(proc.stdout).text(), stderr = await new Response(proc.stderr).text();
+    expect(stdout).toContain('Operator session: launcher-supplied token in use');
+    expect(secrets.some(secret => stdout.includes(secret) || stderr.includes(secret))).toBe(false);
+    expect(stdout.includes('#operator=') || stdout.includes('bootstrap')).toBe(false);
+    expect(leakedAnywhere(dir, secrets)).toEqual({ file: null, table: null });
+  } finally { if (existsSync(dir)) rmSync(dir, { recursive: true, force: true }); }
+}, 60000);
