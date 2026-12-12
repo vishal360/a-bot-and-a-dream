@@ -1,0 +1,89 @@
+---
+phase: 1
+slug: stabilize-and-calibrate
+status: draft
+nyquist_compliant: false
+wave_0_complete: false
+created: 2026-12-12
+---
+
+# Phase 1 — Validation Strategy
+
+> Per-phase validation contract for feedback sampling during execution.
+
+---
+
+## Test Infrastructure
+
+| Property | Value |
+|----------|-------|
+| **Framework** | `bun:test` (Bun 1.4.4), Python `unittest` (3.12 via uv), Playwright 1.64.0 |
+| **Config file** | `playwright.config.ts`; new `research/pyproject.toml` + `research/uv.lock` (Wave 0) |
+| **Quick run command** | `bun test ./tests/<file>.test.ts` or `uv run --project research python -B -m unittest discover -s research -p "test_<name>.py"` |
+| **Full suite command** | `bun run check`; `cd research/workbench && bun test ./test`; `uv run --project research python -B -m unittest discover -s research -p "test_*.py"`; `bun run test:e2e` |
+| **Estimated runtime** | ~10 min for the four suites; the calibration job is measured separately (estimated ~20 min serial) |
+
+---
+
+## Sampling Rate
+
+- **After every task commit:** Run the quick command for the touched files.
+- **After every plan wave:** Run `bun run check`, the Workbench suite and Python discover.
+- **Before `/gsd:verify-work`:** Full CI green on Linux and Windows, plus the calibration and secret-scan jobs.
+- **Max feedback latency:** 120 seconds for quick commands.
+
+---
+
+## Per-Task Verification Map
+
+The planner fills in the task rows. The requirement-level map below comes from 01-RESEARCH.md § Validation Architecture.
+
+| Requirement | Behavior | Test Type | Automated Command | File Exists | Status |
+|-------------|----------|-----------|-------------------|-------------|--------|
+| STAB-01 | Four suites run on push and a failure fails the job | CI | workflow run plus a one-time deliberately failing check | ❌ W0 | ⬜ pending |
+| STAB-02 | The Windows leg runs all four suites | CI | `windows-latest` matrix job green | ❌ W0 | ⬜ pending |
+| STAB-03 | Alias tests pass with a short-name TEMP | unit | `... -p "test_collect_lighter_free_depth.py"`, `... -p "test_combine_lighter_depth_archives.py"` | ✅ | ⬜ pending |
+| STAB-03 | Every plan pin is current or recorded in the ledger | unit | `... -p "test_protocol_pins.py"` | ❌ W0 | ⬜ pending |
+| STAB-04 | Bun 1.4.4 everywhere | static | grep check for non-1.4.4 Bun versions in Dockerfile and README returns nothing | ❌ W0 | ⬜ pending |
+| STAB-05 | Lock is current and installs on both OSes | CI | `uv lock --check --project research`; `uv sync --project research --locked` | ❌ W0 | ⬜ pending |
+| STAB-05 | Imports at pinned versions | smoke | `uv run --project research python -I -c "import arch,duckdb,pandas,statsmodels,nautilus_trader"` | ❌ W0 | ⬜ pending |
+| STAB-06 | Real-gate null false-pass ≤ 5% (≤ 10/200) per null process | CI job | `bun scripts/stage-a-null-calibration.ts --plan research/stage_a_null_calibration_plan.json` | ❌ W0 | ⬜ pending |
+| STAB-06 | The fix never loosens the gate (new pass ⇒ old pass) | property | `bun test ./tests/btc-stage-a-calibration.test.ts` | ❌ W0 | ⬜ pending |
+| STAB-07 | A planted key fails the scan; the repo is clean | CI | planted-key self-test (expect exit 1), then `gitleaks git --exit-code 1` | ❌ W0 | ⬜ pending |
+| STAB-08 | Tokenless state-changing POST → 401; valid token → old behavior; ingest unaffected | integration | `bun test ./tests/http.test.ts ./tests/operator-session.test.ts` | partial | ⬜ pending |
+| STAB-08 | The UI works with the token from the URL fragment | e2e | `bun run test:e2e` | ✅ | ⬜ pending |
+| STAB-08 | The launcher passes the token and reopens with it | integration | `bun test ./tests/dashboard-launcher.test.ts` | ✅ | ⬜ pending |
+
+*Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
+
+---
+
+## Wave 0 Requirements
+
+- [ ] `research/pyproject.toml`, `research/uv.lock`, `research/.python-version`
+- [ ] `research/test_protocol_pins.py`, `research/protocol_pin_ledger.json`, `docs/PROTOCOL_PINS.md`
+- [ ] `research/stage_a_null_calibration_plan.json` (pinned before any run), `scripts/stage-a-null-calibration.ts`, runtime measurement
+- [ ] `tests/operator-session.test.ts`, `tests/btc-stage-a-calibration.test.ts`
+- [ ] `.gitleaks.toml`, `.gitleaksignore`
+
+---
+
+## Manual-Only Verifications
+
+| Behavior | Requirement | Why Manual | Test Instructions |
+|----------|-------------|------------|-------------------|
+| A failing check blocks merge into `main` | STAB-01 | Needs branch protection plus a real PR | Open a throwaway PR with a failing test and confirm GitHub blocks the merge. Then close it. |
+| The launcher opens the browser already authorized | STAB-08 | Real Windows desktop session | Start ALGORY via the Windows launcher. The terminal loads and kill controls work with no manual token entry. |
+
+---
+
+## Validation Sign-Off
+
+- [ ] All tasks have `<automated>` verify or Wave 0 dependencies
+- [ ] Sampling continuity: no 3 consecutive tasks without automated verify
+- [ ] Wave 0 covers all MISSING references
+- [ ] No watch-mode flags
+- [ ] Feedback latency < 120s
+- [ ] `nyquist_compliant: true` set in frontmatter
+
+**Approval:** pending
