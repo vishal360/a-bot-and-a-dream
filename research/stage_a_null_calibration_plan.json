@@ -1,0 +1,162 @@
+{
+  "schema": "algory-stage-a-null-calibration-plan-v1",
+  "registeredAt": "2026-12-12",
+  "purpose": "Measure the false-pass rate of the production Stage A gate (evaluateStageA, unchanged) on edge-free synthetic null tapes. The 14.5-17.5% figures from research/item43_bootstrap_sensitivity_plan.json are a worker-level stress study with different periods, blocks, replications, family size and floor; they are a different object and are reported separately, never as this gate's rate.",
+  "gate": {
+    "entry": "evaluateStageA",
+    "module": "src/btc-stage-a.ts",
+    "market": "lighter-btc-1",
+    "family": [
+      "btc-hourly-trend-breadth-v1",
+      "btc-hourly-failed-auction-v1"
+    ],
+    "familySource": "FUNDED_DEVELOPMENT_RULES in src/btc-stage-a-candidates.ts (the registered funded family)",
+    "priorSelectableCount": 2,
+    "expectedConfidenceBps": 9875,
+    "policy": {
+      "capitalMicros": 10000000000,
+      "minimumExcessBps": 25,
+      "maximumDrawdownBps": 1200,
+      "seed": 20261205
+    },
+    "policySource": "item-43 locked replication policy (research/item43_locked_replication_plan.json); the same bootstrap seed is used for every path, as in production",
+    "selection": null,
+    "horizonDays": 90,
+    "windowFromMs": 1767225600000,
+    "windowFromUtc": "2026-01-01T00:00:00Z"
+  },
+  "sourceLfPins": {
+    "src/btc-stage-a.ts": "fa7d42705f497d424e7cca72d6cf35cca29c18ef03516136197e10c9d8b29c58",
+    "src/btc-stage-a-candidates.ts": "d4895a98c999a8c4404fab1dce3eab417a9e779c3b631043dd4fb78c0dfb4bbf",
+    "src/btc-trial-decision.ts": "9f015b6a1a00d85a8e12ae650a6219d3ff19fd6647df05e72baac66624cbda36",
+    "src/btc-statistics-worker.ts": "711d338010640373275ed57f4315397e96e379cba4a52853a697fbc5459737b2",
+    "src/btc-statistics-input.ts": "44c9b8ad0058e5545521ae0d6a23a5feb5a78329617ad62ab4a75e78bae02c4e",
+    "research/btc_trial_statistics.py": "9adda96b7e3fa1f598ed6275f6319dbd86fa62467953abe36208089f47f71bde"
+  },
+  "sourceLfPinRule": "sha256 of the file bytes after replacing every CRLF with LF; paths are relative to the repository root",
+  "prng": {
+    "kind": "keyed SHA-256 counter stream",
+    "block": "block i (i = 0, 1, 2, ... in decimal) of stream key K is sha256 of the UTF-8 string K + \"|\" + i",
+    "bitOrder": "blocks are concatenated in order; within a block, bytes in order and bits most-significant first",
+    "bit": "one bit from the stream",
+    "uint32": "the next 32 bits of the same stream, most-significant first, read as an unsigned integer",
+    "streamKey": "algory-stage-a-null-calibration-v1|<seedSet>|<dgp>|<familyIndex>|<purpose>",
+    "purposes": [
+      "price",
+      "regime",
+      "funding"
+    ],
+    "arithmetic": "Generation uses only float64 multiply, add and compare plus integer arithmetic; no Math.log, Math.exp, Math.sin, Math.cos or Math.sqrt. Tapes are byte-identical on every OS."
+  },
+  "pricePath": {
+    "drift": "zero expected drift: prices are multiplicative martingales P(t+1) = P(t) * (1 + s) when the price-stream bit is 1 and P(t) * (1 - s) when it is 0",
+    "substepsPerHour": 12,
+    "initialPrice": 100000,
+    "bar": "open = previous close (the first open is the initial price); close = the last substep; high and low = max and min over the open and the 12 substeps",
+    "format": "tape prices are toFixed(2) of the float; the unrounded float carries the path",
+    "funding": "every bar is a lighter-btc-1 funding boundary and carries lowMicrosPerBtc and highMicrosPerBtc"
+  },
+  "dgps": {
+    "iid": {
+      "substepReturn": 0.00173,
+      "hourlyReturnSdApprox": 0.006,
+      "funding": "lowMicrosPerBtc = highMicrosPerBtc = \"0\" on every bar"
+    },
+    "dependent-residual": {
+      "price": "exactly as iid (substepReturn 0.00173)",
+      "substepReturn": 0.00173,
+      "burnInDays": 26,
+      "residualTaps": 27,
+      "fundingMicrosPerBtcPerUnit": 23566000,
+      "funding": "Draw burnInDays + horizonDays daily signs d_k from the funding stream (bit 1 -> +1, bit 0 -> -1), the first 26 before the window. For window day j (0-based), M_day = d_j + ... + d_(j+26), an integer in -27..27. Every hour of that UTC day gets lowMicrosPerBtc = highMicrosPerBtc = 23566000 * M_day. The daily residual SD is about the daily price-change SD; its autocorrelation decays linearly over 27 days, longer than both bootstrap blocks (7 and 14 days).",
+      "edgeFree": "The evaluated rules read prices only (src/btc-stage-a-candidates.ts contains no funding reference) and the funding stream is independent of prices, so E[(position - matched exposure) * funding] = 0."
+    },
+    "volatility-regimes": {
+      "substepReturnLow": 0.000866,
+      "substepReturnHigh": 0.003464,
+      "startState": "one bit from the regime stream: 1 -> high, 0 -> low",
+      "switchThresholdUint32": 17895697,
+      "switch": "before every hour after the first, draw one uint32 from the regime stream and switch state when it is below 17895697 (probability 1/240 per hour, mean regime length 10 days)",
+      "funding": "lowMicrosPerBtc = highMicrosPerBtc = \"0\" on every bar"
+    }
+  },
+  "seedSets": {
+    "smoke": {
+      "familyIndexes": [
+        0,
+        1
+      ],
+      "role": "harness smoke check only; never an endpoint"
+    },
+    "measurement": {
+      "familyIndexes": [
+        0,
+        199
+      ],
+      "role": "primary endpoint for the base gate"
+    },
+    "confirmation": {
+      "familyIndexes": [
+        0,
+        199
+      ],
+      "role": "acceptance of a calibrated gate chosen on the measurement rows"
+    },
+    "confirmation-2": {
+      "familyIndexes": [
+        0,
+        199
+      ],
+      "role": "one further confirmation if the first confirmation fails with the chosen k"
+    }
+  },
+  "seedSetRule": "familyIndexes is an inclusive range [from, to]. The seed-set name enters every stream key, so the sets are independent.",
+  "endpoints": {
+    "primary": {
+      "definition": "per dgp, falsePasses = count of families where evaluateStageA(tape, gate.family, gate.policy, undefined, gate.priorSelectableCount).survivor !== null",
+      "families": 200,
+      "acceptanceMaxFalsePasses": 10,
+      "acceptance": "falsePasses <= 10 of 200 (point estimate <= 5%, as STAB-06 states)",
+      "interval": "Wilson 95% (z = 1.959964). 200 families cannot certify 5%: 10/200 has a Wilson upper bound near 9%."
+    },
+    "secondary": {
+      "status": "diagnostic, pre-registered, never an acceptance criterion",
+      "perRuleMarginalPassRate": "per dgp and rule, the count of families where that rule's trial passed",
+      "statisticalCriterionRate": "per dgp, the count of families where any rule has both cost-5 interval verdicts equal to passed-criteria, ignoring the point-excess, cycle, exposure and drawdown conditions of the rule pass",
+      "bootstrapSdRatio": "per dgp, rule, lane (flat, fundedHold) and block (7, 14): median over families of (mean - lower) / 2.4977 divided by the across-family sample SD of mean; 2.4977 is the normal quantile for the 0.625% lower tail of the 9875 interval",
+      "horizonFactor": "for any dgp over the acceptance limit, rerun measurement families 0-99 at horizonDays 180 and 360"
+    }
+  },
+  "decision": {
+    "noGateChange": "If every dgp meets acceptance on the measurement set: the deliverable is the documented measurement plus the CI job, and the gate is not touched.",
+    "tighten": {
+      "when": "any dgp exceeds acceptance on the measurement set",
+      "module": "src/btc-stage-a-calibrated-gate.ts",
+      "schema": "algory-btc-stage-a-null-calibration-v1",
+      "neverEdit": [
+        "src/btc-stage-a.ts",
+        "research/btc_trial_statistics.py"
+      ],
+      "condition": "conjunctive with the base pass: for both cost-5 blocks and both lanes, mean - k * (mean - lower) > floor, with the same floor as decideBtcTrial",
+      "kGrid": [
+        1.1,
+        1.2,
+        1.3,
+        1.4,
+        1.5,
+        1.75,
+        2.0
+      ],
+      "selectionMaxFalsePasses": 8,
+      "selection": "choose the smallest k for which every dgp has <= 8 of 200 false passes on the stored measurement rows",
+      "confirmation": "run the confirmation set with the calibrated gate; it must meet acceptance (<= 10 of 200) on every dgp",
+      "fallback": "if confirmation fails, take the next k in kGrid and run confirmation-2 with it; if that fails or no k <= 2.0 qualifies, stop and escalate to the operator with no gate change",
+      "invariant": "calibrated pass implies base pass on every path; a property test proves it"
+    }
+  },
+  "ci": {
+    "job": "run the gate in force and exit non-zero if any dgp exceeds acceptance: the base gate on the measurement set if there is no gate change; otherwise the calibrated gate with the chosen k on the confirmation set that accepted it",
+    "cadence": "if the measured serial runtime of the full 600-family run exceeds 10 minutes, the job runs on changes to Stage A or statistics paths, nightly and on manual dispatch, and is not a required check; otherwise it runs on every push and is required"
+  },
+  "dataPolicy": "synthetic tapes only; no venue, network or live data; no capture"
+}
