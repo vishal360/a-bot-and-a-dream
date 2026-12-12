@@ -1,6 +1,6 @@
 /** One read-only connection, one immutable dual-resolution BTC hour capture. */
 import { createHash, randomUUID } from 'node:crypto';
-import { closeSync, fstatSync, fsyncSync, ftruncateSync, linkSync, openSync, renameSync, unlinkSync, writeSync } from 'node:fs';
+import { closeSync, fstatSync, fsyncSync, ftruncateSync, linkSync, lstatSync, openSync, renameSync, unlinkSync, writeSync } from 'node:fs';
 import { inspectLighterBtcCandleHour } from '../scripts/inspect-lighter-btc-candle-hour';
 import { readBoundedCandleFile } from '../scripts/verify-btc-candle-bundle';
 import type { BookClock } from './lighter-book';
@@ -32,6 +32,25 @@ interface Result {
   closedMs: number;
   reason?: string;
   sourceSha256?: string;
+}
+
+// On Windows a rename onto the heartbeat can briefly fail while another process (for example an
+// antivirus scan) still holds the file through the just-unlinked exclusive-publication link.
+const RENAME_RETRY_BUDGET_MS = 3_000;
+const transientWindowsRename = (error: unknown) => process.platform === 'win32' &&
+  ['EPERM', 'EACCES', 'EBUSY'].includes((error as NodeJS.ErrnoException)?.code ?? '');
+
+/** Atomic replace; retries only a transient Windows sharing violation on a regular-file target, then fails closed. */
+function replaceFile(temp: string, target: string) {
+  const deadline = performance.now() + RENAME_RETRY_BUDGET_MS;
+  for (let delayMs = 5; ; delayMs = Math.min(delayMs * 2, 200)) {
+    try { return renameSync(temp, target); }
+    catch (error) {
+      if (!transientWindowsRename(error) || !lstatSync(target, { throwIfNoEntry: false })?.isFile() ||
+          performance.now() + delayMs > deadline) throw error;
+      Bun.sleepSync(delayMs);
+    }
+  }
 }
 
 function writeAll(fd: number, bytes: Buffer, write: (fd: number, data: Buffer, position: number) => number, position = 0) {
@@ -94,7 +113,7 @@ export async function recordLighterBtcCandleHour({ output, hourStartMs: startMs,
       try { writeAll(file, line({ ...extra, status, updatedAtMs: last.wall, pid: process.pid, runId, count }), writeAt); }
       finally { closeSync(file); }
       if (ownsHeartbeat) {
-        renameSync(temp, heartbeat);
+        replaceFile(temp, heartbeat);
         renamed = true;
       } else {
         linkSync(temp, heartbeat);
