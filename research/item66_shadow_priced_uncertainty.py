@@ -8,7 +8,7 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 
-from item66_shadow_uncertainty import BUN, ROOT, assess_comparison, fixture
+from item66_shadow_uncertainty import ROOT, assess_comparison, bun_executable, fixture
 from verify_shadow_counterfactual_fixture import canonical, digest, require, unique_keys
 
 
@@ -18,7 +18,7 @@ def create_fixture(directory):
     with TemporaryDirectory(prefix="priced-series-input-") as tmp:
         source = Path(tmp, "source.json")
         source.write_bytes(canonical({"plan": plan, "pairs": pairs}))
-        subprocess.run([str(BUN), str(ROOT / "research/item66_shadow_priced_series.ts"),
+        subprocess.run([bun_executable(), str(ROOT / "research/item66_shadow_priced_series.ts"),
                         str(directory.resolve()), str(source.resolve())], check=True,
                        stdout=sys.stderr, timeout=60)
     return sha256((directory / "manifest.json").read_bytes()).hexdigest()
@@ -56,7 +56,7 @@ def replay(directory, manifest_sha256, scenario):
         return {k: v for k, v in row.items() if k not in ("modelCostMicros", "usageReceiptSha256")}
     require(list(map(opportunity, data["pairs"])) == list(map(opportunity, pairs)),
             "opportunities differ from the frozen uncertainty fixture")
-    args = [str(BUN), str(ROOT / "scripts/btc-shadow-veto.ts"), str(bundle_path), bundle_pin["sha256"],
+    args = [bun_executable(), str(ROOT / "scripts/btc-shadow-veto.ts"), str(bundle_path), bundle_pin["sha256"],
             manifest["protocolSha256"], manifest["asOf"], "--ledger", str(artifact(directory, ledger)),
             ledger["sha256"], "--decision-links", str(artifact(directory, links)), links["sha256"],
             "--fixture-pricing", str(artifact(directory, pricing)), pricing["sha256"]]

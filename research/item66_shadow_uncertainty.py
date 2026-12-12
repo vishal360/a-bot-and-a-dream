@@ -15,6 +15,11 @@ ROOT = Path(__file__).resolve().parents[1]
 BUN = ROOT.parent / ".tools/bun-1.4.4/bun-windows-x64/bun.exe"
 
 
+def bun_executable():
+    """The pinned local Bun when present (operator machine), otherwise the Bun on PATH (CI)."""
+    return str(BUN) if BUN.exists() else (which("bun") or "bun")
+
+
 def fixture():
     plan = {
         "schema": "btc-shadow-uncertainty-fixture-v1", "synthetic": True,
@@ -57,7 +62,7 @@ def comparator(plan, rows):
         path = Path(directory, "comparison.json")
         path.write_bytes(canonical(data))
         as_of = rows[-1]["closedAt"] if rows else "2026-01-01T01:00:00.000Z"
-        cmd = [str(BUN) if BUN.exists() else (which("bun") or "bun"), str(ROOT / "scripts/btc-shadow-veto.ts"),
+        cmd = [bun_executable(), str(ROOT / "scripts/btc-shadow-veto.ts"),
                str(path.resolve()), digest(data), digest(data["protocol"]), as_of]
         result = subprocess.run(cmd, capture_output=True, text=True, timeout=30)
     require(result.returncode in (1, 3), f"shadow comparator refused: {result.stderr.strip()}")
