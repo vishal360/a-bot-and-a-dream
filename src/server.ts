@@ -150,6 +150,7 @@ const server = Bun.serve({
         }
         if (req.method === 'POST') {
           if (![origin, `http://localhost:${port}`].includes(req.headers.get('origin') || '') || !req.headers.get('content-type')?.startsWith('application/json')) return json({ error: 'Same-origin JSON requests required' }, 403);
+          if (url.pathname === '/api/operator/bootstrap') { const token = operatorSession.redeemBootstrapCode(((await readBoundedJson(req).catch(() => ({}))) as { code?: unknown } | null)?.code); return token ? json({ token }) : json({ error: 'Bootstrap code invalid or expired' }, 401); }
           if (!operatorSession.verify(req.headers.get(OPERATOR_HEADER))) return json({ error: 'Operator session token required. Open the dashboard from the launcher to get an operator session.' }, 401);
           // Synthetic Workbench fixture actions: bounded body (4 KiB), typed actions, fixed subprocess.
           if (url.pathname === '/api/agents/workbench/actions') {
@@ -157,6 +158,7 @@ const server = Bun.serve({
             catch (error) { return json({ error: error instanceof ActionError ? error.message : 'The Workbench action failed' }, error instanceof ActionError ? error.status : 400); }
           }
           const body = await req.json();
+          if (url.pathname === '/api/operator/bootstrap-code') return json({ code: operatorSession.mintBootstrapCode() });
           if (url.pathname === '/api/research/jobs') return json(researchLab.submit(body), 202);
           const cancelResearch = url.pathname.match(/^\/api\/research\/jobs\/([a-f0-9-]{36})\/cancel$/);
           if (cancelResearch) return json(researchLab.cancel(cancelResearch[1]));
