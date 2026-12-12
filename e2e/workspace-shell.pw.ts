@@ -3,17 +3,18 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import { cpSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { operatorEnv, operatorUrl } from './operator';
 const destinations = ['Trading', 'Markets', 'Command center', 'Research Lab', 'Bot fleet', 'AI agents', 'Strategy & trade journal', 'Portfolio & risk', 'Connections & API', 'System & audit'];
 test('grouped workspace shell reaches every destination without viewport overflow', async ({ page }) => {
   const dir = mkdtempSync(join(realpathSync.native(tmpdir()), 'dream-shell-browser-'));
   cpSync(resolve('dist'), join(dir, 'dist'), { recursive: true });
   const port = 42000 + Math.floor(Math.random() * 10000), base = `http://127.0.0.1:${port}`;
-  const child: ChildProcess = spawn('bun', ['--preload', resolve('e2e/market-preload.ts'), resolve('src/server.ts')], { cwd: dir, env: { ...process.env, PORT: String(port) }, stdio: 'ignore' });
+  const child: ChildProcess = spawn('bun', ['--preload', resolve('e2e/market-preload.ts'), resolve('src/server.ts')], { cwd: dir, env: operatorEnv({ ...process.env, PORT: String(port) }), stdio: 'ignore' });
   const errors: string[] = []; page.on('pageerror', e => errors.push(e.message));
   const fits = () => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
   try {
     await expect.poll(async () => { try { return (await fetch(base + '/api/health')).status; } catch { return 0; } }).toBe(200);
-    await page.goto(base);
+    await page.goto(operatorUrl(base, '/'));
     const nav = page.getByRole('navigation', { name: 'Main navigation', includeHidden: true }), picker = page.getByLabel('Go to workspace', { exact: true });
     const phone = (width: number) => width <= 700;
     const go = (name: string, width: number) => phone(width) ? picker.selectOption(name) : nav.getByRole('button', { name, exact: true }).click();
@@ -94,7 +95,7 @@ test('state polling recovers from errors and ignores a read begun before emergen
   const dir = mkdtempSync(join(realpathSync.native(tmpdir()), 'dream-shell-sync-'));
   cpSync(resolve('dist'), join(dir, 'dist'), { recursive: true });
   const port = 42000 + Math.floor(Math.random() * 10000), base = `http://127.0.0.1:${port}`;
-  const child = spawn('bun', ['--preload', resolve('e2e/market-preload.ts'), resolve('src/server.ts')], { cwd: dir, env: { ...process.env, PORT: String(port) }, stdio: 'ignore' });
+  const child = spawn('bun', ['--preload', resolve('e2e/market-preload.ts'), resolve('src/server.ts')], { cwd: dir, env: operatorEnv({ ...process.env, PORT: String(port) }), stdio: 'ignore' });
   const stalePollStarted = Promise.withResolvers<void>();
   const releaseStalePoll = Promise.withResolvers<void>();
   const staleResponseSent = Promise.withResolvers<void>();
@@ -120,7 +121,7 @@ test('state polling recovers from errors and ignores a read begun before emergen
       halted = true;
       await route.fulfill({ json: { ok: true } });
     });
-    await page.goto(base);
+    await page.goto(operatorUrl(base, '/'));
     const sync = page.locator('.wb-sync');
     await expect(sync).toHaveText('SYNC UNAVAILABLE');
     await page.clock.runFor(3_000);

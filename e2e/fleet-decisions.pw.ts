@@ -3,6 +3,7 @@ import { spawn } from 'node:child_process';
 import { cpSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { operatorEnv, operatorHeader, operatorUrl } from './operator';
 
 test('fleet shows skipped, legacy and held decisions with their recorded evidence', async ({ page }) => {
   const dir = mkdtempSync(join(realpathSync.native(tmpdir()), 'dream-fleet-browser-'));
@@ -10,7 +11,7 @@ test('fleet shows skipped, legacy and held decisions with their recorded evidenc
   const port = 42000 + Math.floor(Math.random() * 10000);
   const base = `http://127.0.0.1:${port}`;
   const child = spawn('bun', ['--preload', resolve('e2e/market-preload.ts'), resolve('src/server.ts')], {
-    cwd: dir, env: { ...process.env, PORT: String(port) }, stdio: ['ignore', 'ignore', 'pipe']
+    cwd: dir, env: operatorEnv({ ...process.env, PORT: String(port) }), stdio: ['ignore', 'ignore', 'pipe']
   });
   let startupError = '';
   child.on('error', error => { startupError = error.message; });
@@ -21,12 +22,12 @@ test('fleet shows skipped, legacy and held decisions with their recorded evidenc
       try { return (await fetch(base + '/api/health')).status; } catch { return 0; }
     }).toBe(200);
     const post = async (path: string, data: object) => {
-      const response = await page.request.post(base + '/api/fleet/' + path, { data, headers: { Origin: base } });
+      const response = await page.request.post(base + '/api/fleet/' + path, { data, headers: { ...operatorHeader, Origin: base } });
       expect(response.ok(), await response.text()).toBe(true);
     };
     await post('create', { slug: 'inspect', strategyId: 'breakout-v1', symbol: 'BTC' });
     await post('start', { id: 'fleet-inspect' });
-    await page.goto(base);
+    await page.goto(operatorUrl(base, '/'));
     const picker = page.getByLabel('Go to workspace', { exact: true });
     if (await picker.isVisible()) await picker.selectOption('Bot fleet');
     else await page.getByRole('button', { name: 'Bot fleet', exact: true }).click();

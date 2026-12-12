@@ -3,6 +3,7 @@ import { spawn } from 'node:child_process';
 import { cpSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { operatorEnv, operatorUrl } from './operator';
 
 test('BTC deployment stays parked with no qualified session in the normal Fleet workspace', async ({ page }) => {
   const dir = mkdtempSync(join(realpathSync.native(tmpdir()), 'fleet-deployment-browser-'));
@@ -10,7 +11,7 @@ test('BTC deployment stays parked with no qualified session in the normal Fleet 
   const port = 42000 + Math.floor(Math.random() * 10000);
   const base = 'http://127.0.0.1:' + port;
   const child = spawn('bun', ['--preload', resolve('e2e/market-preload.ts'), resolve('src/server.ts')], {
-    cwd: dir, env: { ...process.env, PORT: String(port) }, stdio: 'ignore'
+    cwd: dir, env: operatorEnv({ ...process.env, PORT: String(port) }), stdio: 'ignore'
   });
   const writes: string[] = [];
   page.on('request', r => { if (r.method() === 'POST') writes.push(r.url()); });
@@ -18,7 +19,7 @@ test('BTC deployment stays parked with no qualified session in the normal Fleet 
     await expect.poll(async () => {
       try { return (await fetch(base + '/api/health')).status; } catch { return 0; }
     }).toBe(200);
-    await page.goto(base);
+    await page.goto(operatorUrl(base, '/'));
     const picker = page.getByLabel('Go to workspace', { exact: true });
     if (await picker.isVisible()) await picker.selectOption('Bot fleet');
     else await page.getByRole('button', { name: 'Bot fleet', exact: true }).click();

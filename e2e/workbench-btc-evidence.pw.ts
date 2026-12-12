@@ -3,6 +3,7 @@ import { execFileSync, spawn } from 'node:child_process';
 import { appendFileSync, cpSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { operatorEnv, operatorUrl } from './operator';
 
 test('Workbench reads sealed Lighter results beside the fixture controls', async ({ page }, testInfo) => {
   const directory = mkdtempSync(join(realpathSync.native(tmpdir()), 'algory-btc-workbench-ui-'));
@@ -11,13 +12,13 @@ test('Workbench reads sealed Lighter results beside the fixture controls', async
   const fixture = JSON.parse(execFileSync('bun', [resolve('tests/fixtures/workbench-btc-evidence.ts'), directory, '--provider'], { encoding: 'utf8', timeout: 10000 }));
   const { deterministic: recorded, provider: providerReceipt, roleLedger } = fixture.reviews;
   const child = spawn('bun', ['--preload', resolve('e2e/market-preload.ts'), resolve('src/server.ts')], {
-    cwd: directory, env: { ...process.env, PORT: String(port), ALGORY_RESEARCH_TRIALS_DB: fixture.registryPath }, stdio: 'ignore', windowsHide: true,
+    cwd: directory, env: operatorEnv({ ...process.env, PORT: String(port), ALGORY_RESEARCH_TRIALS_DB: fixture.registryPath }), stdio: 'ignore', windowsHide: true,
   });
   const pageErrors: string[] = [];
   page.on('pageerror', e => pageErrors.push(e.message));
   try {
     await expect.poll(async () => { try { return (await fetch(base + '/api/health')).status; } catch { return 0; } }).toBe(200);
-    await page.goto(base);
+    await page.goto(operatorUrl(base, '/'));
     const picker = page.getByLabel('Go to workspace');
     if (await picker.isVisible()) await picker.selectOption('AI agents');
     else await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('button', { name: 'AI agents', exact: true }).click();

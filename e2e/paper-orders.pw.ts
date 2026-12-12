@@ -3,19 +3,20 @@ import { spawn } from 'node:child_process';
 import { cpSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { operatorEnv, operatorHeader, operatorUrl } from './operator';
 
 test('pending reservations push to the browser and local cancellation wins without a fill', async ({ page }) => {
   const dir = mkdtempSync(join(realpathSync.native(tmpdir()), 'dream-cancel-browser-'));
   cpSync(resolve('dist'), join(dir, 'dist'), { recursive: true });
   const port = 32000 + Math.floor(Math.random() * 10000), base = `http://127.0.0.1:${port}`;
   const child = spawn('bun', ['--preload', resolve('e2e/market-preload.ts'), resolve('src/server.ts')], { cwd: dir,
-    env: { ...process.env, PORT: String(port), PAPER_FIXTURE_LATENCY_MS: '2000' }, stdio: 'ignore' });
-  const post = (path: string, body: unknown) => page.request.post(base + '/api/' + path, { headers: { Origin: base }, data: body });
+    env: operatorEnv({ ...process.env, PORT: String(port), PAPER_FIXTURE_LATENCY_MS: '2000' }), stdio: 'ignore' });
+  const post = (path: string, body: unknown) => page.request.post(base + '/api/' + path, { headers: { ...operatorHeader, Origin: base }, data: body });
   const snapshot = async () => (await page.request.get(base + '/api/paper/session')).json();
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
   try {
     await expect.poll(async () => { try { return (await fetch(base + '/api/health')).status; } catch { return 0; } }).toBe(200);
-    await page.goto(base);
+    await page.goto(operatorUrl(base, '/'));
     await expect(page.getByText('Mainnet validated WebSocket', { exact: true })).toBeVisible();
     expect((await post('risk/allocation', { allocationPct: 50 })).ok()).toBe(true);
     expect((await post('paper/session', { enabled: true })).ok()).toBe(true);

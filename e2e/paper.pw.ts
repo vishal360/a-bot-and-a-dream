@@ -3,6 +3,7 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import { cpSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { operatorEnv, operatorHeader, operatorUrl } from './operator';
 
 test('manual paper workflow persists, rejects unsafe orders and reduces while halted', async ({ page }, testInfo) => {
   const dir = mkdtempSync(join(realpathSync.native(tmpdir()), 'dream-browser-'));
@@ -11,7 +12,7 @@ test('manual paper workflow persists, rejects unsafe orders and reduces while ha
   let child: ChildProcess | undefined;
   let logs = '';
   const start = async () => {
-    child = spawn('bun', ['--preload', resolve('e2e/market-preload.ts'), resolve('src/server.ts')], { cwd: dir, env: { ...process.env, PORT: String(port), FLEET_EVIDENCE_FIXTURE: '1' }, stdio: ['ignore', 'pipe', 'pipe'] });
+    child = spawn('bun', ['--preload', resolve('e2e/market-preload.ts'), resolve('src/server.ts')], { cwd: dir, env: operatorEnv({ ...process.env, PORT: String(port), FLEET_EVIDENCE_FIXTURE: '1' }), stdio: ['ignore', 'pipe', 'pipe'] });
     child.stdout?.on('data', d => { logs += String(d); }); child.stderr?.on('data', d => { logs += String(d); });
     await expect.poll(async () => { try { return (await fetch(base + '/api/health')).status; } catch { return 0; } }).toBe(200);
   };
@@ -31,7 +32,7 @@ test('manual paper workflow persists, rejects unsafe orders and reduces while ha
   const snapshot = async () => (await page.request.get(base + '/api/paper/session')).json();
   const waitOrder = async (action: () => Promise<void>) => { const response = page.waitForResponse(r => r.url().endsWith('/api/paper/mainnet-order') && r.request().method() === 'POST'); await action(); return (await response).json(); };
   try {
-    await start(); await page.goto(base);
+    await start(); await page.goto(operatorUrl(base, '/'));
     const feed = await (await page.request.get(base + '/api/feeds/lighter')).json();
     expect(feed.mode).toBe('read-only public feed / paper authority'); expect(feed.executionSource).toBe('validated WebSocket / paper only');
     expect(feed.executionEnabled).toBe(false); expect(feed.agentsEnabled).toBe(false);
@@ -63,10 +64,10 @@ test('manual paper workflow persists, rejects unsafe orders and reduces while ha
     const sessionReads: string[] = [];
     const track = (request: any) => { if (request.method() === 'GET' && request.url().endsWith('/api/paper/session')) sessionReads.push(request.url()); };
     page.on('request', track);
-    expect((await page.request.post(base + '/api/paper/leverage', { headers: { Origin: base }, data: { symbol: 'BTC', leverage: 3 } })).ok()).toBe(true);
+    expect((await page.request.post(base + '/api/paper/leverage', { headers: { ...operatorHeader, Origin: base }, data: { symbol: 'BTC', leverage: 3 } })).ok()).toBe(true);
     await expect(page.getByRole('heading', { name: /BTC \/ USD/ })).toContainText('3×');
     expect(sessionReads).toHaveLength(0); page.off('request', track);
-    expect((await page.request.post(base + '/api/paper/leverage', { headers: { Origin: base }, data: { symbol: 'BTC', leverage: 1 } })).ok()).toBe(true);
+    expect((await page.request.post(base + '/api/paper/leverage', { headers: { ...operatorHeader, Origin: base }, data: { symbol: 'BTC', leverage: 1 } })).ok()).toBe(true);
     await expect(page.getByRole('heading', { name: /BTC \/ USD/ })).toContainText('1×');
     await expect(page.getByRole('button', { name: 'Buy BTC · market IOC', exact: true })).toBeDisabled();
     await page.getByRole('button', { name: 'Enable manual paper', exact: true }).click();
@@ -117,7 +118,7 @@ test('manual paper workflow persists, rejects unsafe orders and reduces while ha
     await page.getByRole('tab', { name: 'Statistics', exact: true }).click();
     await expect(page.getByText('Closed exit legs', { exact: true })).toBeVisible();
     // Same real backend, a second market and a non-marketable limit never invent a fill.
-    expect((await page.request.post(base + '/api/reset', { headers: { Origin: base }, data: { confirm: 'RESET' } })).ok()).toBe(true);
+    expect((await page.request.post(base + '/api/reset', { headers: { ...operatorHeader, Origin: base }, data: { confirm: 'RESET' } })).ok()).toBe(true);
     await page.getByLabel('Trading market', { exact: true }).selectOption('ETH');
     await expect(page.getByRole('heading', { name: /ETH \/ USD/ })).toBeVisible();
     await page.getByRole('button', { name: 'Enable manual paper', exact: true }).click();

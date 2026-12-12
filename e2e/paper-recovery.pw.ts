@@ -3,18 +3,19 @@ import { spawn } from 'node:child_process';
 import { cpSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { operatorEnv, operatorUrl } from './operator';
 
 test('baseline reconciliation restores manual activation and stale quotes survive reconnect', async ({ page }) => {
   const dir = mkdtempSync(join(realpathSync.native(tmpdir()), 'dream-recovery-browser-'));
   cpSync(resolve('dist'), join(dir, 'dist'), { recursive: true });
   const port = 32000 + Math.floor(Math.random() * 10000), base = `http://127.0.0.1:${port}`;
   const child = spawn('bun', ['--preload', resolve('e2e/market-preload.ts'), resolve('src/server.ts')], { cwd: dir,
-    env: { ...process.env, PORT: String(port), PAPER_FIXTURE_BASELINE_HALT: '1' }, stdio: 'ignore' });
+    env: operatorEnv({ ...process.env, PORT: String(port), PAPER_FIXTURE_BASELINE_HALT: '1' }), stdio: 'ignore' });
   const snapshot = async () => (await page.request.get(base + '/api/paper/session')).json();
   const errors: string[] = []; page.on('pageerror', e => errors.push(e.message));
   try {
     await expect.poll(async () => { try { return (await fetch(base + '/api/health')).status; } catch { return 0; } }).toBe(200);
-    await page.goto(base);
+    await page.goto(operatorUrl(base, '/'));
     await expect(page.getByRole('button', { name: 'Reconcile paper baseline', exact: true })).toBeVisible();
     const baseline = (await snapshot()).riskDays.current;
     const activation = page.waitForResponse(r => r.url().endsWith('/api/paper/session') && r.request().method() === 'POST');
