@@ -10,6 +10,7 @@ $StateFile = Join-Path $Runtime 'owner.json'
 $Url = "http://127.0.0.1:$Port"
 . (Join-Path $PSScriptRoot 'operator-token.ps1')
 $ReadOnlyMessage = 'Dashboard is running but its operator session is not available to this launcher; the browser is read-only. Stop and start the dashboard from the launcher to get an operator session.'
+$NoCodeMessage = 'Dashboard is running but did not issue a one-time sign-in code to this launcher; the browser is read-only. Stop and start the dashboard from the launcher to get an operator session.'
 
 function Get-Owner {
     if (!(Test-Path -LiteralPath $StateFile)) { return $null }
@@ -83,14 +84,21 @@ function Start-Dashboard {
         if (!$NoBrowser) { Start-Process $Url }
         return $ReadOnlyMessage
     }
-    if (!$NoBrowser) { Start-Process "$Url/#operator=$token" }
+    if (!$NoBrowser) {
+        # Open a one-time ?bootstrap= code, never the token itself (see docs/OPERATOR_SESSION.md, Bootstrap fallback).
+        $target = Get-BootstrapUrl -Url $Url -Token $token
+        if (!$target) { Start-Process $Url; return $NoCodeMessage }
+        Start-Process $target
+    }
     return "Dashboard ready at $Url. Starting the dashboard does not authorize trading."
 }
 function Open-Dashboard {
     if (!(Test-Ready)) { throw 'No healthy dashboard on the selected port. Start it first.' }
     $token = Read-OperatorToken -Runtime $Runtime -Port $Port
     if (!$token) { Start-Process $Url; return $ReadOnlyMessage }
-    Start-Process "$Url/#operator=$token"
+    $target = Get-BootstrapUrl -Url $Url -Token $token
+    if (!$target) { Start-Process $Url; return $NoCodeMessage }
+    Start-Process $target
     return "Opened $Url"
 }
 function Stop-Dashboard {

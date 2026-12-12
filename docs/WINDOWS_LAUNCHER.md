@@ -22,7 +22,7 @@ To choose another port, pass `-Port 3100` to the installer or control script. Th
 
 The dashboard changes state only with the operator session token (details in [OPERATOR_SESSION.md](OPERATOR_SESSION.md)). The launcher handles it for you:
 
-- **Start (cold):** generates a fresh token, hands it to the server process through its environment only, stores it DPAPI-encrypted in `data/dashboard-launcher/operator-token-<port>.json` (ACL limited to your Windows user, bound to that server process), and opens the browser already authorized. The address bar loses the `#operator=` part once the page has loaded.
+- **Start (cold):** generates a fresh token, hands it to the server process through its environment only, stores it DPAPI-encrypted in `data/dashboard-launcher/operator-token-<port>.json` (ACL limited to your Windows user, bound to that server process), and opens the browser already authorized through a one-time `?bootstrap=` code (the token itself never goes into a URL). The address bar loses the `?bootstrap=` part once the page has loaded. See `docs/OPERATOR_SESSION.md`, Bootstrap fallback.
 - **Start (warm) and Open Dashboard:** reuse the stored token for the same running server. If the launcher cannot read a token for that exact process, it opens the plain URL and reports: *Dashboard is running but its operator session is not available to this launcher; the browser is read-only. Stop and start the dashboard from the launcher to get an operator session.*
 - **Stop Dashboard:** deletes the token file together with `owner.json`.
 - The token never appears in `stdout.log`, `stderr.log`, `owner.json`, Status output or the panel.

@@ -61,6 +61,19 @@ function Read-OperatorToken {
     } catch { return $null }
 }
 
+function Get-BootstrapUrl {
+    # Bootstrap fallback (A3 failed: the browser dropped #operator=). Mints a one-time, 60-second code with the
+    # operator token, sent only as a header, and returns "$Url/?bootstrap=<code>". The operator token never goes
+    # into a URL. Returns $null when the server does not issue a well-formed code. Nothing is printed or logged.
+    param([Parameter(Mandatory)][string]$Url, [Parameter(Mandatory)][string]$Token)
+    try {
+        $response = Invoke-RestMethod -Method Post -Uri "$Url/api/operator/bootstrap-code" -Headers @{ 'X-Algory-Operator' = $Token; 'Origin' = $Url } -ContentType 'application/json' -Body '{}' -TimeoutSec 5
+    } catch { return $null }
+    $code = [string]$response.code
+    if ($code -cnotmatch '^[A-Za-z0-9_-]{43}$') { return $null }
+    return "$Url/?bootstrap=$code"
+}
+
 function Remove-OperatorToken {
     param([Parameter(Mandatory)][string]$Runtime, [Parameter(Mandatory)][int]$Port)
     $path = Get-OperatorTokenPath -Runtime $Runtime -Port $Port

@@ -8,7 +8,7 @@ import CommandCenter from './CommandCenter';
 import ResearchLab from './ResearchLab';
 import './algory.css';
 import './workspace.css';
-import { captureOperatorToken, operatorHeaders } from './operator-session';
+import { captureOperatorToken, operatorHeaders, redeemBootstrapCode } from './operator-session';
 // Read the launcher's #operator= token before anything renders, so it leaves the address bar immediately.
 captureOperatorToken();
 type State = { bots: import('../domain').Bot[]; halted: boolean; audit: { id: number; time: string; action: string; detail: string }[] };
@@ -118,4 +118,5 @@ function App() {
     </div>
   </div>;
 }
-createRoot(document.getElementById('root')!).render(<App/>);
+// Launcher fallback when the browser dropped the fragment: exchange the one-time ?bootstrap= code before the first render.
+void redeemBootstrapCode().catch(() => false).then(() => createRoot(document.getElementById('root')!).render(<App/>));
