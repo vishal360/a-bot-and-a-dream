@@ -1,6 +1,8 @@
 // Isolation: fake window and storage objects only; tokens are generated at runtime and never written to disk.
 import { describe, expect, test } from 'bun:test';
 import { randomBytes } from 'node:crypto';
+import { lstatSync, readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { captureOperatorToken, operatorHeaders } from '../src/web/operator-session';
 
 const STORAGE_KEY = 'algory.operator';
@@ -54,6 +56,56 @@ describe('captureOperatorToken', () => {
       expect(storage.values.has(STORAGE_KEY)).toBe(false);
       expect(replaced).toHaveLength(1);
     }
+  });
+});
+
+/** Index of the innermost `(` that encloses `index` and is still open there, or -1. */
+function enclosingOpenParen(source: string, index: number) {
+  let depth = 0;
+  for (let i = index - 1; i >= 0; i--) {
+    const ch = source[i];
+    if (ch === ')') depth++;
+    else if (ch === '(') { if (depth === 0) return i; depth--; }
+  }
+  return -1;
+}
+
+function matchingCloseParen(source: string, open: number) {
+  let depth = 0;
+  for (let i = open; i < source.length; i++) {
+    if (source[i] === '(') depth++;
+    else if (source[i] === ')' && --depth === 0) return i;
+  }
+  return -1;
+}
+
+/** Every `method: 'POST'` in src/web with the call expression that carries it. */
+function webPostCalls() {
+  const webDirectory = join(import.meta.dir, '..', 'src', 'web');
+  const files = readdirSync(webDirectory, { recursive: true, encoding: 'utf8' })
+    .filter(file => /\.tsx?$/.test(file) && !file.split(/[\\/]/).includes('vendor') && lstatSync(join(webDirectory, file)).isFile());
+  const calls: { site: string; callee: string; call: string }[] = [];
+  for (const file of files) {
+    const source = readFileSync(join(webDirectory, file), 'utf8');
+    for (const match of source.matchAll(/method\s*:\s*(['"`])post\1/gi)) {
+      const line = source.slice(0, match.index).split('\n').length;
+      const open = enclosingOpenParen(source, match.index!);
+      const close = open < 0 ? -1 : matchingCloseParen(source, open);
+      const callee = open < 0 ? '' : (/([A-Za-z_$][\w$]*)\s*(?:<[^<>()]*>)?\s*$/.exec(source.slice(Math.max(0, open - 80), open))?.[1] ?? '');
+      calls.push({ site: `src/web/${file.replace(/\\/g, '/')}:${line}`, callee, call: close < 0 ? '' : source.slice(open, close + 1) });
+    }
+  }
+  return calls;
+}
+
+describe('src/web POST call sites', () => {
+  test('every POST, through fetch( or the api<...>( wrapper, sends operatorHeaders()', () => {
+    const calls = webPostCalls();
+    // Sanity: the scanner must see the known call sites, including ResearchLab's api<Job>( wrapper calls.
+    expect(calls.length).toBeGreaterThanOrEqual(13);
+    expect(calls.filter(c => c.site.startsWith('src/web/ResearchLab.tsx') && c.callee === 'api').length).toBeGreaterThanOrEqual(3);
+    expect(calls.filter(c => c.callee !== 'fetch' && c.callee !== 'api').map(c => `${c.site} posts through '${c.callee}'`)).toEqual([]);
+    expect(calls.filter(c => !c.call.includes('operatorHeaders()')).map(c => `${c.site} is missing ...operatorHeaders()`)).toEqual([]);
   });
 });
 
