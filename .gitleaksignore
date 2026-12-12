@@ -1,0 +1,4 @@
+# tests/fixtures/btc-candidate-scheduler.ts:40 - synthetic fixture state-key name (invalidationKey), not a credential
+5ee8240e841cd9506dcb35e7c8b18ba86b9081d4:tests/fixtures/btc-candidate-scheduler.ts:generic-api-key:40
+# tests/workbench-reviewer-benchmark.test.ts:156 - synthetic apiKey string handed to a fake model client in the benchmark fixture
+5ee8240e841cd9506dcb35e7c8b18ba86b9081d4:tests/workbench-reviewer-benchmark.test.ts:generic-api-key:156

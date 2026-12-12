@@ -1,0 +1,11 @@
+# gitleaks 8.30.1 configuration. Every scan passes this file explicitly with --config.
+# Default rules stay on; the only global exception is a full-value sha256 digest.
+# The two synthetic test fixtures are excluded by exact fingerprint in .gitleaksignore.
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Committed sha256 digests in evidence manifests are not secrets"
+targetRules = ["generic-api-key"]
+regexes = ['''^[0-9a-f]{64}$''']
