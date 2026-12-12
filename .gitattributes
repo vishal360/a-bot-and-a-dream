@@ -46,9 +46,13 @@ research/btc_trial_statistics.py text eol=lf
 research/verify_btc_funded_development.py text eol=lf
 research/item43_adjustment_gates.py text eol=lf
 research/item43_campaign_funded.py text eol=lf
+research/item43_after_cost_power_plan.json text eol=lf
+research/item43_prior_adjustment_plan.json text eol=lf
 # These two retained sources have mixed endings; neither LF nor CRLF reproduces their pins.
 research/item43_selection_null.py -text
 research/verify_item43_after_cost_power.py -text
+research/item43_campaign_null_plan.json -text
+research/item43_selection_null_plan.json -text
 
 # Preserve the original review archive and its exact artifact hashes.
 data/qualia-audit-20261204-23cce2d5/** -text
