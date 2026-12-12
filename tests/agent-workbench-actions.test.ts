@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { randomBytes } from 'node:crypto';
 import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -117,9 +118,10 @@ test('real jobs CLI: create, deduplicated submit, cancel, retry refusal, reconci
 test('HTTP: Host/Origin checks, body bound, typed errors, create/submit/status, and the same view after a server restart', async () => {
   const dir = temp('http');
   const port = 30000 + Math.floor(Math.random() * 10000), base = `http://127.0.0.1:${port}`;
-  const start = () => Bun.spawn([process.execPath, '--preload', resolve('e2e/market-preload.ts'), resolve('src/server.ts')], { cwd: dir, env: { ...process.env, PORT: String(port) }, stdout: 'ignore', stderr: 'ignore' });
+  const operatorToken = randomBytes(32).toString('base64url');
+  const start = () => Bun.spawn([process.execPath, '--preload', resolve('e2e/market-preload.ts'), resolve('src/server.ts')], { cwd: dir, env: { ...process.env, PORT: String(port), ALGORY_OPERATOR_TOKEN: operatorToken }, stdout: 'ignore', stderr: 'ignore' });
   const ready = async () => { for (let i = 0; i < 200; i++) { try { if ((await fetch(base + '/api/health')).ok) return; } catch {} await Bun.sleep(50); } throw new Error('server did not start'); };
-  const post = (body: unknown, origin = base, raw?: string) => fetch(base + '/api/agents/workbench/actions', { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: origin }, body: raw ?? JSON.stringify(body) });
+  const post = (body: unknown, origin = base, raw?: string) => fetch(base + '/api/agents/workbench/actions', { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: origin, 'X-Algory-Operator': operatorToken }, body: raw ?? JSON.stringify(body) });
   let server = start();
   try {
     await ready();

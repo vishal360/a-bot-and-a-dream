@@ -1,4 +1,5 @@
 import { test, expect } from 'bun:test';
+import { randomBytes } from 'node:crypto';
 import { defaultConfig } from '../src/domain';
 test('HTTP boundary, backtest, promotion and durable halt workflow', async () => {
   // Isolated working directory keeps integration state away from operator data.
@@ -6,8 +7,9 @@ test('HTTP boundary, backtest, promotion and durable halt workflow', async () =>
   const { tmpdir } = await import('node:os'); const { join, resolve } = await import('node:path');
   const dir = mkdtempSync(join(tmpdir(), 'dream-http-'));
   const port = 18000 + Math.floor(Math.random() * 10000), base = `http://127.0.0.1:${port}`;
-  const proc = Bun.spawn([process.execPath, '--preload', resolve('e2e/market-preload.ts'), resolve('src/server.ts')], { cwd: dir, env: { ...process.env, PORT: String(port) }, stdout: 'ignore', stderr: 'pipe' });
-  const post = (path: string, body: unknown, origin = base) => fetch(base + '/api/' + path, { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: origin }, body: JSON.stringify(body) });
+  const operatorToken = randomBytes(32).toString('base64url');
+  const proc = Bun.spawn([process.execPath, '--preload', resolve('e2e/market-preload.ts'), resolve('src/server.ts')], { cwd: dir, env: { ...process.env, PORT: String(port), ALGORY_OPERATOR_TOKEN: operatorToken }, stdout: 'ignore', stderr: 'pipe' });
+  const post = (path: string, body: unknown, origin = base) => fetch(base + '/api/' + path, { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: origin, 'X-Algory-Operator': operatorToken }, body: JSON.stringify(body) });
   try {
     let ready = false;
     for (let i = 0; i < 100; i++) { try { ready = (await fetch(base + '/api/health')).ok; } catch {} if (ready) break; await Bun.sleep(50); }
