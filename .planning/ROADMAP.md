@@ -65,7 +65,7 @@ Plans:
 - [x] 01-02-PLAN.md — Fix the two path-alias tests; pin ledger, pin audit test and re-pin policy
 - [x] 01-03-PLAN.md — Operator session module and default-deny POST guard in the server
 - [x] 01-06-PLAN.md — CI matrix (Linux + Windows, four suites), gitleaks scan, Bun 1.4.4 pins, delete uptill.txt
-- [ ] 01-07-PLAN.md — Pre-registered null-calibration plan, DGP generators and measurement harness
+- [x] 01-07-PLAN.md — Pre-registered null-calibration plan, DGP generators and measurement harness
 
 **Wave 2** *(blocked on Wave 1 completion)*
 
@@ -392,7 +392,7 @@ Parallel opportunities (dependencies allow them): Phase 7 alongside Phases 5–6
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Stabilize and Calibrate | 4/16 | In Progress|  |
+| 1. Stabilize and Calibrate | 5/16 | In Progress|  |
 | 2. Venue Contract and Lighter Adapter | 0/TBD | Not started | - |
 | 3. Market-Agnostic Core | 0/TBD | Not started | - |
 | 4. Multi-Market Recording and Dataset Catalog | 0/TBD | Not started | - |
