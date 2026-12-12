@@ -29,6 +29,11 @@ It also requires a per-session operator token for every state-changing server en
 - The operator works on Windows. The Windows CI job is a first-class gate, not best-effort.
 - The session-token design must keep the existing Windows launcher and the browser terminal working without manual token copying on the local machine.
 
+### Operator decisions after research (2026-12-12)
+- **Calibration:** measure the real production `evaluateStageA` gate on 200 synthetic null families for each of three null processes: i.i.d. random walk, dependent residual (autocorrelated, no edge) and volatility regimes. If any process exceeds 5% false passes, add a stricter extra condition on top of the existing pass. The gate can only get stricter. A property test must prove that the new gate never passes anything the old gate rejected. The new gate is a new versioned module, and the pinned `btc_trial_statistics.py` and `btc-stage-a.ts` are not edited. Pre-register the measurement plan before running it.
+- **Merge blocking:** Claude sets up branch protection on `main` of `vishal360/a-bot-and-a-dream` with the gh CLI, requiring the CI checks to pass. Admin direct pushes stay allowed unless the operator says otherwise.
+- **`uptill.txt`:** delete the stale tracked file in this phase. It remains recoverable from git history.
+
 ### Claude's Discretion
 Implementation choices not listed above are at Claude's discretion: CI layout, scanner choice, uv project layout and token mechanism. Base them on the research, codebase conventions and the ROADMAP success criteria.
 
