@@ -1,5 +1,7 @@
 # ALGORY · A Bot and a Dream
 
+**New here?** Read [How ALGORY works](docs/ALGORY_HOW_IT_WORKS.md): the agent team, what each agent can and can't do, the trade chain, risk limits, the kill switch, the phone app and the path to a live canary.
+
 [Carbon 4 P0-P8 playbook and original Qualia review archive](docs/QUALIA_REVIEW_ARCHIVE.md).
 
 **December 12, 2026:** [ALGORY checkpoint and handoff](docs/ALGORY_CHECKPOINT_20261212.md) | [BTC roadmap](docs/BTC_ROADMAP.md#backlog).
