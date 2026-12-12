@@ -62,7 +62,7 @@ Plans:
 **Wave 1**
 
 - [x] 01-01-PLAN.md — Hashed uv research environment (Python 3.12) with arch legitimacy checkpoint
-- [ ] 01-02-PLAN.md — Fix the two path-alias tests; pin ledger, pin audit test and re-pin policy
+- [x] 01-02-PLAN.md — Fix the two path-alias tests; pin ledger, pin audit test and re-pin policy
 - [ ] 01-03-PLAN.md — Operator session module and default-deny POST guard in the server
 - [ ] 01-06-PLAN.md — CI matrix (Linux + Windows, four suites), gitleaks scan, Bun 1.4.4 pins, delete uptill.txt
 - [ ] 01-07-PLAN.md — Pre-registered null-calibration plan, DGP generators and measurement harness
@@ -392,7 +392,7 @@ Parallel opportunities (dependencies allow them): Phase 7 alongside Phases 5–6
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Stabilize and Calibrate | 1/16 | In Progress|  |
+| 1. Stabilize and Calibrate | 2/16 | In Progress|  |
 | 2. Venue Contract and Lighter Adapter | 0/TBD | Not started | - |
 | 3. Market-Agnostic Core | 0/TBD | Not started | - |
 | 4. Multi-Market Recording and Dataset Catalog | 0/TBD | Not started | - |

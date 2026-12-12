@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Completed 01-01-PLAN.md
-last_updated: "2026-12-12T15:11:01.578Z"
+stopped_at: Completed 01-02-PLAN.md
+last_updated: "2026-12-12T15:19:27.330Z"
 last_activity: 2026-12-12
 progress:
   total_phases: 18
   completed_phases: 0
   total_plans: 16
-  completed_plans: 1
+  completed_plans: 2
   percent: 0
 ---
 
@@ -26,11 +26,11 @@ See: .planning/PROJECT.md (updated 2026-12-12)
 ## Current Position
 
 Phase: 1 of 18 (Stabilize and Calibrate)
-Plan: 1 of 16 in current phase
+Plan: 2 of 16 in current phase
 Status: Ready to execute
 Last activity: 2026-12-12
 
-Progress: [█░░░░░░░░░] 6%
+Progress: [█░░░░░░░░░] 13%
 
 ## Performance Metrics
 
@@ -53,6 +53,7 @@ Progress: [█░░░░░░░░░] 6%
 
 *Updated after each plan completion*
 | Phase 01 P01 | 6min | 2 tasks | 3 files |
+| Phase 01 P02 | 15 min | 2 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -68,6 +69,8 @@ Recent decisions affecting current work:
 - [Roadmap]: v1 ends at canary readiness (Phase 18). The canary is not run.
 - [Phase 01]: Research Python env is locked by research/uv.lock (universal, hashed); requirements.txt stays byte-identical because its sha256 is part of engine identities
 - [Phase 01]: arch 8.0.0 approved by operator as genuine bashtage/arch after PyPI check
+- [Phase 01]: item-43 src/btc-stage-a.ts pin divergence recorded as ledger entry closed-study-engine-moved; closed study plan, PLAN_SHA and receipt chain untouched
+- [Phase 01]: Pin audit stays strict: research/test_protocol_pins.py fails on unledgered drift; sourcePins raw bytes, pins/workerSourceLfSha256/sourceLfPins CRLF->LF
 
 ### Pending Todos
 
@@ -81,6 +84,7 @@ None yet.
 - Phase 13: no evidence yet that any family has an edge. Three survivors may not be reachable. Gates must not be lowered to hit the count.
 - Phase 8: about $10/month buys roughly 490 `gemini-3.8-flash` calls after 2027-01-01. Confirm how Pro credits are drawn.
 - Research flags (run research before planning): Phases 2, 3, 5, 7, 11, 17.
+- Four item-43 plan-hash constants (campaign_null, selection_null, after_cost_power, prior_adjustment) fail on fresh clones; .gitattributes fix needs operator decision before 01-08 CI triage (see deferred-items.md)
 
 ## Deferred Items
 
@@ -92,6 +96,6 @@ Items acknowledged and carried forward from previous milestone close:
 
 ## Session Continuity
 
-Last session: 2026-12-12T15:11:01.572Z
-Stopped at: Completed 01-01-PLAN.md
+Last session: 2026-12-12T15:19:27.324Z
+Stopped at: Completed 01-02-PLAN.md
 Resume file: None

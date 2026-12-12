@@ -1,0 +1,18 @@
+# Deferred Items (Phase 01)
+
+## From 01-02: item-43 plan-hash constants do not reproduce on fresh clones
+
+Found by `research/test_protocol_pins.py::test_plan_sha_constants_match_plan_bytes`. It passes in the current working copy and fails on fresh clones. Verified on 2026-12-12 with two local clones of HEAD 08b108b.
+
+| Module constant | Plan file | `.gitattributes` | Linux clone (LF) | Windows clone (`core.autocrlf=true`) |
+|---|---|---|---|---|
+| `item43_campaign_null.py` `PLAN_PIN` b328d373... | `research/item43_campaign_null_plan.json` | none | fails (blob f1b7aead...) | fails |
+| `item43_selection_null.py` `PLAN_PIN` b70d89f2... | `research/item43_selection_null_plan.json` | none | fails (blob 45bd14b1...) | fails |
+| `item43_after_cost_power.py` `PLAN_SHA` bf90b2bc... | `research/item43_after_cost_power_plan.json` | none | passes | fails (CRLF) |
+| `item43_prior_adjustment.py` `PLAN` 9521897d... | `research/item43_prior_adjustment_plan.json` | none | passes | fails (CRLF) |
+
+Cause: these modules hash raw plan bytes, but the plan files have no eol attribute. The two `campaign_null` and `selection_null` plans have mixed line endings in this working copy, while git stores them as LF. Their pinned bytes exist only in this working tree (a copy is at `../scratch-0102/mixed-bytes-backup/`, outside the repo). `item43_prior_adjustment.py` also pins `item43_campaign_null_plan.json` through `pathPlanSha256`, with the same problem.
+
+Effect: on any fresh clone these study CLIs refuse their own plans, and the pin audit fails on the CI matrix that 01-06 adds.
+
+Suggested fix (operator decision, it changes `.gitattributes`, which 01-02 was not allowed to touch): add `research/item43_campaign_null_plan.json -text` and `research/item43_selection_null_plan.json -text`, then `git add --renormalize` those two files so the blobs store the exact mixed bytes. Add `text eol=lf` for `research/item43_after_cost_power_plan.json` and `research/item43_prior_adjustment_plan.json`. Working bytes and every `PLAN_*` constant stay unchanged. Then re-run the audit on both fresh-clone settings. This must land before 01-08's CI triage.

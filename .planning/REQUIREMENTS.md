@@ -11,7 +11,7 @@
 
 - [ ] **STAB-01**: CI runs the root Bun suite, the Workbench suite, the Python unittest suite and the Playwright suite on every push. Any failure blocks merge.
 - [ ] **STAB-02**: CI includes a Windows job alongside Linux, because the operator's machine is Windows and path-safety checks differ there.
-- [ ] **STAB-03**: The 3 failing Python research tests pass. Two have a path-alias cause in `collect_lighter_free_depth` and `combine_lighter_depth_archives`. One has a stale `src/btc-stage-a.ts` protocol pin in `item43_locked_replication`. The re-pin policy is documented.
+- [x] **STAB-03**: The 3 failing Python research tests pass. Two have a path-alias cause in `collect_lighter_free_depth` and `combine_lighter_depth_archives`. One has a stale `src/btc-stage-a.ts` protocol pin in `item43_locked_replication`. The re-pin policy is documented.
 - [ ] **STAB-04**: Bun is pinned to 1.4.4 everywhere: CI, Dockerfile and README.
 - [x] **STAB-05**: Python is 3.12 with a hashed `uv` lockfile. It pins `arch==8.0.0`, `duckdb==1.5.6`, `pandas<3`, statsmodels and nautilus_trader. A fresh clone reproduces the research environment with one command.
 - [ ] **STAB-06**: A null-calibration job runs in CI. Across 200 synthetic null families, the Stage A gate's false-pass rate is at or below 5%. The current 14.5–17.5% excess is diagnosed and fixed.
@@ -219,7 +219,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 |-------------|-------|--------|
 | STAB-01 | Phase 1 | Pending |
 | STAB-02 | Phase 1 | Pending |
-| STAB-03 | Phase 1 | Pending |
+| STAB-03 | Phase 1 | Complete |
 | STAB-04 | Phase 1 | Pending |
 | STAB-05 | Phase 1 | Complete |
 | STAB-06 | Phase 1 | Pending |
