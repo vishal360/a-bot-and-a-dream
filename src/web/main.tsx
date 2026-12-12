@@ -8,6 +8,9 @@ import CommandCenter from './CommandCenter';
 import ResearchLab from './ResearchLab';
 import './algory.css';
 import './workspace.css';
+import { captureOperatorToken, operatorHeaders } from './operator-session';
+// Read the launcher's #operator= token before anything renders, so it leaves the address bar immediately.
+captureOperatorToken();
 type State = { bots: import('../domain').Bot[]; halted: boolean; audit: { id: number; time: string; action: string; detail: string }[] };
 const STATE_REFRESH_MS = 3_000;
 const STATE_TIMEOUT_MS = 5_000;
@@ -67,7 +70,7 @@ function App() {
     setBusy(true);
     setError('');
     try {
-      const response = await fetch('/api/' + command, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      const response = await fetch('/api/' + command, { method: 'POST', headers: { 'Content-Type': 'application/json', ...operatorHeaders() }, body: JSON.stringify(body) });
       if (!response.ok) throw new Error((await response.json()).error);
       try {
         setState(await readState());
