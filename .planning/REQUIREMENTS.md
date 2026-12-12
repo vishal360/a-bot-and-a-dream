@@ -217,12 +217,115 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
+| STAB-01 | Phase 1 | Pending |
+| STAB-02 | Phase 1 | Pending |
+| STAB-03 | Phase 1 | Pending |
+| STAB-04 | Phase 1 | Pending |
+| STAB-05 | Phase 1 | Pending |
+| STAB-06 | Phase 1 | Pending |
+| STAB-07 | Phase 1 | Pending |
+| STAB-08 | Phase 1 | Pending |
+| VENUE-01 | Phase 2 | Pending |
+| VENUE-02 | Phase 2 | Pending |
+| VENUE-03 | Phase 2 | Pending |
+| VENUE-04 | Phase 2 | Pending |
+| VENUE-05 | Phase 2 | Pending |
+| VENUE-06 | Phase 2 | Pending |
+| VENUE-07 | Phase 5 | Pending |
+| VENUE-08 | Phase 3 | Pending |
+| VENUE-09 | Phase 2 | Pending |
+| DATA-01 | Phase 4 | Pending |
+| DATA-02 | Phase 4 | Pending |
+| DATA-03 | Phase 4 | Pending |
+| DATA-04 | Phase 4 | Pending |
+| DATA-05 | Phase 4 | Pending |
+| DATA-06 | Phase 4 | Pending |
+| DATA-07 | Phase 4 | Pending |
+| RISK-01 | Phase 5 | Pending |
+| RISK-02 | Phase 6 | Pending |
+| RISK-03 | Phase 5 | Pending |
+| RISK-04 | Phase 6 | Pending |
+| RISK-05 | Phase 5 | Pending |
+| RISK-06 | Phase 6 | Pending |
+| RISK-07 | Phase 6 | Pending |
+| RISK-08 | Phase 5 | Pending |
+| RISK-09 | Phase 6 | Pending |
+| EVAL-01 | Phase 7 | Pending |
+| EVAL-02 | Phase 7 | Pending |
+| EVAL-03 | Phase 7 | Pending |
+| EVAL-04 | Phase 7 | Pending |
+| EVAL-05 | Phase 7 | Pending |
+| EVAL-06 | Phase 7 | Pending |
+| EVAL-07 | Phase 7 | Pending |
+| EVAL-08 | Phase 7 | Pending |
+| AGENT-01 | Phase 9 | Pending |
+| AGENT-02 | Phase 9 | Pending |
+| AGENT-03 | Phase 8 | Pending |
+| AGENT-04 | Phase 8 | Pending |
+| AGENT-05 | Phase 9 | Pending |
+| AGENT-06 | Phase 9 | Pending |
+| AGENT-07 | Phase 9 | Pending |
+| AGENT-08 | Phase 9 | Pending |
+| AGENT-09 | Phase 8 | Pending |
+| AGENT-10 | Phase 8 | Pending |
+| STRAT-01 | Phase 10 | Pending |
+| STRAT-02 | Phase 10 | Pending |
+| STRAT-03 | Phase 10 | Pending |
+| STRAT-04 | Phase 11 | Pending |
+| STRAT-05 | Phase 11 | Pending |
+| STRAT-06 | Phase 11 | Pending |
+| STRAT-07 | Phase 11 | Pending |
+| STRAT-08 | Phase 10 | Pending |
+| STRAT-09 | Phase 10 | Pending |
+| STRAT-10 | Phase 11 | Pending |
+| STRAT-11 | Phase 12 | Pending |
+| STRAT-12 | Phase 10 | Pending |
+| STRAT-13 | Phase 13 | Pending |
+| STRAT-14 | Phase 10 | Pending |
+| CHAIN-01 | Phase 12 | Pending |
+| CHAIN-02 | Phase 12 | Pending |
+| CHAIN-03 | Phase 13 | Pending |
+| CHAIN-04 | Phase 13 | Pending |
+| CHAIN-05 | Phase 12 | Pending |
+| CHAIN-06 | Phase 12 | Pending |
+| CHAIN-07 | Phase 12 | Pending |
+| CHAIN-08 | Phase 13 | Pending |
+| CHAIN-09 | Phase 13 | Pending |
+| DECK-01 | Phase 14 | Pending |
+| DECK-02 | Phase 14 | Pending |
+| DECK-03 | Phase 14 | Pending |
+| DECK-04 | Phase 14 | Pending |
+| DECK-05 | Phase 14 | Pending |
+| DECK-06 | Phase 14 | Pending |
+| DECK-07 | Phase 14 | Pending |
+| DECK-08 | Phase 14 | Pending |
+| APP-01 | Phase 15 | Pending |
+| APP-02 | Phase 15 | Pending |
+| APP-03 | Phase 15 | Pending |
+| APP-04 | Phase 15 | Pending |
+| APP-05 | Phase 15 | Pending |
+| APP-06 | Phase 15 | Pending |
+| EXTRA-01 | Phase 13 | Pending |
+| EXTRA-02 | Phase 16 | Pending |
+| EXTRA-03 | Phase 16 | Pending |
+| EXTRA-04 | Phase 15 | Pending |
+| EXEC-01 | Phase 17 | Pending |
+| EXEC-02 | Phase 17 | Pending |
+| EXEC-03 | Phase 17 | Pending |
+| EXEC-04 | Phase 17 | Pending |
+| EXEC-05 | Phase 17 | Pending |
+| EXEC-06 | Phase 17 | Pending |
+| CANARY-01 | Phase 18 | Pending |
+| CANARY-02 | Phase 18 | Pending |
+| CANARY-03 | Phase 18 | Pending |
+| CANARY-04 | Phase 18 | Pending |
+| CANARY-05 | Phase 18 | Pending |
 
 **Coverage:**
 - v1 requirements: 103 total
-- Mapped to phases: 0 (pending roadmap)
-- Unmapped: 103 ⚠️
+- Mapped to phases: 103
+- Unmapped: 0 ✓
 
 ---
 *Requirements defined: 2026-12-12*
-*Last updated: 2026-12-12 after initial definition*
+*Last updated: 2026-12-12 after roadmap creation (traceability mapped)*
