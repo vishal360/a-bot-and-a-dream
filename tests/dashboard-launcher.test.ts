@@ -8,7 +8,10 @@ import { join, resolve } from 'node:path';
 const FIXTURE_SERVER = [
   "const expected = process.env.ALGORY_OPERATOR_TOKEN ?? ''; delete process.env.ALGORY_OPERATOR_TOKEN;",
   "Bun.serve({hostname:'127.0.0.1',port:Number(process.env.PORT),fetch:(req)=>{",
+  "if (req.method === 'POST' && (req.headers.get('origin') !== 'http://127.0.0.1:' + process.env.PORT || !(req.headers.get('content-type') ?? '').startsWith('application/json'))) return Response.json({error:'Same-origin JSON requests required'},{status:403});",
   "if (req.method === 'POST' && (!expected || req.headers.get('x-algory-operator') !== expected)) return Response.json({error:'Operator session token required'},{status:401});",
+  // Like the real server: a one-time code (runtime random) only for a caller holding the operator token.
+  "if (req.method === 'POST' && new URL(req.url).pathname === '/api/operator/bootstrap-code') return Response.json({code: Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString('base64url')});",
   "return Response.json({status:'ok',liveTrading:false});}});",
 ].join('');
 const psQuote = (value: string) => `'${value.replace(/'/g, "''")}'`;
@@ -30,6 +33,15 @@ test.skipIf(process.platform !== 'win32')('Windows launcher starts/stops only it
   const tokenPath = join(runtime, `operator-token-${port}.json`);
   const run = (action: string) => Bun.spawnSync(['powershell.exe', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', script, '-Action', action, '-Port', String(port), '-NoBrowser'], { stdout: 'pipe', stderr: 'pipe', timeout: 60000 });
   const readToken = () => powershell(`. ${psQuote(helper)}; $t = Read-OperatorToken -Runtime ${psQuote(runtime)} -Port ${port}; if ($t) { [Console]::Out.Write($t) }`).stdout.toString().trim();
+  // Runs an action with Start-Process shadowed by a recorder, so no browser opens; returns the opened URLs.
+  const opened = (action: string) => {
+    const result = powershell(`$global:opened = @(); function Start-Process { param([Parameter(Position=0)][string]$FilePath) $global:opened += $FilePath }; ` +
+      `& ${psQuote(script)} -Action ${action} -Port ${port} | Out-Null; [Console]::Out.Write((ConvertTo-Json -InputObject @($global:opened) -Compress))`);
+    expect(result.exitCode, result.stderr.toString()).toBe(0);
+    return JSON.parse(result.stdout.toString()) as string[];
+  };
+  const bootstrapUrl = (value: string) => powershell(`. ${psQuote(helper)}; $u = Get-BootstrapUrl -Url 'http://127.0.0.1:${port}' -Token ${psQuote(value)}; if ($u) { [Console]::Out.Write($u) }`).stdout.toString().trim();
+  const BOOTSTRAP_URL = new RegExp(`^http://127\\.0\\.0\\.1:${port}/\\?bootstrap=[A-Za-z0-9_-]{43}$`);
   const post = (headers: Record<string, string>) => fetch(`http://127.0.0.1:${port}/api/halt`, { method: 'POST', headers: { 'content-type': 'application/json', origin: `http://127.0.0.1:${port}`, ...headers }, body: '{}' });
   try {
     const refused = run('Start'); expect(refused.exitCode).not.toBe(0); expect(refused.stderr.toString()).toContain('already occupied');
@@ -75,6 +87,18 @@ test.skipIf(process.platform !== 'win32')('Windows launcher starts/stops only it
     // The stored token is the one the server holds.
     expect((await post({})).status).toBe(401);
     expect((await post({ 'x-algory-operator': token })).status).not.toBe(401);
+
+    // Bootstrap fallback (A3 failed): the launcher mints a one-time code with its token and opens only ?bootstrap=<code>.
+    const minted = bootstrapUrl(token);
+    expect(BOOTSTRAP_URL.test(minted)).toBe(true);
+    expect(minted.includes(token)).toBe(false);
+    expect(bootstrapUrl(token) === minted).toBe(false);
+    expect(bootstrapUrl(token.split('').reverse().join(''))).toBe('');
+    for (const action of ['Open', 'Start']) {
+      const urls = opened(action);
+      expect({ action, count: urls.length }).toEqual({ action, count: 1 });
+      expect({ action, shape: BOOTSTRAP_URL.test(urls[0]), token: urls[0].includes(token), fragment: urls[0].includes('#') }).toEqual({ action, shape: true, token: false, fragment: false });
+    }
 
     // Warm start reuses the same process and the same encrypted token file.
     const tokenBytes = readFileSync(tokenPath);
