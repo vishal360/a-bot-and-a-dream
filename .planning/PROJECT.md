@@ -57,12 +57,13 @@ No trade, real or simulated, happens unless a strategy has survived honest, atte
 
 ## Context
 
-- Brownfield: Bun 1.4.4 + TypeScript + React/Vite terminal, Python research workers (arch, NumPy, SciPy, DuckDB), SQLite stores. About 1,240 Bun tests, 92 Workbench tests and 159 Python tests. Codebase map is in `.planning/codebase/`.
+- Brownfield: Bun 1.4.4 + TypeScript + React/Vite terminal, Python research workers (arch, NumPy, SciPy, DuckDB), SQLite stores. The Phase 1 suite contains 1,327 root Bun cases, 92 Workbench cases, 168 research tests, 38 Azure helper tests and 26 Edge cases. Some cases depend on platform or opt-in integrations. Codebase map is in `.planning/codebase/`.
 - Existing canonical roadmap: `docs/BTC_ROADMAP.md` (83 items, 44 checked) with handoffs in `docs/CONTINUE_ALGORY.md` and `docs/ALGORY_AGENT_TRANSFER.md`. The Carbon 4 P0–P8 playbook (`docs/QUALIA_REVIEW_ARCHIVE.md`) supplies gate and stop rules; its two-stage funnel and authority boundaries are kept, its single-BTC-rule scope is widened.
 - Research so far: seven frozen BTC plans across five disjoint 90-day windows (six rule families) all parked; 24 prior selectable choices push new two-rule families to 9,981 bps confidence. No 25-hour continuous qualified depth window exists in retained data.
 - Execution evidence: 700 ms modeled IOC delay; full-size 0.015 BTC probes had ~3–4 bps p95 adverse cost. Zero fees help medium-horizon strategies; they do not create a scalping edge.
 - Infrastructure: Azure Linux VM `algory-btc-observer` used for recording, watchdog drills and protected restore. Operator's Google AI Pro subscription provides ~$10/month Cloud credits for a paid Gemini API key.
-- Known issues: CI runs only `bun run check`; Bun 1.4.2 vs 1.4.4 mismatch in Dockerfile/README; duckdb/pandas/nautilus_trader unpinned; 3 Python research test failures (path-alias check, stale `src/btc-stage-a.ts` pin). See `.planning/codebase/CONCERNS.md`.
+- Phase 1: Windows and Linux CI cover the terminal, workbench, Python and Edge. Bun is pinned to 1.4.4 and the Python 3.12 research dependencies are locked with uv. Three Python regressions were fixed without changing historical study evidence. See `docs/CI.md` and `docs/PROTOCOL_PINS.md`.
+- Stage A admitted 0/200, 0/200 and 1/200 families under three registered synthetic nulls. The original gate was retained. These results do not establish a trading edge.
 - Future direction: possible move to other DEXes, Bybit, crypto prop firms (with API) and later forex prop firms. Core research, risk and agents are venue-neutral; adapters, feeds, signing and Paper calibration are per venue.
 
 ## Constraints
@@ -109,4 +110,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-12-12 after initialization*
+*Last updated: 2026-12-13 during Phase 1 verification*

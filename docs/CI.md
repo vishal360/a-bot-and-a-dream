@@ -10,6 +10,8 @@ The first push to `main` tested `3a9fa4c63647181945d10d23e98c8781ccc803a8`. [Ver
 
 [Null calibration 49099838016](https://github.com/vishal360/a-bot-and-a-dream/actions/runs/49099838016) passed on attempt 1 for that push. All 12 shards and the merge succeeded. The merge RESULT and [receipt artifact 16670298081](https://github.com/vishal360/a-bot-and-a-dream/actions/runs/49099838016/artifacts/16670298081) agree. The base gate on the 90-day measurement seeds admitted 0/200 independent families, 0/200 dependent-residual families and 1/200 volatility-regime families. All 600 rows and the plan and source hashes matched the registered measurement. The separate per-process ceiling was 10/200. This checks false passes under those synthetic conditions. It provides no profitability evidence.
 
+[Verify terminal 49103280200](https://github.com/vishal360/a-bot-and-a-dream/actions/runs/49103280200) tested `c1cff779d7da7eb21cba68bb167b69b45a3dce0b` on push, attempt 1. Linux passed in 6m05s and the secret scan in 9s. Windows passed the corrected root suite and Workbench, then failed with 25/26 browser cases in a 12m23s job. The mobile Workbench actions server exited with code 1 before health verification. This was not a poll timeout. The old fixture discarded stderr, so a port collision is a plausible cause, not a confirmed one. In `650255b` the fixture requests an OS-assigned port, waits for the actual child to announce it and retains that origin on restart. A bounded error classifier can report known startup failures without exposing arbitrary logs.
+
 ## Jobs and check names
 
 | Check name | Runner | What it runs |

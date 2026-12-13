@@ -41,13 +41,13 @@ The planner fills in the task rows. The requirement-level map below comes from 0
 | Requirement | Behavior | Test Type | Automated Command | File Exists | Status |
 |-------------|----------|-----------|-------------------|-------------|--------|
 | STAB-01 | Four suites run on push and a failure fails the job | CI | workflow run plus a one-time deliberately failing check | ✅ | ✅ passed |
-| STAB-02 | The Windows leg runs all four suites | CI | `windows-latest` matrix job green | ✅ | Pending after 49099837993 |
+| STAB-02 | The Windows leg runs all four suites | CI | `windows-latest` matrix job green | ✅ | Pending after 49103280200 |
 | STAB-03 | Alias tests pass with a short-name TEMP | unit | `... -p "test_collect_lighter_free_depth.py"`, `... -p "test_combine_lighter_depth_archives.py"` | ✅ | ✅ passed |
 | STAB-03 | Every plan pin is current or recorded in the ledger | unit | `... -p "test_protocol_pins.py"` | ✅ | ✅ passed |
 | STAB-04 | Bun 1.4.4 everywhere | static | grep check for non-1.4.4 Bun versions in Dockerfile and README returns nothing | ✅ | ✅ passed |
 | STAB-05 | Lock is current and installs on both OSes | CI | `uv lock --check --project research`; `uv sync --project research --locked` | ✅ | ✅ passed |
 | STAB-05 | Imports at pinned versions | smoke | `uv run --project research python -I -c "import arch,duckdb,pandas,statsmodels,nautilus_trader"` | ✅ | ✅ passed |
-| STAB-06 | Real-gate null false-pass ≤ 5% (≤ 10/200) per null process | CI job | `bun scripts/stage-a-null-calibration.ts --plan research/stage_a_null_calibration_plan.json` | ✅ | ✅ passed |
+| STAB-06 | Real-gate null false-pass ≤ 5% (≤ 10/200) per null process | CI job | `.github/workflows/null-calibration.yml` — merge and verify 12 shards | ✅ | ✅ 49099838016: 0, 0, 1 |
 | STAB-06 | Conditional tightening property | property | Only required for a changed gate. The registered decision kept the base gate. | N/A | Not triggered |
 | STAB-07 | A planted key fails the scan; the repo is clean | CI | planted-key self-test (expect exit 3), then `gitleaks git . --config .gitleaks.toml --gitleaks-ignore-path .gitleaksignore --exit-code 1` | ✅ | ✅ passed |
 | STAB-08 | Same-origin JSON stops work without a session. Other mutations require authorization. Ingestion retains bearer auth. | integration | `bun test ./tests/http.test.ts ./tests/operator-session.test.ts ./tests/operator-session-http.test.ts` | ✅ | ✅ passed |
@@ -138,11 +138,13 @@ The planner fills in the task rows. The requirement-level map below comes from 0
 
 ## Validation Sign-Off
 
-- [ ] All tasks have `<automated>` verify or Wave 0 dependencies
-- [ ] Sampling continuity: no 3 consecutive tasks without automated verify
-- [ ] Wave 0 covers all MISSING references
-- [ ] No watch-mode flags
-- [ ] Feedback latency < 120s
-- [ ] `nyquist_compliant: true` set in frontmatter
+- [x] Automated checks and manual-only checks are mapped above.
+- [x] The task map provides continuous automated sampling and identifies conditional checks.
+- [x] Wave 0 dependencies are present for all triggered work.
+- [x] Test commands terminate without watch mode.
+- [x] Quick checks fit the 120-second target (42 session and HTTP tests in 2.77s, 22 archive and registry cases in 8.44s including one platform skip). The full suites and calibration take longer.
+- [x] `nyquist_compliant: true` set in frontmatter.
 
-**Approval:** pending
+The negative merge probe was blocked and closed unmerged (PR #1). The operator confirmed the Windows Brave bootstrap flow after the fragment failure. The new unsigned halt and denied reset were verified in both automated Edge projects. No gate change was indicated, so engine-move approval was not triggered.
+
+**Evidence:** See `01-VERIFICATION.md` and `docs/CI.md` for the actual push records.

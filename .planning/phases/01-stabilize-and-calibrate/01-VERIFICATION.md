@@ -20,7 +20,17 @@ Phase 1 remains open on `gsd/phase-01-cleanup`. The original report below predat
 - **01-22** — 168 research and 38 Azure helper tests passed. The frozen plan, measurement and decision match their original hashes. The compiler-based closure audit covers 36 supplemental pins and both workflow filters. The decision reproduced without a new calibration run.
 - **01-24** — The first cleanup push `3a9fa4c` passed calibration run 49099838016. All 600 rows matched the original measurement. Terminal run 49099837993 failed on Windows before Playwright. Three disk-heavy tests ran longer than Bun's default five seconds. `7083489` changes only those test budgets. The original run was left intact. See `docs/CI.md` for evidence. No scheduled calibration event has been observed.
 
-GSD found no schema drift. The codebase drift check returned a warning. Stack and architecture facts were refreshed and the project guide regenerated with its workflow and profile intact. All 18 observer paths matched the pre-cleanup revision. No execution imports were added to the server. Phase 2 is paused.
+The next push `c1cff77` passed the corrected root checks on both platforms. In run 49103280200, the Windows mobile Workbench child exited before readiness. The original test discarded stderr. `650255b` removes random initial port selection and checks the actual startup banner on each Workbench launch. The exit reason could not be reconstructed from the old logs. The production server and test assertions are unchanged.
+
+The corrected fixtures passed locally (21 passed, one platform skip, 238 assertions). The repeated Windows root check passed 1,307 tests with 20 skips. The skips cover opt-in real-worker and Nautilus checks, two rclone integrations and POSIX signal handling. The separate real-worker run passed 41 tests with 738 assertions (01-09). Workbench passed 92, research 168, Azure helpers 38 and Edge 26. These are separate runs, not additional unique test counts.
+
+GSD found no schema drift. Codebase drift produced a nonblocking warning. The stack and architecture notes and generated project guide were refreshed. All 33 protected paths, including the 18 observer files, matched `2b6dffd`. No execution imports were added to the server. Phase 2 is paused.
+
+### Evidence boundaries
+
+The production gate uses daily periods, attempt-adjusted confidence, a minimum excess return and cost scenarios. The older 14.5–17.5% result measured a different bootstrap-worker stress test. It is not the production gate's false-pass rate. The measured outcomes did not trigger tightening, an engine move or a reader migration (01-10, 01-11, 01-16). See `01-09-SUMMARY.md` for the diagnosis, uncertainty and limits of inference. No historical pin was silently moved, no sealed holdout was opened and no real trading was enabled.
+
+The historical verification below uses the earlier blanket session requirement. The 2026-12-13 operator decision and the current STAB-08 requirement supersede it.
 
 ## Original verification, preserved for comparison
 

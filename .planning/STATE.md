@@ -18,7 +18,7 @@ progress:
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-12-12)
+See: .planning/PROJECT.md (updated 2026-12-13)
 
 **Core value:** No trade, real or simulated, happens unless a strategy has survived honest, attempt-counted evidence and every trade passes an independent veto and deterministic risk limits.
 **Current focus:** Phase 1: Stabilize and Calibrate
@@ -27,31 +27,17 @@ See: .planning/PROJECT.md (updated 2026-12-12)
 
 Phase: 1 of 18 (Stabilize and Calibrate)
 Plan: 23 of 24 in current phase
-Status: Local and calibration checks passed. Awaiting two first-attempt hosted successes after the Windows fixture correction.
+Status: Calibration reproduced all 600 measurements. Awaiting two first-attempt hosted successes after the Workbench startup correction.
 Last activity: 2026-12-13
 
 Progress: [█████████░] 96%
 
 ## Performance Metrics
 
-**Velocity:**
+The original sixteen estimates are retained below. Cleanup work and overlapping checks were not timed consistently, so these durations are not an elapsed-time or delivery estimate.
 
-- Total plans completed: 0
-- Average duration: -
-- Total execution time: 0.0 hours
-
-**By Phase:**
-
-| Phase | Plans | Total | Avg/Plan |
-|-------|-------|-------|----------|
-| - | - | - | - |
-
-**Recent Trend:**
-
-- Last 5 plans: -
-- Trend: -
-
-*Updated after each plan completion*
+| Plan | Duration | Tasks | Files |
+|---|---|---|---|
 | Phase 01 P01 | 6min | 2 tasks | 3 files |
 | Phase 01 P02 | 15 min | 2 tasks | 5 files |
 | Phase 01 P03 | 45min | 2 tasks | 7 files |
