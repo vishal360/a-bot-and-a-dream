@@ -1,0 +1,173 @@
+name: Null calibration
+
+# Runs the Stage A gate in force over 200 synthetic null families for each of the three null
+# processes and fails if any process has more than 10/200 false passes. Cadence, gate and seed set
+# come from research/stage_a_null_calibration_decision.json (plans 01-07 to 01-12); see docs/CI.md.
+# Cadence 'path-filtered-nightly': this is deliberately NOT a required check, because GitHub leaves a
+# required check pending forever when a path filter skips the workflow.
+# Keep the two paths lists identical.
+on:
+  push:
+    branches: [main]
+    paths:
+      - src/btc-stage-a.ts
+      - src/btc-stage-a-*.ts
+      - src/btc-trial-decision.ts
+      - src/btc-statistics-worker.ts
+      - src/btc-statistics-input.ts
+      - src/btc-hourly-breakout.ts
+      - src/btc-history-schedule.ts
+      - src/paper-math.ts
+      - research/btc_trial_statistics.py
+      - research/pyproject.toml
+      - research/uv.lock
+      - research/stage_a_null_calibration_*.json
+      - scripts/stage-a-null-*.ts
+      - .github/workflows/null-calibration.yml
+  pull_request:
+    paths:
+      - src/btc-stage-a.ts
+      - src/btc-stage-a-*.ts
+      - src/btc-trial-decision.ts
+      - src/btc-statistics-worker.ts
+      - src/btc-statistics-input.ts
+      - src/btc-hourly-breakout.ts
+      - src/btc-history-schedule.ts
+      - src/paper-math.ts
+      - research/btc_trial_statistics.py
+      - research/pyproject.toml
+      - research/uv.lock
+      - research/stage_a_null_calibration_*.json
+      - scripts/stage-a-null-*.ts
+      - .github/workflows/null-calibration.yml
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # Tracing is already disabled in code; this keeps any child process from sending traces.
+  LANGSMITH_TRACING: 'false'
+  LANGCHAIN_TRACING_V2: 'false'
+
+jobs:
+  # 12 shards: measured summed computeMs 8,406,495 (decision file) / 8 min = 18, capped at 12.
+  shard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+    env:
+      SHARD_COUNT: '12'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: '1.4.4'
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: '0.13.15'
+          enable-cache: true
+          cache-dependency-glob: research/uv.lock
+
+      - name: Sync the locked research environment
+        run: uv sync --project research --locked
+
+      - name: Point ALGORY_RESEARCH_PYTHON at the locked venv
+        shell: bash
+        run: |
+          py="$GITHUB_WORKSPACE/research/.venv/bin/python"
+          test -x "$py"
+          echo "ALGORY_RESEARCH_PYTHON=$py" >> "$GITHUB_ENV"
+
+      - name: Install root dependencies
+        run: bun install --frozen-lockfile
+
+      # The gate in force is read from the decision file, so a later decision change is picked up.
+      # A calibrated gate (inflation set) is not wired into the harness yet: fail closed.
+      - name: Read the gate in force
+        id: decision
+        shell: bash
+        run: |
+          d=research/stage_a_null_calibration_decision.json
+          gate=$(jq -er '.gateInForce.gate' "$d")
+          seed=$(jq -er '.gateInForce.seedSet' "$d")
+          inflation=$(jq -c '.inflation' "$d")
+          if [ "$inflation" != "null" ]; then echo "::error file=$d::inflation is set ($inflation); the harness only runs the base gate"; exit 1; fi
+          echo "Gate in force: $gate on seed set $seed (decision $(jq -r '.decision' "$d"), cadence $(jq -r '.cadence' "$d"))"
+          echo "gate=$gate" >> "$GITHUB_OUTPUT"
+          echo "seed=$seed" >> "$GITHUB_OUTPUT"
+
+      - name: Run shard ${{ matrix.shard }}/${{ env.SHARD_COUNT }}
+        shell: bash
+        env:
+          GATE: ${{ steps.decision.outputs.gate }}
+          SEED_SET: ${{ steps.decision.outputs.seed }}
+          SHARD: ${{ matrix.shard }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/out"
+          bun scripts/stage-a-null-calibration.ts run --plan research/stage_a_null_calibration_plan.json \
+            --gate "$GATE" --seed-set "$SEED_SET" --shard "$SHARD/$SHARD_COUNT" --out "$RUNNER_TEMP/out/shard-$SHARD.json"
+
+      # Uploaded even when the shard exits 1 (over the limit), so the merge job can still write the receipt.
+      - name: Upload shard
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: null-calibration-shard-${{ matrix.shard }}
+          path: ${{ runner.temp }}/out/shard-${{ matrix.shard }}.json
+          if-no-files-found: error
+          retention-days: 14
+
+  # This job name is the check name.
+  null-calibration:
+    needs: shard
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: '1.4.4'
+
+      - name: Install root dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Download shards
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: null-calibration-shard-*
+          path: ${{ runner.temp }}/shards
+          merge-multiple: true
+
+      # Exit 1 when any process exceeds 10/200; exit 2 when the merge refuses (missing, overlapping
+      # or inconsistent shards). Either fails this job.
+      - name: Merge shards into the receipt
+        shell: bash
+        run: |
+          shopt -s nullglob
+          files=("$RUNNER_TEMP"/shards/shard-*.json)
+          echo "Merging ${#files[@]} shard files"
+          bun scripts/stage-a-null-calibration.ts merge --merge "${files[@]}" \
+            --plan research/stage_a_null_calibration_plan.json --out "$RUNNER_TEMP/receipt.json"
+
+      - name: Upload receipt
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: null-calibration-receipt
+          path: ${{ runner.temp }}/receipt.json
+          if-no-files-found: warn
+          retention-days: 90
