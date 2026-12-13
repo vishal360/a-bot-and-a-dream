@@ -23,6 +23,10 @@ The first push to `main` tested `3a9fa4c63647181945d10d23e98c8781ccc803a8`. [Ver
 
 The three earlier failures remain visible. No failed workflow was rerun to obtain a pass. The corrections changed tests and documentation, not the engine, calibration inputs or workflow. The calibration evidence belongs to `3a9fa4c` only. No scheduled run had appeared when checked on 2026-12-13. The 03:17 UTC schedule is configured, not independently observed.
 
+[Verify terminal 49108968533](https://github.com/vishal360/a-bot-and-a-dream/actions/runs/49108968533) tested the documentation-only push `a138f17e87fd17b18d59e3e0add0b365f648c5a3` on attempt 1. Linux passed in 6m09s and the secret scan in 9s. Windows failed in 8m33s before Edge. The two SQLite migration tests in `tests/research-holdouts.test.ts` took 13.28s and 16.70s, up from 0.42s and 0.64s for the identical test and implementation on the preceding push. Both hit Bun's five-second default. This broke the consecutive-pass requirement.
+
+The Windows root suite now sets a 30s Bun default for tests without a specified budget. A local Bun 1.4.4 probe accepted a 5.2s case and still failed a deliberately over-budget case at its explicit 50ms limit. There are no automatic retries. Local defaults, Linux, the Workbench, browser tests, production deadlines and the 45-minute CI job limit are unaffected. Slow tests without their own deadline can now take longer to report a hang on Windows CI.
+
 ## Jobs and check names
 
 | Check name | Runner | What it runs |
@@ -48,7 +52,7 @@ The matrix uses `fail-fast: false`, so a failure on one OS does not cancel the o
 | Research import smoke | arch 8.0.0, duckdb 1.5.6, pandas 2.x, statsmodels and nautilus_trader import under Python 3.12 |
 | `ALGORY_RESEARCH_PYTHON` | Any Python the root suite spawns is the locked venv interpreter |
 | Python unittest (`research`, `scripts/azure`) | Both Python suites pass in the locked environment |
-| `bun run check` | Typecheck, root `bun test ./tests`, and the production build |
+| Root suite | Linux: `bun run check`. Windows: `bun run typecheck && bun run test --timeout 30000 && bun run build`. Both run the same root tests before the production build. |
 | `bun test ./test` in `research/workbench` | The Workbench suite |
 | Ensure Microsoft Edge | Edge is present; installs it only when missing |
 | `bun run test:e2e` | Playwright desktop and mobile Edge projects |

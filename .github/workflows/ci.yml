@@ -92,7 +92,15 @@ jobs:
         run: uv run --project research --locked --no-sync python -B -m unittest discover -s scripts/azure -p "test_*.py"
 
       - name: Root suite (typecheck, bun test, build)
-        run: bun run check
+        shell: bash
+        run: |
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            # Hosted disk fixtures varied from 0.4 to 16.7 s on identical code.
+            # Only change Bun's default. Explicit test deadlines still apply.
+            bun run typecheck && bun run test --timeout 30000 && bun run build
+          else
+            bun run check
+          fi
 
       - name: Workbench suite
         run: bun test ./test

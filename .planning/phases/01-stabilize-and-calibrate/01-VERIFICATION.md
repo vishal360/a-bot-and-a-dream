@@ -26,6 +26,8 @@ On `2547db8`, run 49105873086 passed Linux, secret scanning and Windows startup.
 
 At `0cc784c` the final local root check passed typecheck, build and 1,307 tests with 20 skipped and 47,257 assertions. Workbench passed 92, research 168 and Azure helpers 38. Two full Edge runs passed 26/26 each. The Workbench flow also passed six consecutive focused runs. Hosted `main` push 49107710225 passed all three jobs on attempt 1, including 26/26 Edge cases per OS and both planted-key checks. Windows used its default short TEMP. See `docs/CI.md` for the hosted skips.
 
+The documentation-only push `a138f17` broke the streak. Run 49108968533 failed two Windows holdout-registry migration fixture timeouts before Edge. No real holdout was used. The hosted Windows default for root tests is now 30s. Explicit timeouts still take precedence. Details and the isolated negative control are in `docs/CI.md`.
+
 The disk fixtures passed locally (21 passed, one platform skip, 238 assertions). After the Workbench correction, the two targeted restart tests and two full Edge runs passed. The repeated Windows root check passed 1,307 tests with 20 skips, zero failures and 47,256 assertions. The skips cover opt-in real-worker and Nautilus checks, two rclone integrations and POSIX signal handling. The separate real-worker run passed 41 tests with 738 assertions (01-09). Workbench passed 92, research 168, Azure helpers 38 and Edge 26. These are separate runs, not additional unique test counts.
 
 GSD found no schema drift. Codebase drift produced a nonblocking warning. The stack and architecture notes and generated project guide were refreshed. All 33 protected paths, including the 18 observer files, matched `2b6dffd`. No execution imports were added to the server. Phase 2 is paused.
