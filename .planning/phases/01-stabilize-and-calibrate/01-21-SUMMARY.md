@@ -9,7 +9,7 @@ requirements-completed: [STAB-01, STAB-02, STAB-07]
 completed: 2026-12-13
 ---
 
-# Phase 1 Plan 21 — Windows scratch paths and secret scanning
+# Phase 1 Plan 21 â€” Windows scratch paths and secret scanning
 
 The old configuration missed a synthetic 64-hex signing key. Discovery with default rules and the two existing fixture fingerprints found one additional match, the checksum of the archived funding probe. Commit `0d53b53` requires both that exact digest and that exact manifest path, which is narrower than the proposed file-wide hex exemption. The existing cached Windows Gitleaks 8.30.1 binary matched its archive, the archive matched the release checksums, and the Linux checksum matched CI. Independent synthetic hex, AWS and PEM scans each returned 3. The history scan returned 0. No discovery report was retained.
 
