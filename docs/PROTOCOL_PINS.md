@@ -53,7 +53,7 @@ New plans should use `sourceLfPins` for any pinned file that has no eol attribut
 
 The committed measurement receipt and decision identify the pre-registered `research/stage_a_null_calibration_plan.json` by its LF hash. Editing the plan would break that evidence chain. `research/stage_a_null_calibration_source_pins.json` records the same plan hash and extends its six pins. The supplement covers every file reachable by relative imports from `src/btc-stage-a.ts`, `scripts/stage-a-null-dgp.ts` and `scripts/stage-a-null-calibration.ts`, including the three entry points, minus the files already pinned in the plan. Five original pins cover TypeScript sources and one covers the Python worker.
 
-`research/test_null_calibration_sources.py` checks the exact set and both workflow path lists. `research/test_protocol_pins.py` audits the original and supplemental hashes against current LF-normalized bytes and the ledger. The receipt itself retains the original six pins.
+`research/test_null_calibration_sources.py` checks the exact set and both workflow path lists, including the decision and the Python environment. It uses Node and the project TypeScript compiler installed by `bun install --frozen-lockfile` to follow literal relative imports without executing the source files. `research/test_protocol_pins.py` audits the original and supplemental hashes against current LF-normalized bytes and the ledger. The receipt itself retains the original six pins.
 
 This applies to later edits to `src/operations.ts`, `src/promotion.ts`, `src/research-lab.ts`, `src/vault.ts` and all other files in the import graph.
 
