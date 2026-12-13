@@ -1,5 +1,7 @@
 import { test, expect } from 'bun:test';
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
+import { SERVER_READY_TIMEOUT_MS, waitForServer } from './fixtures/server-ready';
+import { withoutOperatorSecrets } from '../src/operator-session';
 import { defaultConfig } from '../src/domain';
 test('HTTP boundary, backtest, promotion and durable halt workflow', async () => {
   // Isolated working directory keeps integration state away from operator data.
@@ -9,12 +11,10 @@ test('HTTP boundary, backtest, promotion and durable halt workflow', async () =>
   const dir = mkdtempSync(join(realpathSync.native(tmpdir()), 'dream-http-'));
   const port = 18000 + Math.floor(Math.random() * 10000), base = `http://127.0.0.1:${port}`;
   const operatorToken = randomBytes(32).toString('base64url');
-  const proc = Bun.spawn([process.execPath, '--preload', resolve('e2e/market-preload.ts'), resolve('src/server.ts')], { cwd: dir, env: { ...process.env, PORT: String(port), ALGORY_OPERATOR_TOKEN: operatorToken }, stdout: 'ignore', stderr: 'pipe' });
+  const proc = Bun.spawn([process.execPath, '--preload', resolve('e2e/market-preload.ts'), resolve('src/server.ts')], { cwd: dir, env: { ...withoutOperatorSecrets(), PORT: String(port), ALGORY_OPERATOR_TOKEN_SHA256: createHash('sha256').update(operatorToken, 'utf8').digest('hex') }, stdout: 'ignore', stderr: 'pipe' });
   const post = (path: string, body: unknown, origin = base) => fetch(base + '/api/' + path, { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: origin, 'X-Algory-Operator': operatorToken }, body: JSON.stringify(body) });
   try {
-    let ready = false;
-    for (let i = 0; i < 100; i++) { try { ready = (await fetch(base + '/api/health')).ok; } catch {} if (ready) break; await Bun.sleep(50); }
-    expect(ready).toBe(true);
+    await waitForServer(base, proc, [operatorToken]);
     expect((await (await fetch(base + '/api/health')).json()).liveTrading).toBe(false);
     const feed = await (await fetch(base + '/api/feeds/lighter')).json();
     expect(feed.mode).toBe('read-only public feed / paper authority'); expect(feed.executionEnabled).toBe(false); expect(feed.agentsEnabled).toBe(false);
@@ -111,4 +111,4 @@ test('HTTP boundary, backtest, promotion and durable halt workflow', async () =>
     expect((await (await fetch(base + '/api/operations')).json()).fills).toHaveLength(0);
     expect((await (await fetch(base + '/api/risk/allocation')).json()).allocationPct).toBe(75);
   } finally { proc.kill(); await proc.exited; rmSync(dir, { recursive: true, force: true }); }
-}, 20000);
+}, 20_000 + SERVER_READY_TIMEOUT_MS);

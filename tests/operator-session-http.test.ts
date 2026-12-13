@@ -1,6 +1,8 @@
 import { test, expect } from 'bun:test';
 import { Database } from 'bun:sqlite';
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
+import { SERVER_READY_TIMEOUT_MS, waitForServer } from './fixtures/server-ready';
+import { withoutOperatorSecrets } from '../src/operator-session';
 import { existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -23,15 +25,13 @@ test('every state-changing POST requires the operator token and the token never 
   const dir = scratch('routes');
   const port = 40000 + Math.floor(Math.random() * 10000), base = `http://127.0.0.1:${port}`;
   const token = randomBytes(32).toString('base64url'), wrong = randomBytes(32).toString('base64url');
-  const proc = Bun.spawn([process.execPath, '--preload', resolve('e2e/market-preload.ts'), resolve('src/server.ts')], { cwd: dir, env: { ...process.env, PORT: String(port), ALGORY_OPERATOR_TOKEN: token }, stdout: 'pipe', stderr: 'pipe' });
+  const proc = Bun.spawn([process.execPath, '--preload', resolve('e2e/market-preload.ts'), resolve('src/server.ts')], { cwd: dir, env: { ...withoutOperatorSecrets(), PORT: String(port), ALGORY_OPERATOR_TOKEN_SHA256: createHash('sha256').update(token, 'utf8').digest('hex') }, stdout: 'pipe', stderr: 'pipe' });
   const post = (path: string, headers: Record<string, string> = {}, origin = base) => fetch(base + '/api/' + path, { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: origin, ...headers }, body: '{}' });
   const bodies: string[] = [];
   const text = async (response: Response) => { const body = await response.text(); bodies.push(body); return body; };
   let db: Database | null = null;
   try {
-    let ready = false;
-    for (let i = 0; i < 200; i++) { try { ready = (await fetch(base + '/api/health')).ok; } catch {} if (ready) break; await Bun.sleep(50); }
-    expect(ready).toBe(true);
+    await waitForServer(base, proc, [token]);
     for (const route of STATE_CHANGING) {
       for (const headers of [{}, { 'X-Algory-Operator': wrong }, { 'X-Algory-Operator': '' }, { 'X-Algory-Operator': token.slice(1) }] as Record<string, string>[]) {
         const response = await post(route, headers);
@@ -62,7 +62,7 @@ test('every state-changing POST requires the operator token and the token never 
   try {
     const stdout = await new Response(proc.stdout).text(), stderr = await new Response(proc.stderr).text();
     expect(stdout).toContain('Operator session: launcher-supplied token in use');
-    expect(stdout).not.toContain(token); expect(stderr).not.toContain(token); expect(stdout).not.toContain('#operator=');
+    expect(stdout.includes(token) || stderr.includes(token)).toBe(false); expect(stdout).not.toContain('#operator=');
     // No file the server wrote under its cwd contains the token.
     const files = filesUnder(dir);
     expect(files.some(file => file.endsWith('terminal.sqlite'))).toBe(true);
@@ -80,19 +80,16 @@ test('every state-changing POST requires the operator token and the token never 
       }
     }
   } finally { db?.close(); if (existsSync(dir)) rmSync(dir, { recursive: true, force: true }); }
-}, 60000);
+}, 60_000 + SERVER_READY_TIMEOUT_MS);
 
 test('A server without a supplied token and with piped stdout never prints the operator fragment URL', async () => {
   const dir = scratch('banner');
   const port = 50000 + Math.floor(Math.random() * 10000), base = `http://127.0.0.1:${port}`;
-  const env: Record<string, string | undefined> = { ...process.env, PORT: String(port) };
-  delete env.ALGORY_OPERATOR_TOKEN;
-  const proc = Bun.spawn([process.execPath, '--preload', resolve('e2e/market-preload.ts'), resolve('src/server.ts')], { cwd: dir, env, stdout: 'pipe', stderr: 'ignore' });
+  const env: Record<string, string | undefined> = { ...withoutOperatorSecrets(), PORT: String(port) };
+  const proc = Bun.spawn([process.execPath, '--preload', resolve('e2e/market-preload.ts'), resolve('src/server.ts')], { cwd: dir, env, stdout: 'pipe', stderr: 'pipe' });
   let stdout = '';
   try {
-    let ready = false;
-    for (let i = 0; i < 200; i++) { try { ready = (await fetch(base + '/api/health')).ok; } catch {} if (ready) break; await Bun.sleep(50); }
-    expect(ready).toBe(true);
+    await waitForServer(base, proc);
     const reader = proc.stdout.getReader(), decoder = new TextDecoder(), deadline = Date.now() + 15_000;
     while (!stdout.includes('Operator session:') && Date.now() < deadline) {
       const chunk = await Promise.race([reader.read(), Bun.sleep(Math.max(0, deadline - Date.now())).then(() => null)]);
@@ -102,7 +99,7 @@ test('A server without a supplied token and with piped stdout never prints the o
   } finally { proc.kill(); await proc.exited; rmSync(dir, { recursive: true, force: true }); }
   expect(stdout).toContain('Operator session:');
   expect(stdout).toContain('stdout is not a terminal'); expect(stdout).not.toContain('#operator=');
-}, 30000);
+}, 30_000 + SERVER_READY_TIMEOUT_MS);
 
 /** True when any secret appears in a file under dir or in any text or blob column of the terminal store. */
 function leakedAnywhere(dir: string, secrets: string[]): { file: string | null; table: string | null } {
@@ -125,15 +122,13 @@ test('a bootstrap code is minted only with the operator token, redeems once afte
   const dir = scratch('bootstrap');
   const port = 40000 + Math.floor(Math.random() * 10000), base = `http://127.0.0.1:${port}`;
   const token = randomBytes(32).toString('base64url');
-  const proc = Bun.spawn([process.execPath, '--preload', resolve('e2e/market-preload.ts'), resolve('src/server.ts')], { cwd: dir, env: { ...process.env, PORT: String(port), ALGORY_OPERATOR_TOKEN: token }, stdout: 'pipe', stderr: 'pipe' });
+  const proc = Bun.spawn([process.execPath, '--preload', resolve('e2e/market-preload.ts'), resolve('src/server.ts')], { cwd: dir, env: { ...withoutOperatorSecrets(), PORT: String(port), ALGORY_OPERATOR_TOKEN_SHA256: createHash('sha256').update(token, 'utf8').digest('hex') }, stdout: 'pipe', stderr: 'pipe' });
   const post = (path: string, body: unknown, headers: Record<string, string> = {}, origin = base) => fetch(base + '/api/' + path, { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: origin, ...headers }, body: JSON.stringify(body) });
   const secrets: string[] = [token], bodies: string[] = [];
   const read = async (response: Response) => { const body = await response.text(); bodies.push(body); return JSON.parse(body); };
   const mint = async () => { const response = await post('operator/bootstrap-code', {}, { 'X-Algory-Operator': token }); expect(response.status).toBe(200); const { code } = await response.json(); expect(/^[A-Za-z0-9_-]{43}$/.test(code)).toBe(true); secrets.push(code); return code as string; };
   try {
-    let ready = false;
-    for (let i = 0; i < 200; i++) { try { ready = (await fetch(base + '/api/health')).ok; } catch {} if (ready) break; await Bun.sleep(50); }
-    expect(ready).toBe(true);
+    await waitForServer(base, proc, [token]);
     // Minting needs the operator token.
     const anonymous = await post('operator/bootstrap-code', {});
     expect(anonymous.status).toBe(401); expect((await read(anonymous)).error).toStartWith('Operator session token required');
@@ -177,4 +172,57 @@ test('a bootstrap code is minted only with the operator token, redeems once afte
     expect(stdout.includes('#operator=') || stdout.includes('bootstrap')).toBe(false);
     expect(leakedAnywhere(dir, secrets)).toEqual({ file: null, table: null });
   } finally { if (existsSync(dir)) rmSync(dir, { recursive: true, force: true }); }
-}, 60000);
+}, 60_000 + SERVER_READY_TIMEOUT_MS);
+
+test('plaintext startup refuses before serving and never echoes the token', async () => {
+  const dir = scratch('refusal'), token = randomBytes(32).toString('base64url');
+  const port = 50000 + Math.floor(Math.random() * 10000), base = `http://127.0.0.1:${port}`;
+  const proc = Bun.spawn([process.execPath, '--preload', resolve('e2e/market-preload.ts'), resolve('src/server.ts')], {
+    cwd: dir, env: { ...withoutOperatorSecrets(), PORT: String(port), ALGORY_OPERATOR_TOKEN: token }, stdout: 'pipe', stderr: 'pipe',
+  });
+  const healthy = async () => {
+    try { return (await fetch(base + '/api/health', { signal: AbortSignal.timeout(300) })).status === 200; }
+    catch { return false; }
+  };
+  try {
+    const deadline = performance.now() + 15_000;
+    while (proc.exitCode === null && performance.now() < deadline) {
+      expect(await healthy()).toBe(false);
+      await Promise.race([proc.exited, Bun.sleep(50)]);
+    }
+    expect(proc.exitCode !== null && proc.exitCode !== 0 && performance.now() <= deadline).toBe(true);
+    expect(await healthy()).toBe(false);
+    const stdout = await new Response(proc.stdout).text(), stderr = await new Response(proc.stderr).text();
+    expect(stdout.includes(token) || stderr.includes(token)).toBe(false);
+    expect(stderr.includes('ALGORY_OPERATOR_TOKEN is refused')).toBe(true);
+  } finally {
+    if (proc.exitCode === null) proc.kill();
+    await proc.exited;
+    rmSync(dir, { recursive: true, force: true });
+  }
+}, 20_000);
+
+test('readiness failure reports the exit and redacts tokens across stderr chunks', async () => {
+  const token = randomBytes(32).toString('base64url');
+  const stderr = new ReadableStream({ start(controller) {
+    controller.enqueue(new TextEncoder().encode('x'.repeat(2500) + token.slice(0, 10)));
+    controller.enqueue(new TextEncoder().encode(token.slice(10) + ' failure'));
+    controller.close();
+  } });
+  let message = '';
+  try { await waitForServer('http://127.0.0.1:1234', { exitCode: 17, exited: Promise.resolve(17), stderr }, [token]); }
+  catch (error) { message = (error as Error).message; }
+  expect(message.includes(token)).toBe(false);
+  expect(message).toMatch(/127\.0\.0\.1:1234.*\d+ ms.*exit 17/);
+  expect(message.endsWith('[redacted] failure')).toBe(true);
+  expect(message.split('\n').at(-1)!.length).toBeLessThanOrEqual(2000);
+});
+
+
+test('readiness failure cancels a stderr pipe that never reaches EOF', async () => {
+  let cancelled = false;
+  const stderr = new ReadableStream({ cancel() { cancelled = true; } });
+  const pending = waitForServer('http://127.0.0.1:1234', { exitCode: 1, exited: Promise.resolve(1), stderr });
+  await expect(pending).rejects.toThrow('exit 1');
+  expect(cancelled).toBe(true);
+});

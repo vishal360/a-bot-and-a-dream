@@ -1,5 +1,7 @@
 import { expect, test } from 'bun:test';
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
+import { SERVER_READY_TIMEOUT_MS, waitForServer } from './fixtures/server-ready';
+import { withoutOperatorSecrets } from '../src/operator-session';
 import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -119,12 +121,11 @@ test('HTTP: Host/Origin checks, body bound, typed errors, create/submit/status, 
   const dir = temp('http');
   const port = 30000 + Math.floor(Math.random() * 10000), base = `http://127.0.0.1:${port}`;
   const operatorToken = randomBytes(32).toString('base64url');
-  const start = () => Bun.spawn([process.execPath, '--preload', resolve('e2e/market-preload.ts'), resolve('src/server.ts')], { cwd: dir, env: { ...process.env, PORT: String(port), ALGORY_OPERATOR_TOKEN: operatorToken }, stdout: 'ignore', stderr: 'ignore' });
-  const ready = async () => { for (let i = 0; i < 200; i++) { try { if ((await fetch(base + '/api/health')).ok) return; } catch {} await Bun.sleep(50); } throw new Error('server did not start'); };
+  const start = () => Bun.spawn([process.execPath, '--preload', resolve('e2e/market-preload.ts'), resolve('src/server.ts')], { cwd: dir, env: { ...withoutOperatorSecrets(), PORT: String(port), ALGORY_OPERATOR_TOKEN_SHA256: createHash('sha256').update(operatorToken, 'utf8').digest('hex') }, stdout: 'ignore', stderr: 'pipe' });
   const post = (body: unknown, origin = base, raw?: string) => fetch(base + '/api/agents/workbench/actions', { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: origin, 'X-Algory-Operator': operatorToken }, body: raw ?? JSON.stringify(body) });
   let server = start();
   try {
-    await ready();
+    await waitForServer(base, server, [operatorToken]);
     expect(await (await fetch(base + '/api/agents/workbench')).json()).toMatchObject({ workspaces: [], catalog: { hypotheses: [{ name: 'synthetic-drift-demo' }, { name: 'synthetic-reversion-demo' }] } });
     expect((await post({ action: 'create-workspace', workspace: 'web' }, 'https://attacker.example')).status).toBe(403);
     expect((await fetch(base + '/api/agents/workbench/actions', { method: 'POST', headers: { 'Content-Type': 'text/plain', Origin: base }, body: '{}' })).status).toBe(403);
@@ -139,12 +140,12 @@ test('HTTP: Host/Origin checks, body bound, typed errors, create/submit/status, 
     expect(view).toMatchObject({ workspace: 'web', jobs: [{ jobId: submitted.job.jobId, state: 'queued' }], dashboardWorkers: { processLocal: true, active: [] } });
     expect(JSON.stringify(view)).not.toContain(dir);
     server.kill(); await server.exited;
-    server = start(); await ready();
+    server = start(); await waitForServer(base, server, [operatorToken]);
     const after = await (await fetch(`${base}/api/agents/workbench?workspace=web`)).json();
     expect(after.jobs).toEqual(view.jobs);
     expect((await (await post({ action: 'submit', workspace: 'web', run: 'from-dashboard', hypothesis: 'synthetic-drift-demo' })).json()).deduplicated).toBe(true);
   } finally { server.kill(); await server.exited; rmSync(dir, { recursive: true, force: true }); }
-}, 60000);
+}, 60_000 + 2 * SERVER_READY_TIMEOUT_MS);
 
 test('review: env keeps one spelling per case-insensitive name; Windows device names are refused', () => {
   const env = childEnv({ PATH: '/bin', Path: '/bin', SystemRoot: 'C:\\Windows', SYSTEMROOT: 'C:\\Windows', TEMP: '/t', OPENAI_API_KEY: 'x', LANGSMITH_API_KEY: 'y' });

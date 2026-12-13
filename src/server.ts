@@ -38,7 +38,7 @@ import { readBtcResearchReplay } from './btc-research-replay';
 import { readBtcTradeFlowEvidence } from './btc-trade-flow-evidence';
 import { registeredFleetReplay, registeredLegacyBacktest } from './research-trial-lanes';
 import { createOperatorSession, OPERATOR_HEADER } from './operator-session';
-// First statement: reads and removes ALGORY_OPERATOR_TOKEN before any child process or service exists.
+// First statement: reads the operator token digest and removes both operator env keys before any service exists.
 const operatorSession = createOperatorSession();
 mkdirSync('data', { recursive: true });
 const store = new Store('data/terminal.sqlite');

@@ -1,6 +1,6 @@
 import { test, expect } from 'bun:test';
-import { randomBytes } from 'node:crypto';
-import { createOperatorSession, OPERATOR_HEADER, OPERATOR_FRAGMENT_KEY } from '../src/operator-session';
+import { createHash, randomBytes } from 'node:crypto';
+import { createOperatorSession, withoutOperatorSecrets, OPERATOR_HEADER, OPERATOR_FRAGMENT_KEY } from '../src/operator-session';
 
 // Tokens are generated at runtime; no token-shaped literal is committed.
 const fixedRandom = (bytes: Buffer) => (size: number) => { expect(size).toBe(32); return bytes; };
@@ -19,23 +19,44 @@ test('a session without a supplied token generates a 43-character base64url toke
   expect(session.verify(123 as any)).toBe(false);
 });
 
-test('a session with a valid supplied base64url or hex token verifies it and reports the supplied source', () => {
-  for (const token of [randomBytes(32).toString('base64url'), randomBytes(32).toString('hex'), randomBytes(48).toString('base64url')]) {
-    const session = createOperatorSession({ ALGORY_OPERATOR_TOKEN: token });
-    expect(session.source).toBe('supplied'); expect(session.verify(token)).toBe(true); expect(session.verify(token.slice(1))).toBe(false);
+const digest = (token: string) => createHash('sha256').update(token, 'utf8').digest('hex');
+
+test('a supplied digest authenticates only its original token', () => {
+  for (const token of [randomBytes(32).toString('base64url'), randomBytes(32).toString('hex')]) {
+    const env = { ALGORY_OPERATOR_TOKEN_SHA256: digest(token), OTHER: 'kept' };
+    const session = createOperatorSession(env);
+    expect(session.source).toBe('supplied'); expect(session.verify(token)).toBe(true);
+    expect(session.verify(digest(token))).toBe(false); expect(session.verify(token.slice(1))).toBe(false);
+    expect(Object.keys(env)).toEqual(['OTHER']); expect(env.OTHER).toBe('kept');
   }
 });
 
-test('a weak or malformed supplied token fails startup with a message that names the variable but not the value', () => {
-  const b64 = randomBytes(32).toString('base64url'), hex = randomBytes(32).toString('hex');
-  const weak = [b64.slice(0, 42), hex.slice(0, 63), b64.slice(0, 42) + '!', b64.slice(0, 40) + '+/=', 'ab'.repeat(40), '0123456789'.slice(0, 9).repeat(8), 'x'.repeat(300)];
-  for (const token of weak) {
-    const env: Record<string, string | undefined> = { ALGORY_OPERATOR_TOKEN: token };
+test('plaintext is refused even with a digest and both keys are removed on failure', () => {
+  const token = randomBytes(32).toString('base64url');
+  for (const env of [{ ALGORY_OPERATOR_TOKEN: token }, { ALGORY_OPERATOR_TOKEN: token, ALGORY_OPERATOR_TOKEN_SHA256: digest(token) }, { algory_operator_token: token }, { ALGORY_OPERATOR_TOKEN: '' }]) {
     let message = '';
     try { createOperatorSession(env); } catch (error) { message = (error as Error).message; }
-    expect(message).toContain('ALGORY_OPERATOR_TOKEN'); expect(message).not.toContain(token);
-    expect('ALGORY_OPERATOR_TOKEN' in env).toBe(false);
+    expect(message.includes(token)).toBe(false);
+    expect(message).toContain('ALGORY_OPERATOR_TOKEN is refused'); expect(message).toContain('ALGORY_OPERATOR_TOKEN_SHA256');
+    expect(Object.keys(env)).toHaveLength(0);
   }
+});
+
+test('malformed and low-variety digests fail without echoing the value', () => {
+  const hex = digest(randomBytes(32).toString('base64url'));
+  for (const value of [hex.toUpperCase(), hex.slice(1), hex + 'a', 'z' + hex.slice(1), 'ab'.repeat(32)]) {
+    const env = { ALGORY_OPERATOR_TOKEN_SHA256: value };
+    let message = '';
+    try { createOperatorSession(env); } catch (error) { message = (error as Error).message; }
+    expect(message.includes(value)).toBe(false); expect(message).toContain('ALGORY_OPERATOR_TOKEN_SHA256');
+    expect(Object.keys(env)).toHaveLength(0);
+  }
+});
+
+test('child environment omits both keys case-insensitively without mutating the source', () => {
+  const env = { PATH: 'p', ALGORY_OPERATOR_TOKEN: 'a', algory_operator_token_sha256: 'b', OTHER: 'o', EMPTY: undefined };
+  expect(withoutOperatorSecrets(env)).toEqual({ PATH: 'p', OTHER: 'o' });
+  expect(Object.keys(env)).toHaveLength(5);
 });
 
 test('the bootstrap URL is returned once for a generated token and never for a supplied token', () => {
@@ -43,7 +64,7 @@ test('the bootstrap URL is returned once for a generated token and never for a s
   expect(session.takeBootstrapUrl(3000)).toBe(`http://127.0.0.1:3000/#operator=${token}`);
   expect(session.takeBootstrapUrl(3000)).toBeNull();
   expect(session.verify(token)).toBe(true);
-  const supplied = createOperatorSession({ ALGORY_OPERATOR_TOKEN: randomBytes(32).toString('base64url') });
+  const supplied = createOperatorSession({ ALGORY_OPERATOR_TOKEN_SHA256: digest(randomBytes(32).toString('base64url')) });
   expect(supplied.takeBootstrapUrl(3000)).toBeNull(); expect(supplied.takeBootstrapUrl(3000)).toBeNull();
 });
 
@@ -53,7 +74,7 @@ test('the banner shows the fragment URL only to an interactive terminal', () => 
   expect(interactive.session.takeBootstrapUrl(4123)).toBeNull();
   const piped = generated();
   const line = piped.session.bannerLine(4123, false);
-  expect(line).toBe('Operator session: token not shown because stdout is not a terminal. Start the dashboard with the launcher (Dashboard.cmd) or set ALGORY_OPERATOR_TOKEN.');
+  expect(line).toBe('Operator session: token not shown because stdout is not a terminal. Start the dashboard with the launcher (Dashboard.cmd) or set ALGORY_OPERATOR_TOKEN_SHA256.');
   expect(line).not.toContain(piped.token); expect(line).not.toContain('#operator=');
   expect(piped.session.takeBootstrapUrl(4123)).toBeNull();
   expect(piped.session.verify(piped.token)).toBe(true);
@@ -68,7 +89,7 @@ test('a second interactive banner call never repeats the token', () => {
 
 test('a supplied token is never printed in the banner', () => {
   const token = randomBytes(32).toString('base64url');
-  const session = createOperatorSession({ ALGORY_OPERATOR_TOKEN: token });
+  const session = createOperatorSession({ ALGORY_OPERATOR_TOKEN_SHA256: digest(token) });
   expect(session.bannerLine(4123, true)).toBe('Operator session: launcher-supplied token in use');
   expect(session.bannerLine(4123, false)).toBe('Operator session: launcher-supplied token in use');
 });
@@ -78,25 +99,19 @@ test('serializing a session never reveals the token', () => {
   expect(JSON.stringify(session)).toBe('{"source":"generated"}'); expect(String(session)).not.toContain(token);
   expect(JSON.stringify({ session })).not.toContain(token);
   const suppliedToken = randomBytes(32).toString('base64url');
-  const supplied = createOperatorSession({ ALGORY_OPERATOR_TOKEN: suppliedToken });
+  const supplied = createOperatorSession({ ALGORY_OPERATOR_TOKEN_SHA256: digest(suppliedToken) });
   expect(JSON.stringify(supplied)).not.toContain(suppliedToken); expect(String(supplied)).not.toContain(suppliedToken);
 });
 
-test('reading a supplied token deletes it from the given environment object', () => {
-  const env: Record<string, string | undefined> = { ALGORY_OPERATOR_TOKEN: randomBytes(32).toString('base64url'), OTHER: 'kept' };
-  createOperatorSession(env);
-  expect('ALGORY_OPERATOR_TOKEN' in env).toBe(false); expect(env.OTHER).toBe('kept');
-});
-
-test('the default environment is process.env and the token is removed from it after reading', () => {
-  const previous = process.env.ALGORY_OPERATOR_TOKEN;
+test('the default environment is process.env and the digest is removed after reading', () => {
+  const previous = process.env.ALGORY_OPERATOR_TOKEN_SHA256;
   const token = randomBytes(32).toString('base64url');
-  process.env.ALGORY_OPERATOR_TOKEN = token;
+  process.env.ALGORY_OPERATOR_TOKEN_SHA256 = digest(token);
   try {
     const session = createOperatorSession();
-    expect(process.env.ALGORY_OPERATOR_TOKEN).toBeUndefined(); expect('ALGORY_OPERATOR_TOKEN' in process.env).toBe(false);
+    expect(process.env.ALGORY_OPERATOR_TOKEN_SHA256).toBeUndefined(); expect('ALGORY_OPERATOR_TOKEN_SHA256' in process.env).toBe(false);
     expect(session.source).toBe('supplied'); expect(session.verify(token)).toBe(true);
-  } finally { if (previous === undefined) delete process.env.ALGORY_OPERATOR_TOKEN; else process.env.ALGORY_OPERATOR_TOKEN = previous; }
+  } finally { if (previous === undefined) delete process.env.ALGORY_OPERATOR_TOKEN_SHA256; else process.env.ALGORY_OPERATOR_TOKEN_SHA256 = previous; }
 });
 
 // Bootstrap fallback (plan 01-15, A3 failed): codes and browser tokens are minted at runtime and compared as booleans,
@@ -152,7 +167,7 @@ test('a bootstrap code never passes verify, before or after redemption', () => {
   expect(session.verify(code)).toBe(false);
   session.redeemBootstrapCode(code, 1);
   expect(session.verify(code)).toBe(false);
-  const supplied = createOperatorSession({ ALGORY_OPERATOR_TOKEN: randomBytes(32).toString('base64url') });
+  const supplied = createOperatorSession({ ALGORY_OPERATOR_TOKEN_SHA256: digest(randomBytes(32).toString('base64url')) });
   const suppliedCode = supplied.mintBootstrapCode(0);
   expect(supplied.verify(suppliedCode)).toBe(false);
   expect(supplied.verify(supplied.redeemBootstrapCode(suppliedCode, 1))).toBe(true);
@@ -183,7 +198,7 @@ test('minting and redeeming never print anything and leave the banner unchanged'
   try {
     const { session } = generated();
     session.redeemBootstrapCode(session.mintBootstrapCode(0), 1); session.redeemBootstrapCode('wrong', 1);
-    expect(session.bannerLine(4123, false)).toBe('Operator session: token not shown because stdout is not a terminal. Start the dashboard with the launcher (Dashboard.cmd) or set ALGORY_OPERATOR_TOKEN.');
+    expect(session.bannerLine(4123, false)).toBe('Operator session: token not shown because stdout is not a terminal. Start the dashboard with the launcher (Dashboard.cmd) or set ALGORY_OPERATOR_TOKEN_SHA256.');
   } finally { Object.assign(console, original); }
   expect(lines.length).toBe(0);
 });

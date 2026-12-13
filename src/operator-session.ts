@@ -6,9 +6,10 @@ export const OPERATOR_HEADER = 'x-algory-operator';
 export const OPERATOR_FRAGMENT_KEY = 'operator';
 
 const ENV_KEY = 'ALGORY_OPERATOR_TOKEN';
+const DIGEST_ENV_KEY = 'ALGORY_OPERATOR_TOKEN_SHA256';
 const MAX_TOKEN_CHARS = 256;
-const WEAK_TOKEN = `${ENV_KEY} must be at least 32 random bytes encoded as base64url (43+ chars) or hex (64+ chars)`;
-const NOT_SHOWN = `Operator session: token not shown because stdout is not a terminal. Start the dashboard with the launcher (Dashboard.cmd) or set ${ENV_KEY}.`;
+
+const NOT_SHOWN = `Operator session: token not shown because stdout is not a terminal. Start the dashboard with the launcher (Dashboard.cmd) or set ${DIGEST_ENV_KEY}.`;
 const ALREADY_SHOWN = 'Operator session: token already shown once; restart the server for a new operator session.';
 const SUPPLIED = 'Operator session: launcher-supplied token in use';
 /** Lifetime of a bootstrap code, counted from minting. */
@@ -38,20 +39,19 @@ export type OperatorSession = {
 
 const digest = (value: string) => createHash('sha256').update(value, 'utf8').digest();
 
-function acceptable(token: string): boolean {
-  if (token.length > MAX_TOKEN_CHARS || !/^[A-Za-z0-9_-]+$/.test(token)) return false;
-  if (new Set(token).size < 10) return false;
-  return /^[0-9a-fA-F]+$/.test(token) ? token.length >= 64 : token.length >= 43;
+/** Windows environment names are case-insensitive. Copy only string entries for explicit child environments. */
+export function withoutOperatorSecrets(env: Record<string, string | undefined> = process.env): Record<string, string> {
+  return Object.fromEntries(Object.entries(env).filter((entry): entry is [string, string] => {
+    const name = entry[0].toUpperCase();
+    return typeof entry[1] === 'string' && name !== ENV_KEY && name !== DIGEST_ENV_KEY;
+  }));
 }
 
 /**
- * Per-process operator session token for the local control plane.
- *
- * Policy: the token lives only in this process. It is never persisted and never logged; a generated
- * token is shown once, and only to an interactive terminal, then its plaintext is dropped. Verification
- * compares sha256 digests with timingSafeEqual. A supplied `ALGORY_OPERATOR_TOKEN` is deleted from the
- * environment as soon as it is read (also when it is rejected), so child processes never inherit it.
- * A weak supplied token fails startup with a message that does not echo the value.
+ * Bun on Windows can give default children and Workers the startup environment even after process.env changes.
+ * Plaintext must never enter the server environment. The launcher supplies only a SHA-256 digest. This also
+ * protects engine-pinned default spawns in src/research-jobs.ts and src/btc-statistics-worker.ts if invoked.
+ * Generated tokens are shown once to an interactive terminal. Verification compares digests with timingSafeEqual.
  *
  * Bootstrap fallback (plan 01-15): some browsers drop the `#operator=` fragment when Windows opens a URL. A bootstrap
  * code is a single-use, 60-second capability that only a caller holding the operator token can mint. The launcher opens
@@ -60,12 +60,23 @@ function acceptable(token: string): boolean {
  * tokens), are never printed or persisted, and every comparison uses timingSafeEqual.
  */
 export function createOperatorSession(env: Record<string, string | undefined> = process.env, random: (size: number) => Buffer = randomBytes): OperatorSession {
-  const supplied = env[ENV_KEY];
-  delete env.ALGORY_OPERATOR_TOKEN;
+  let hasPlaintext = false;
+  const digests: (string | undefined)[] = [];
+  for (const key of Object.keys(env)) {
+    const name = key.toUpperCase();
+    if (name === ENV_KEY) hasPlaintext = true;
+    else if (name === DIGEST_ENV_KEY) digests.push(env[key]);
+    else continue;
+    delete env[key];
+  }
+  if (hasPlaintext) throw new Error("ALGORY_OPERATOR_TOKEN is refused: Bun passes the server's startup environment to every child process and Worker, so a plaintext token there would leak. Pass ALGORY_OPERATOR_TOKEN_SHA256 (sha256 hex of the token) instead.");
+  const supplied = digests[0];
+  if (digests.length && (digests.length !== 1 || !supplied || !/^[0-9a-f]{64}$/.test(supplied) || new Set(supplied).size < 10)) {
+    throw new Error('ALGORY_OPERATOR_TOKEN_SHA256 must be the lowercase sha256 hex of a token of at least 32 random bytes');
+  }
   const source: OperatorSession['source'] = supplied === undefined ? 'generated' : 'supplied';
-  if (supplied !== undefined && !acceptable(supplied)) throw new Error(WEAK_TOKEN);
   let plaintext: string | null = supplied === undefined ? random(32).toString('base64url') : null;
-  const expected = digest(supplied ?? plaintext!);
+  const expected = supplied === undefined ? digest(plaintext!) : Buffer.from(supplied, 'hex');
   let pendingCode: { digest: Buffer; mintedAt: number } | null = null;
   const browserTokens: Buffer[] = [];
   const takeBootstrapUrl = (port: number) => {

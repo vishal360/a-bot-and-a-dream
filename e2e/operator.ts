@@ -1,15 +1,15 @@
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
+import { withoutOperatorSecrets } from '../src/operator-session';
 
 /**
  * Per-run operator session for e2e servers (STAB-08). The token is minted once per Playwright worker process and
- * reaches the spawned server only through ALGORY_OPERATOR_TOKEN, which the server deletes from its environment on
- * read. Never log it or put it in a test title.
+ * only its SHA-256 digest goes into the server environment. Plaintext is reserved for the browser and HTTP headers. Never log it or put it in a test title.
  */
 export const operatorToken = randomBytes(32).toString('base64url');
 
 /** Spawn environment for an e2e server that accepts this run's operator token. */
 export function operatorEnv(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
-  return { ...env, ALGORY_OPERATOR_TOKEN: operatorToken };
+  return { ...withoutOperatorSecrets(env), ALGORY_OPERATOR_TOKEN_SHA256: createHash('sha256').update(operatorToken, 'utf8').digest('hex') };
 }
 
 /** Launcher-style URL: the browser moves `#operator=` into sessionStorage and strips it before the first render. */

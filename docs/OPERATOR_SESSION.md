@@ -10,16 +10,16 @@ The terminal accepts state-changing requests only from a holder of the operator 
 
 ## Lifecycle
 
-- One token per server process. The server either takes `ALGORY_OPERATOR_TOKEN` from its environment or generates 32 random bytes at startup. It never persists or logs the token.
-- The server deletes `ALGORY_OPERATOR_TOKEN` from its own `process.env` right after reading it, so child processes (Python workers, Bun workers) do not inherit it.
-- The server stores only a sha256 digest and compares request digests with a constant-time comparison.
-- A restart always means a new token. A browser tab or script holding the old token gets `401` until it receives the new one.
+- The server accepts `ALGORY_OPERATOR_TOKEN_SHA256` or generates a fresh token from 32 random bytes when no digest is supplied. It compares the SHA-256 digest of `X-Algory-Operator` with the stored digest in constant time. The digest itself cannot authenticate.
+- Never put the plaintext in the server environment. The server refuses `ALGORY_OPERATOR_TOKEN` at startup, even when the digest is present. On Bun 1.4.4 for Windows (probed 2026-12-13), default child processes and Workers inherit the startup environment snapshot even after `process.env` changes. A default child of a Worker can inherit that snapshot even when the Worker received a filtered environment.
+- The workbench passes an explicit allowlist. The separate rclone CLI path also filters both operator keys explicitly. The engine-hashed Worker in `src/research-jobs.ts` uses the default environment and can inherit the digest. The pinned Python spawn in `src/btc-statistics-worker.ts` also uses the default environment, though the server has no current runtime import path to it. Both sites rely on keeping plaintext out of the launching environment.
+- The launcher and manual generation rotate the token at restart. Scripted launches must supply a fresh digest each time. Clients holding an old token get `401` after rotation.
 
 ## Delivery paths
 
-- **Launcher (`Dashboard.cmd`, `scripts/dashboard-control.ps1`) and the ABAD button (`scripts/start-terminal.ps1`).** On a cold start the launcher generates the token with the .NET `RandomNumberGenerator` (32 bytes, base64url, 43 characters), sets `ALGORY_OPERATOR_TOKEN` only around `Start-Process` and restores the previous value in a `finally` block, writes the encrypted token file (below), mints a one-time bootstrap code with the token, and opens the browser at `http://127.0.0.1:<port>/?bootstrap=<code>` (see Bootstrap fallback). The token itself never goes into a URL. No manual copying is needed.
-- **Manual `bun start`.** The banner prints a one-time fragment URL only when stdout is an interactive terminal (`process.stdout.isTTY`). Under systemd, Docker, a pipe or a redirected log file it prints a tokenless line saying stdout is not a terminal and telling the operator to use the launcher or set `ALGORY_OPERATOR_TOKEN`. No log ever holds the token. When a token is supplied through the environment, the banner says only `Operator session: launcher-supplied token in use`.
-- **Scripted starts.** Set `ALGORY_OPERATOR_TOKEN` yourself. It must be at least 32 random bytes: base64url with 43 or more characters, or hex with 64 or more characters. Weaker values are refused at startup.
+- **Launcher (`Dashboard.cmd`, `scripts/dashboard-control.ps1`) and the ABAD button (`scripts/start-terminal.ps1`).** On a cold start the launcher generates the token with the .NET `RandomNumberGenerator` (32 bytes, base64url, 43 characters), passes only `ALGORY_OPERATOR_TOKEN_SHA256` to the server and excludes the plaintext key, writes the encrypted token file (below), mints a one-time bootstrap code with the token, and opens the browser at `http://127.0.0.1:<port>/?bootstrap=<code>` (see Bootstrap fallback). The token itself never goes into a URL. No manual copying is needed.
+- **Manual `bun start`.** The banner prints a one-time fragment URL only when stdout is an interactive terminal (`process.stdout.isTTY`). Under systemd, Docker, a pipe or a redirected log file it prints a tokenless line saying stdout is not a terminal and telling the operator to use the launcher or set `ALGORY_OPERATOR_TOKEN_SHA256`. No log ever holds the token. When a digest is supplied through the environment, the banner says only `Operator session: launcher-supplied token in use`.
+- **Scripted starts.** Generate at least 32 cryptographically random bytes, as the launcher and tests do. Encode them as base64url or hex. Hash the UTF-8 bytes of that exact token string and pass the lowercase hex digest in `ALGORY_OPERATOR_TOKEN_SHA256`. Keep the original string for client requests. The server requires 64 lowercase hex characters with at least ten distinct characters. It cannot measure the strength of the original token from the digest.
 
 ## Browser storage
 
@@ -46,7 +46,7 @@ Helper functions live in `scripts/operator-token.ps1` (`New-OperatorToken`, `Sav
 
 ## Helper scripts
 
-`scripts/enable-shadow.ps1` resolves the token from `ALGORY_OPERATOR_TOKEN` first, then from the launcher's encrypted file for port 3000. `scripts/set-telegram.ps1 -Test` restarts the terminal through the ABAD start script before it posts, so it reads the encrypted file first and falls back to `ALGORY_OPERATOR_TOKEN`. Both send `X-Algory-Operator`, and both stop with `No operator session. Start the dashboard with the launcher first.` when no token is found.
+`scripts/enable-shadow.ps1` resolves the token from `ALGORY_OPERATOR_TOKEN` first, then from the launcher's encrypted file for port 3000. `scripts/set-telegram.ps1 -Test` restarts the terminal through the ABAD start script before it posts, so it reads the encrypted file first and falls back to `ALGORY_OPERATOR_TOKEN`. These plaintext values are for HTTP clients only. Exclude them from every server launch. Both send `X-Algory-Operator`, and both stop with `No operator session. Start the dashboard with the launcher first.` when no token is found.
 
 ## What it does not protect against
 

@@ -2,6 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { lstatSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { tmpdir } from 'node:os';
+import { withoutOperatorSecrets } from './operator-session';
 import { assertSafePath, digestFile, type IndependentCopyReceipt, type IndependentCopyVerifier } from './backup-verification';
 
 type RcloneOptions = { remote: string; executable?: string; timeoutMs?: number };
@@ -11,7 +12,7 @@ type RemoteReadback = Omit<IndependentCopyReceipt, 'independent'>;
 const cloudBackends = new Set(['drive', 's3', 'b2', 'azureblob', 'google cloud storage', 'gcs']);
 const retryOptions = ['--retries', '1', '--low-level-retries', '1', '--contimeout', '15s'];
 const invoke: RcloneCommand = (executable, args, timeout) => {
-  const result = spawnSync(executable, args, { encoding: 'utf8', maxBuffer: 1024 * 1024, timeout, windowsHide: true });
+  const result = spawnSync(executable, args, { env: withoutOperatorSecrets(), encoding: 'utf8', maxBuffer: 1024 * 1024, timeout, windowsHide: true });
   if (result.error || result.status !== 0) throw new Error(`rclone ${args[0]} failed; retain the source evidence`);
   return result.stdout;
 };
