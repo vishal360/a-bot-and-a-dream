@@ -66,7 +66,7 @@ test('capture-only recorder closes the ring, exports rolls, and reconciles accep
     expect(() => inspectBtcArchiveProbe(f.directory)).toThrow('does not reproduce');
     await expect(f.run()).rejects.toThrow(); // Existing evidence cannot be adopted or overwritten.
   } finally { f.close(); }
-});
+}, 45_000); // Full-minute fixtures use real disk replay even though the feed clock is synthetic.
 
 test('an edited short-probe status cannot claim a continuous hour that disk did not cover', async () => {
   const f = fixture();
@@ -101,7 +101,7 @@ test('clock divergence first observed at the exact monotonic deadline prevents a
     expect(run.clockEvidence.cutoff).toMatchObject({ monotonicElapsedMs: 60_000, divergenceMs: -1001 });
     expect(inspectBtcArchiveProbe(f.directory)).toMatchObject({ recordedState: 'failed', frameCountMatches: true });
   } finally { f.close(); }
-});
+}, 45_000);
 
 test('wrong market metadata and operator interruption retain a failed verdict', async () => {
   const bad = fixture(), partial = fixture();

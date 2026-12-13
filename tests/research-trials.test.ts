@@ -343,7 +343,7 @@ test('partial, altered, wrong-version and look-alike registries are refused byte
     if (saved === undefined) delete process.env[TRIALS_DB_ENV]; else process.env[TRIALS_DB_ENV] = saved;
     rmSync(dir, { recursive: true, force: true });
   }
-});
+}, 20_000); // Creating and checking 14 independent SQLite layouts can exceed 5 s on hosted Windows.
 
 test('a complete unstamped first-release layout still opens read-only unchanged and is stamped only when opened for writing', () => {
   const dir = temp();
