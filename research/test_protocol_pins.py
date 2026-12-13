@@ -9,6 +9,7 @@ from tempfile import TemporaryDirectory
 
 RESEARCH = Path(__file__).resolve().parent
 ROOT = RESEARCH.parent
+SUPPLEMENT = RESEARCH / "stage_a_null_calibration_source_pins.json"
 LEDGER = RESEARCH / "protocol_pin_ledger.json"
 LEDGER_SCHEMA = "algory-protocol-pin-ledger-v1"
 HEX64 = re.compile(r"[0-9a-f]{64}")
@@ -125,10 +126,28 @@ def load_ledger():
 
 class ProtocolPinTests(unittest.TestCase):
     def test_every_plan_pin_is_current_or_ledgered(self):
-        plans = sorted(RESEARCH.glob("*_plan.json"))
+        plans = sorted(RESEARCH.glob("*_plan.json")) + [SUPPLEMENT]
         pinned = {path.name for path in plans if list(plan_pins(json.loads(path.read_bytes())))}
-        self.assertLessEqual(KNOWN_PINNED_PLANS, pinned)
+        self.assertLessEqual(KNOWN_PINNED_PLANS | {SUPPLEMENT.name}, pinned)
         self.assertEqual(audit(plans, load_ledger(), ROOT), [])
+
+    def test_supplemental_pin_drift_is_reported(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            copy = root / SUPPLEMENT.relative_to(ROOT)
+            copy.parent.mkdir()
+            supplement = json.loads(SUPPLEMENT.read_bytes())
+            for name in supplement["sourceLfPins"]:
+                source = dependency_path(ROOT, name)
+                target = root / source.relative_to(ROOT)
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(source.read_bytes())
+            harness = "scripts/stage-a-null-calibration.ts"
+            supplement["sourceLfPins"][harness] = "0" * 64
+            copy.write_bytes(json.dumps(supplement).encode())
+            failures = audit([copy], load_ledger(), root)
+            self.assertEqual(len(failures), 1)
+            self.assertIn(f"unledgered pin drift for {harness}", failures[0])
 
     def test_ledger_entries_are_still_accurate(self):
         entries = load_ledger()["entries"]

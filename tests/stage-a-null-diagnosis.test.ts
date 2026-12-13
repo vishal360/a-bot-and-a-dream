@@ -1,9 +1,10 @@
-// Isolation: hand-built receipts only; no venue, network, live data or statistics worker.
+// Isolation: synthetic and committed null receipts only. Decision output goes to a temporary directory.
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { PLAN_LF_SHA256, type NullRow } from '../scripts/stage-a-null-calibration';
 import { test, expect } from 'bun:test';
-import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { cadence, decide, diagnose, NORMAL_QUANTILE_9875, type NullReceipt } from '../scripts/stage-a-null-diagnosis';
-import type { NullRow } from '../scripts/stage-a-null-calibration';
 import type { NullCalibrationPlan, NullDgp } from '../scripts/stage-a-null-dgp';
 
 const ROOT = resolve(import.meta.dir, '..');
@@ -21,7 +22,7 @@ const rule = (name: string, passed: boolean, list: ReturnType<typeof intervals>)
 const row = (dgp: NullDgp, familyIndex: number, survivor: string | null, rules: ReturnType<typeof rule>[]): NullRow =>
   ({ dgp, familyIndex, horizonDays: 90, survivor: survivor ? { rule: survivor, exposureBps: 5000 } : null, rules });
 const receipt = (rows: NullRow[], computeMs = 1000): NullReceipt => ({ schema: 'algory-stage-a-null-calibration-receipt-v1',
-  planLfSha256: 'p', gate: 'base', seedSet: 'measurement', horizonDays: 90, computeMs, wallMs: computeMs, rows, summary: {} });
+  planLfSha256: PLAN_LF_SHA256, sourceLfPins: plan.sourceLfPins, gate: 'base', seedSet: 'measurement', horizonDays: 90, computeMs, wallMs: computeMs, rows, summary: {} });
 
 const P = 'passed-criteria', F = 'failed-criteria';
 const handBuilt = receipt([
@@ -76,7 +77,7 @@ test('a cell with fewer than two estimated intervals has no ratio', () => {
   expect(ratios[AUCTION]!.fundedHold!['7']).toMatchObject({ families: 0, excluded: 1, ratio: null, medianIntervalSd: null });
 });
 
-const survivors = (dgp: NullDgp, count: number, total = 20) =>
+const survivors = (dgp: NullDgp, count: number, total = 200) =>
   Array.from({ length: total }, (_, k) => row(dgp, k, k < count ? TREND : null, [rule(TREND, k < count, []), rule(AUCTION, false, [])]));
 
 test('decide returns no-gate-change when every dgp is within the acceptance limit', () => {
@@ -90,9 +91,38 @@ test('decide returns tighten and lists every dgp over the limit', () => {
 });
 
 test('decide counts survivors from rows, not from the stored summary', () => {
-  const all = receipt([...survivors('iid', 11)]);
+  const all = receipt([...survivors('iid', 11), ...survivors('dependent-residual', 0), ...survivors('volatility-regimes', 0)]);
   all.summary = { iid: { falsePasses: 0 } };
   expect(decide(all, plan).decision).toBe('tighten');
+});
+
+test('decision CLI checks registration before writing and reproduces the frozen decision', () => {
+  const dir = mkdtempSync(resolve(tmpdir(), 'null-decision-'));
+  const out = resolve(dir, 'decision.json'), input = resolve(dir, 'receipt.json');
+  const run = (path: string, write = true) => Bun.spawnSync([process.execPath, resolve(ROOT, 'scripts/stage-a-null-diagnosis.ts'),
+    '--plan', resolve(ROOT, 'research/stage_a_null_calibration_plan.json'), '--receipt', path, ...(write ? ['--out-decision', out] : [])]);
+  const all = receipt([...survivors('iid', 0), ...survivors('dependent-residual', 0), ...survivors('volatility-regimes', 0)]);
+  const invalid = (changes: Partial<NullReceipt>, reason: string) => {
+    writeFileSync(input, JSON.stringify({ ...all, ...changes }));
+    const result = run(input);
+    expect(result.exitCode).toBe(2);
+    expect(result.stdout.toString()).toContain(`REFUSED ${reason}`);
+    expect(existsSync(out)).toBe(false);
+  };
+  try {
+    invalid({ horizonDays: 91 }, 'decision requires the registered horizon');
+    invalid({ sourceLfPins: { ...plan.sourceLfPins, 'src/btc-stage-a.ts': '0'.repeat(64) } }, 'receipt source pins differ from the files now');
+    invalid({ rows: [{ ...all.rows[0], horizonDays: 91 }, ...all.rows.slice(1)] }, 'decision requires the registered horizon');
+    for (const familyIndex of [1, 0.5, 200]) {
+      invalid({ rows: [{ ...all.rows[0], familyIndex }, ...all.rows.slice(1)] }, 'receipt does not hold the registered');
+    }
+    invalid({ rows: all.rows.slice(1) }, 'receipt does not hold the registered');
+    const partial = run(input, false);
+    expect(partial.exitCode).toBe(0);
+    expect(partial.stdout.toString()).not.toContain('"decision"');
+    expect(run(resolve(ROOT, 'research/stage_a_null_calibration_measurement_receipt.json')).exitCode).toBe(0);
+    expect(JSON.parse(readFileSync(out, 'utf8'))).toEqual(JSON.parse(readFileSync(resolve(ROOT, 'research/stage_a_null_calibration_decision.json'), 'utf8')));
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
 test('cadence follows the pre-registered 10-minute serial runtime rule', () => {

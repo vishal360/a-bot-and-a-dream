@@ -1,7 +1,7 @@
 // Isolation: reads a committed null-calibration receipt and the pre-registered plan; no venue, network, live data or worker.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { lfSha256, loadPlan, PLAN_LF_SHA256, stableJson, type NullRow } from './stage-a-null-calibration';
+import { completeFamilies, lfSha256, loadPlan, PLAN_LF_SHA256, stableJson, type NullRow } from './stage-a-null-calibration';
 import { NULL_DGPS, wilson95, type NullCalibrationPlan, type NullDgp } from './stage-a-null-dgp';
 
 /** Normal quantile for the 0.625% lower tail of the 9875 two-sided interval, as written in the plan's secondary endpoints. */
@@ -13,7 +13,7 @@ const LANES = ['flat', 'fundedHold'] as const;
 const BLOCKS = [7, 14] as const;
 
 export type NullReceipt = { schema: string; planLfSha256: string; gate: string; seedSet: string; horizonDays: number;
-  computeMs: number; wallMs: number; rows: NullRow[]; summary: Record<string, unknown>; runtime?: unknown };
+  sourceLfPins: Record<string, string>; computeMs: number; wallMs: number; rows: NullRow[]; summary: Record<string, unknown>; runtime?: unknown };
 export type SdRatioCell = { families: number; excluded: number; medianIntervalSd: number | null; acrossFamilySd: number | null;
   ratio: number | null };
 export type DgpDiagnosis = { families: number; falsePasses: number; rate: number; wilson95: [number, number];
@@ -73,6 +73,18 @@ export function diagnose(receipt: NullReceipt, plan: NullCalibrationPlan) {
 
 /** The pre-registered acceptance rule, applied to survivors counted from rows (never the stored summary). */
 export function decide(receipt: NullReceipt, plan: NullCalibrationPlan): Decision {
+  if (receipt.seedSet !== 'measurement' || receipt.gate !== 'base') refuse('a decision is derived only from the base gate on the measurement set');
+  if (receipt.planLfSha256 !== PLAN_LF_SHA256) refuse('receipt was measured under a different plan hash');
+  if (receipt.horizonDays !== plan.gate.horizonDays || receipt.rows.some(row => row.horizonDays !== receipt.horizonDays)) {
+    refuse('decision requires the registered horizon');
+  }
+  if (stableJson(receipt.sourceLfPins) !== stableJson(plan.sourceLfPins)) refuse('receipt source pins differ from the files now');
+  if (receipt.rows.some(row => !NULL_DGPS.includes(row.dgp))) refuse('receipt contains an unregistered dgp');
+  for (const dgp of NULL_DGPS) {
+    if (!completeFamilies(plan, receipt.rows.filter(row => row.dgp === dgp), receipt.seedSet)) {
+      refuse(`receipt does not hold the registered ${plan.endpoints.primary.families} measurement families for ${dgp}`);
+    }
+  }
   const limit = plan.endpoints.primary.acceptanceMaxFalsePasses;
   const exceedingDgps = NULL_DGPS.filter(dgp => receipt.rows.filter(row => row.dgp === dgp && row.survivor !== null).length > limit);
   return { decision: exceedingDgps.length ? 'tighten' : 'no-gate-change', exceedingDgps };
@@ -98,17 +110,14 @@ function main(args: string[]) {
   if (receipt.schema !== RECEIPT_SCHEMA) refuse('not a null-calibration receipt');
   if (receipt.planLfSha256 !== PLAN_LF_SHA256) refuse('receipt was measured under a different plan hash');
   const receiptLfSha256 = lfSha256(bytes);
-  const diagnosis = diagnose(receipt, plan), outcome = decide(receipt, plan), ci = cadence(receipt);
+  const diagnosis = diagnose(receipt, plan), ci = cadence(receipt);
   const out = options['--out-decision'];
-  if (out !== undefined) {
-    if (receipt.seedSet !== 'measurement' || receipt.gate !== 'base') refuse('a decision is derived only from the base gate on the measurement set');
-    const [from, to] = plan.seedSets.measurement!.familyIndexes;
-    for (const dgp of NULL_DGPS) {
-      const indexes = receipt.rows.filter(row => row.dgp === dgp).map(row => row.familyIndex);
-      if (indexes.length !== plan.endpoints.primary.families || new Set(indexes).size !== indexes.length || indexes.some(i => i < from || i > to)) {
-        refuse(`receipt does not hold the registered ${plan.endpoints.primary.families} measurement families for ${dgp}`);
-      }
-    }
+  // Partial runs remain useful for diagnostics, but cannot produce an endpoint decision.
+  let outcome: Decision | undefined;
+  try { outcome = decide(receipt, plan); } catch (error) {
+    if (out !== undefined || !(error instanceof Refusal)) throw error;
+  }
+  if (out !== undefined && outcome) {
     const decision = { schema: DECISION_SCHEMA, planLfSha256: PLAN_LF_SHA256, measurementReceiptLfSha256: receiptLfSha256,
       decision: outcome.decision, exceedingDgps: outcome.exceedingDgps, cadence: ci, measuredComputeMs: receipt.computeMs,
       measurement: Object.fromEntries(NULL_DGPS.map(dgp => [dgp, { families: diagnosis[dgp]!.families, falsePasses: diagnosis[dgp]!.falsePasses,

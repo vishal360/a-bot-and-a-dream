@@ -6,18 +6,49 @@ name: Null calibration
 # Cadence 'path-filtered-nightly': this is deliberately NOT a required check, because GitHub leaves a
 # required check pending forever when a path filter skips the workflow.
 # Keep the two paths lists identical.
+# research/test_null_calibration_sources.py enforces coverage of the import graph and pins.
 on:
   push:
     branches: [main]
     paths:
-      - src/btc-stage-a.ts
-      - src/btc-stage-a-*.ts
-      - src/btc-trial-decision.ts
-      - src/btc-statistics-worker.ts
-      - src/btc-statistics-input.ts
-      - src/btc-hourly-breakout.ts
+      - src/backtest-klines.ts
+      - src/backtest-replay.ts
+      - src/book-liquidity.ts
+      - src/btc-execution-evaluator.ts
       - src/btc-history-schedule.ts
+      - src/btc-history-screen.ts
+      - src/btc-hourly-breakout.ts
+      - src/btc-stage-a-*.ts
+      - src/btc-stage-a.ts
+      - src/btc-statistics-input.ts
+      - src/btc-statistics-worker.ts
+      - src/btc-trial-decision.ts
+      - src/btc-valuation.ts
+      - src/btc-venue-marks.ts
+      - src/domain.ts
+      - src/fee-rate.ts
+      - src/ledger.ts
+      - src/lighter-acceptance.ts
+      - src/lighter-book.ts
+      - src/lighter-evidence.ts
+      - src/lighter-fee-schedule.ts
+      - src/lighter-stats.ts
+      - src/lighter-trades.ts
+      - src/operations.ts
+      - src/paper-fee-matching.ts
+      - src/paper-funding.ts
+      - src/paper-ioc-budget.ts
+      - src/paper-ledger.ts
       - src/paper-math.ts
+      - src/paper-release-manifest.ts
+      - src/promotion.ts
+      - src/replay-funding.ts
+      - src/research-holdouts.ts
+      - src/research-lab.ts
+      - src/store.ts
+      - src/strategies/registry.ts
+      - src/strategies/types.ts
+      - src/vault.ts
       - research/btc_trial_statistics.py
       - research/pyproject.toml
       - research/uv.lock
@@ -26,14 +57,44 @@ on:
       - .github/workflows/null-calibration.yml
   pull_request:
     paths:
-      - src/btc-stage-a.ts
-      - src/btc-stage-a-*.ts
-      - src/btc-trial-decision.ts
-      - src/btc-statistics-worker.ts
-      - src/btc-statistics-input.ts
-      - src/btc-hourly-breakout.ts
+      - src/backtest-klines.ts
+      - src/backtest-replay.ts
+      - src/book-liquidity.ts
+      - src/btc-execution-evaluator.ts
       - src/btc-history-schedule.ts
+      - src/btc-history-screen.ts
+      - src/btc-hourly-breakout.ts
+      - src/btc-stage-a-*.ts
+      - src/btc-stage-a.ts
+      - src/btc-statistics-input.ts
+      - src/btc-statistics-worker.ts
+      - src/btc-trial-decision.ts
+      - src/btc-valuation.ts
+      - src/btc-venue-marks.ts
+      - src/domain.ts
+      - src/fee-rate.ts
+      - src/ledger.ts
+      - src/lighter-acceptance.ts
+      - src/lighter-book.ts
+      - src/lighter-evidence.ts
+      - src/lighter-fee-schedule.ts
+      - src/lighter-stats.ts
+      - src/lighter-trades.ts
+      - src/operations.ts
+      - src/paper-fee-matching.ts
+      - src/paper-funding.ts
+      - src/paper-ioc-budget.ts
+      - src/paper-ledger.ts
       - src/paper-math.ts
+      - src/paper-release-manifest.ts
+      - src/promotion.ts
+      - src/replay-funding.ts
+      - src/research-holdouts.ts
+      - src/research-lab.ts
+      - src/store.ts
+      - src/strategies/registry.ts
+      - src/strategies/types.ts
+      - src/vault.ts
       - research/btc_trial_statistics.py
       - research/pyproject.toml
       - research/uv.lock

@@ -127,20 +127,35 @@ function measure(plan: NullCalibrationPlan, dgp: NullDgp, seedSet: string, famil
 const statisticalPass = (rule: NullRow['rules'][number]) =>
   rule.cost5.intervals.length === 2 && rule.cost5.intervals.every(interval => interval.verdict === 'passed-criteria');
 
-export function summarize(plan: NullCalibrationPlan, rows: NullRow[]) {
+export function completeFamilies(plan: NullCalibrationPlan, rows: NullRow[], seedSet?: string) {
+  const count = plan.endpoints.primary.families;
+  if (rows.length !== count || new Set(rows.map(row => row.familyIndex)).size !== count) return false;
+  return Object.entries(plan.seedSets).some(([name, { familyIndexes: [from, to] }]) =>
+    (seedSet === undefined || name === seedSet) && to - from + 1 === count &&
+    rows.every(({ familyIndex: i }) => Number.isInteger(i) && i >= from && i <= to));
+}
+
+export function summarize(plan: NullCalibrationPlan, rows: NullRow[], horizonDays: number, seedSet?: string) {
   const acceptanceMax = plan.endpoints.primary.acceptanceMaxFalsePasses;
   const summary: Record<string, unknown> = {};
   for (const dgp of NULL_DGPS) {
     const mine = rows.filter(row => row.dgp === dgp);
     if (!mine.length) continue;
     const falsePasses = mine.filter(row => row.survivor !== null).length;
+    const complete = completeFamilies(plan, mine, seedSet), overLimit = falsePasses > acceptanceMax;
+    const registeredHorizon = horizonDays === plan.gate.horizonDays && mine.every(row => row.horizonDays === horizonDays);
     summary[dgp] = { families: mine.length, falsePasses, rate: falsePasses / mine.length, wilson95: wilson95(falsePasses, mine.length),
-      acceptanceMax, accepted: falsePasses <= acceptanceMax,
+      acceptanceMax, complete, overLimit, accepted: complete && registeredHorizon && !overLimit,
       perRulePasses: Object.fromEntries(plan.gate.family.map(rule => [rule, mine.filter(row => row.rules.some(r => r.rule === rule && r.passed)).length])),
       statisticalCriterionPasses: mine.filter(row => row.rules.some(statisticalPass)).length };
   }
-  return summary as Record<string, { accepted: boolean; falsePasses: number }>;
+  return summary as Record<string, { complete: boolean; overLimit: boolean; accepted: boolean; falsePasses: number }>;
 }
+
+// Counts only grow when shards merge, so a shard already over the limit cannot be accepted.
+export const shardExitCode = (summary: ReturnType<typeof summarize>) => Object.values(summary).some(item => item.overLimit) ? 1 : 0;
+export const receiptExitCode = (summary: ReturnType<typeof summarize>) =>
+  Object.keys(summary).length && Object.values(summary).every(item => item.accepted) ? 0 : 1;
 
 function run(one: (key: string) => string | undefined, options: Record<string, string[]>) {
   const planPath = one('--plan') ?? refuse('--plan is required');
@@ -181,10 +196,9 @@ function run(one: (key: string) => string | undefined, options: Record<string, s
     shard: { index, count }, sourceLfPins, runtime: { bun: Bun.version, platform: process.platform, worker },
     startedAtMs, finishedAtMs: Date.now(), computeMs, rows };
   writeFileSync(out, stableJson(shard));
-  const summary = summarize(plan, rows);
+  const summary = summarize(plan, rows, horizonDays, seedSet);
   console.log(`RESULT ${JSON.stringify({ kind: 'shard', out, families: rows.length, computeMs, summary })}`);
-  // Counts only grow when shards merge, so a shard already over the limit cannot be accepted.
-  return Object.values(summary).every(item => item.accepted) ? 0 : 1;
+  return shardExitCode(summary);
 }
 
 type Shard = { schema: string; planLfSha256: string; gate: string; seedSet: string; horizonDays: number; dgps: NullDgp[];
@@ -212,6 +226,8 @@ function merge(one: (key: string) => string | undefined, options: Record<string,
   if (workers.some(w => stableJson(w) !== stableJson(workers[0]))) refuse('shards disagree on worker runtime');
   if (stableJson(first.sourceLfPins) !== stableJson(sourceLfPins)) refuse('shard source pins differ from the files now');
 
+  if (first.gate !== 'base' || !Object.hasOwn(plan.seedSets, first.seedSet)) refuse('unregistered gate or seed set');
+  if (first.dgps.some(dgp => !NULL_DGPS.includes(dgp))) refuse('unregistered dgp');
   const expected = first.dgps.flatMap(dgp => Array.from({ length: first.families.to - first.families.from + 1 },
     (_, k) => `${dgp}|${first.families.from + k}`));
   const seen = new Set<string>();
@@ -226,14 +242,14 @@ function merge(one: (key: string) => string | undefined, options: Record<string,
 
   const order = (dgp: string) => (NULL_DGPS as readonly string[]).indexOf(dgp);
   const rows = shards.flatMap(s => s.rows).sort((a, b) => order(a.dgp) - order(b.dgp) || a.familyIndex - b.familyIndex);
-  const summary = summarize(plan, rows);
+  const summary = summarize(plan, rows, first.horizonDays, first.seedSet);
   const receipt = { schema: RECEIPT_SCHEMA, planLfSha256: PLAN_LF_SHA256, gate: first.gate, seedSet: first.seedSet,
     horizonDays: first.horizonDays, sourceLfPins, runtime: { bun: first.runtime.bun, platform: first.runtime.platform, worker: workers[0] ?? null },
     wallMs: Math.max(...shards.map(s => s.finishedAtMs)) - Math.min(...shards.map(s => s.startedAtMs)),
     computeMs: shards.reduce((sum, s) => sum + s.computeMs, 0), rows, summary };
   writeFileSync(out, stableJson(receipt));
   console.log(`RESULT ${JSON.stringify({ kind: 'receipt', out, seedSet: first.seedSet, gate: first.gate, horizonDays: first.horizonDays, summary })}`);
-  return Object.values(summary).every(item => item.accepted) ? 0 : 1;
+  return receiptExitCode(summary);
 }
 
 if (import.meta.main) {

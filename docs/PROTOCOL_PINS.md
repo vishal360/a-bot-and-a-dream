@@ -49,6 +49,18 @@ Pin keys that contain `/` are relative to the repository root. Other keys are re
 
 New plans should use `sourceLfPins` for any pinned file that has no eol attribute in `.gitattributes`. A raw-byte pin on such a file differs between a Windows checkout with `core.autocrlf=true` and a Linux checkout, so it cannot be verified on both.
 
+## Stage A null-calibration source pins
+
+The committed measurement receipt and decision identify the pre-registered `research/stage_a_null_calibration_plan.json` by its LF hash. Editing the plan would break that evidence chain. `research/stage_a_null_calibration_source_pins.json` records the same plan hash and extends its six pins. The supplement covers every file reachable by relative imports from `src/btc-stage-a.ts`, `scripts/stage-a-null-dgp.ts` and `scripts/stage-a-null-calibration.ts`, including the three entry points, minus the files already pinned in the plan. Five original pins cover TypeScript sources and one covers the Python worker.
+
+`research/test_null_calibration_sources.py` checks the exact set and both workflow path lists. `research/test_protocol_pins.py` audits the original and supplemental hashes against current LF-normalized bytes and the ledger. The receipt itself retains the original six pins.
+
+This applies to later edits to `src/operations.ts`, `src/promotion.ts`, `src/research-lab.ts`, `src/vault.ts` and all other files in the import graph.
+
+1. Review the dependency diff. If the graph changes, update supplemental membership and both `null-calibration.yml` path lists together. Preserve existing pins for changed dependencies.
+2. Obtain a green **Null calibration** workflow run on the new bytes. Record the run ID and the tested revision.
+3. For each changed supplemental dependency, add a dated entry to `research/protocol_pin_ledger.json` with a unique `id`, `recordedAt`, `plan` set to `research/stage_a_null_calibration_source_pins.json`, the repository-relative `dependency`, the original `pinnedSha256`, the new `currentSha256`, `status`, `classification`, `rationale` citing the run ID and revision, `consequence` and `decidedBy`. Keep one current entry per plan, dependency and original hash. Re-run both audits. The original plan and observer release rules still apply.
+
 ## Optional item-43 equivalence receipt
 
 An equivalence receipt could re-score the locked item-43 rows with the current engine and confirm identical outputs for the study's rules. It needs git-ignored inputs under `data/` (including `data/item43-locked-replication/pinned-sources/`) that a fresh clone does not have, so it cannot run in CI. It is an operator decision and is not part of the pin audit.
