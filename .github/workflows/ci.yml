@@ -181,6 +181,16 @@ jobs:
           rm -rf "$P"
           if [ "$rc" -ne 3 ]; then echo "::error::planted-key self-test expected exit 3, got $rc"; exit 1; fi
 
+      - name: Detect a synthetic 64-hex signing key independently
+        shell: bash
+        run: |
+          P=$(mktemp -d "$RUNNER_TEMP/planted-hex.XXXXXX")
+          trap 'rm -f "$P/signer.env" && rmdir "$P"' EXIT
+          printf 'signing_private_key = "%s"\n' "$(openssl rand -hex 32)" > "$P/signer.env"
+          rc=0
+          "$RUNNER_TEMP/gitleaks/gitleaks" dir "$P" --config "$GITHUB_WORKSPACE/.gitleaks.toml" --gitleaks-ignore-path "$GITHUB_WORKSPACE/.gitleaksignore" --redact --no-banner --exit-code 3 || rc=$?
+          if [ "$rc" -ne 3 ]; then echo "::error::hex self-test expected exit 3, got $rc"; exit 1; fi
+
       - name: Scan full history
         shell: bash
         run: |

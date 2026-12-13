@@ -49,12 +49,14 @@ the self-test would run default rules and would not prove that our config leaves
 1. **Planted-key self-test.** At runtime the job writes an AWS-style access key id and a PEM
    private-key block into `$RUNNER_TEMP/planted`, assembled from fragments so no detectable key is
    ever committed. It scans that directory with `--exit-code 3` and fails unless the exit code is 3.
-2. **History scan.** `gitleaks git .` over every commit with `--exit-code 1`. On failure the SARIF
-   report is uploaded as artifact `gitleaks-sarif`.
+2. **Hex self-test.** A separate scan must catch a synthetic 64-hex signing key in `signer.env` with exit code 3. The other fixtures cannot make this check pass.
+3. **History scan.** `gitleaks git .` scans every commit with `--exit-code 1`. On failure the job uploads the SARIF report as `gitleaks-sarif`.
 
-`.gitleaks.toml` keeps the default rules and adds one allowlist: a value that is exactly a
-64-character lowercase hex string (a sha256 digest in an evidence manifest) is not a
-`generic-api-key` finding. There is no path allowlist. `.gitleaksignore` lists the exact
+On 2026-12-13 the operator approved narrowing the hex exception. The default rules stay enabled.
+For `generic-api-key`, `condition = "AND"` requires both the exact reviewed checksum of
+`binance/raw/funding_api_probe.json` and the exact path of its single archived manifest,
+`data/qualia-audit-20261204-23cce2d5/ALGORY-Codex-Handoff/algory-qualia-results/03-checks/checks-manifest.json`.
+A different 64-hex value in that same file still gets scanned. `.gitleaksignore` lists the exact
 fingerprints of two synthetic test fixtures. Any new finding fails the job. Never add a finding to
 the ignore file without the operator checking it, and never add `gitleaks:allow` comments to files
 under `data/`, whose bytes are pinned.
