@@ -6,11 +6,11 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { childEnv } from '../src/agent-workbench-actions';
 import { withoutOperatorSecrets } from '../src/operator-session';
-import { waitForServer } from './fixtures/server-ready';
+import { captureServer } from './fixtures/server-ready';
 
 test('default children, Workers and their nested default spawns cannot inherit the operator token', async () => {
   const dir = mkdtempSync(join(realpathSync.native(tmpdir()), 'algory-inheritance-'));
-  const port = 50000 + Math.floor(Math.random() * 10000), base = `http://127.0.0.1:${port}`;
+  const port = 0; // Child environments inherit the requested port, before the OS binds a listener.
   const token = randomBytes(32).toString('base64url'), digest = createHash('sha256').update(token, 'utf8').digest('hex');
   const probe = join(dir, 'probe.ts');
   // Limit startup to the workbench allowlist so dumps never copy the operator's ambient secrets.
@@ -49,10 +49,11 @@ test('default children, Workers and their nested default spawns cannot inherit t
       }
     `);
     const proc = Bun.spawn([process.execPath, '--preload', resolve('e2e/market-preload.ts'), '--preload', probe, resolve('src/server.ts')], {
-      cwd: dir, env, stdout: 'ignore', stderr: 'pipe',
+      cwd: dir, env, stdout: 'pipe', stderr: 'pipe',
     });
+    const capture = captureServer(proc, [token]);
     try {
-      await waitForServer(base, proc, [token]);
+      const base = await capture.ready;
       for (const name of ['default-env-child', 'worker', 'worker-child', 'filtered-child', 'filtered-worker', 'filtered-worker-child']) {
         const raw = readFileSync(join(dir, name + '.txt'), 'utf8');
         expect(raw.includes(token)).toBe(false);
@@ -69,6 +70,7 @@ test('default children, Workers and their nested default spawns cannot inherit t
         expect(response.status).toBe(status);
       }
     } finally { proc.kill(); await proc.exited; }
+    expect((await capture.stdout()).includes(token)).toBe(false);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }, 60_000);
 

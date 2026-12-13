@@ -1,7 +1,7 @@
 import { test, expect } from 'bun:test';
 import { Database } from 'bun:sqlite';
 import { createHash, randomBytes } from 'node:crypto';
-import { SERVER_READY_TIMEOUT_MS, waitForServer } from './fixtures/server-ready';
+import { captureServer, SERVER_READY_TIMEOUT_MS, waitForServer } from './fixtures/server-ready';
 import { withoutOperatorSecrets } from '../src/operator-session';
 import { childEnv } from '../src/agent-workbench-actions';
 import { existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync } from 'node:fs';
@@ -126,21 +126,14 @@ test('only safety controls work without a session and the operator token never l
 
 test('A server without a supplied token and with piped stdout never prints the operator fragment URL', async () => {
   const dir = scratch('banner');
-  const port = 50000 + Math.floor(Math.random() * 10000), base = `http://127.0.0.1:${port}`;
-  const env: Record<string, string | undefined> = { ...withoutOperatorSecrets(childEnv()), PORT: String(port) };
+  const env = { ...withoutOperatorSecrets(childEnv()), PORT: '0' };
   const proc = Bun.spawn([process.execPath, '--preload', resolve('e2e/market-preload.ts'), resolve('src/server.ts')], { cwd: dir, env, stdout: 'pipe', stderr: 'pipe' });
-  let stdout = '';
-  try {
-    await waitForServer(base, proc);
-    const reader = proc.stdout.getReader(), decoder = new TextDecoder(), deadline = Date.now() + 15_000;
-    while (!stdout.includes('Operator session:') && Date.now() < deadline) {
-      const chunk = await Promise.race([reader.read(), Bun.sleep(Math.max(0, deadline - Date.now())).then(() => null)]);
-      if (!chunk || chunk.done) break;
-      stdout += decoder.decode(chunk.value, { stream: true });
-    }
-  } finally { proc.kill(); await proc.exited; rmSync(dir, { recursive: true, force: true }); }
-  expect(stdout).toContain('Operator session:');
-  expect(stdout).toContain('stdout is not a terminal'); expect(stdout).not.toContain('#operator=');
+  const capture = captureServer(proc);
+  try { await capture.ready; }
+  finally { proc.kill(); await proc.exited; rmSync(dir, { recursive: true, force: true }); }
+  const stdout = await capture.stdout();
+  expect(stdout.includes('Operator session:')).toBe(true);
+  expect(stdout.includes('stdout is not a terminal')).toBe(true); expect(stdout.includes('#operator=')).toBe(false);
 }, 30_000 + SERVER_READY_TIMEOUT_MS);
 
 /** True when any secret appears in a file under dir or in any text or blob column of the terminal store. */
