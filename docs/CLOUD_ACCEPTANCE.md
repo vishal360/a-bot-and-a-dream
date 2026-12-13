@@ -218,7 +218,7 @@ short observation that the foundation gate also requires.
    `samplePassed`, `sustainedFeedAccepted`, `healthyFraction`, `longestUnhealthyMs`,
    `maximumClockDriftMs`, disconnect counts.
 2. Copy `data/acceptance/<uuid>/report.json` back to the desktop and record the
-   result in `docs/AUTOMATION_ROADMAP.md` + `uptill.txt`.
+   result in `docs/AUTOMATION_ROADMAP.md`. For historical context, run `git show 74e02c0^:uptill.txt`.
 3. A PASS satisfies the sustained-feed gate for the current criteria. A FAIL is
    diagnostic evidence, never silently retried with changed thresholds.
 

@@ -37,20 +37,41 @@ interface Result {
 // On Windows a rename onto the heartbeat can briefly fail while another process (for example an
 // antivirus scan) still holds the file through the just-unlinked exclusive-publication link.
 const RENAME_RETRY_BUDGET_MS = 3_000;
-const transientWindowsRename = (error: unknown) => process.platform === 'win32' &&
+const transientWindowsRename = (error: unknown, platform: string) => platform === 'win32' &&
   ['EPERM', 'EACCES', 'EBUSY'].includes((error as NodeJS.ErrnoException)?.code ?? '');
 
-/** Atomic replace; retries only a transient Windows sharing violation on a regular-file target, then fails closed. */
-function replaceFile(temp: string, target: string) {
-  const deadline = performance.now() + RENAME_RETRY_BUDGET_MS;
+type ReplaceDeps = {
+  rename: (temp: string, target: string) => void;
+  lstat: (path: string) => { isFile: () => boolean } | undefined;
+  sleep: (ms: number) => void;
+  now: () => number;
+  platform: string;
+};
+const defaultReplaceDeps: ReplaceDeps = {
+  rename: renameSync, lstat: path => lstatSync(path, { throwIfNoEntry: false }),
+  sleep: Bun.sleepSync, now: () => performance.now(), platform: process.platform,
+};
+
+/** Retry only transient Windows sharing violations on a regular file. On failure rethrow the first rename error.
+ * Synchronous publication prevents interleaving that could let a stale heartbeat overwrite a newer one.
+ * Retry waits block the event loop for up to RENAME_RETRY_BUDGET_MS, delaying timestamps on queued frames.
+ */
+export function replaceFile(temp: string, target: string, deps = defaultReplaceDeps) {
+  const deadline = deps.now() + RENAME_RETRY_BUDGET_MS;
+  let original: unknown;
   for (let delayMs = 5; ; delayMs = Math.min(delayMs * 2, 200)) {
-    try { return renameSync(temp, target); }
+    try { return deps.rename(temp, target); }
     catch (error) {
-      if (!transientWindowsRename(error) || !lstatSync(target, { throwIfNoEntry: false })?.isFile() ||
-          performance.now() + delayMs > deadline) throw error;
-      Bun.sleepSync(delayMs);
+      original ??= error;
+      if (!transientWindowsRename(error, deps.platform)) break;
     }
+    try {
+      if (!deps.lstat(target)?.isFile() || deps.now() + delayMs >= deadline) break;
+      deps.sleep(delayMs);
+      if (deps.now() >= deadline) break;
+    } catch { break; } // A failed probe or wait must preserve the rename diagnostic.
   }
+  throw original;
 }
 
 function writeAll(fd: number, bytes: Buffer, write: (fd: number, data: Buffer, position: number) => number, position = 0) {

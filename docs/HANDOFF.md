@@ -51,7 +51,8 @@ Maintainer protocol: append a dated entry to the session log and refresh the cur
 ## 0. How to use this file (any AI agent or operator)
 
 1. Start with the [current continuation handoff](CONTINUE_ALGORY.md). Use this file for the history behind the current state.
-2. Skim `uptill.txt` at the repo root for the curated deep history (read-first doc).
+2. Read [`.planning/PROJECT.md`](../.planning/PROJECT.md) for project scope and [`.planning/STATE.md`](../.planning/STATE.md) for current progress.
+   To read the curated history deleted on 2026-12-12, run `git show 74e02c0^:uptill.txt`.
 3. Check the [BTC roadmap](BTC_ROADMAP.md) for the current checklist, evidence gates and remaining work.
 4. Take a baseline before changing anything: `bun run check` (typecheck + tests +
    build). Record failures BEFORE touching code — see 3.1 for why this matters.
@@ -83,7 +84,7 @@ Maintainer protocol: append a dated entry to the session log and refresh the cur
 - Context migration trail: ZCode memories were exported (2026-10-28) to
   `C:\Users\Awperation\AppData\Roaming\AutoClaw-oversea-official\accounts\b242cc42cea48a6461a50ecfc098ef42b59a4526e253838587a2053e0d7ae963\projects\Default\zcode-memories\`
   and distilled into AutoClaw Memory. Earlier history: Cline -> ZCode handoff
-  completed 2026-10-27 (see zcode-memories and uptill.txt).
+  completed 2026-10-27 (see zcode-memories and `git show 74e02c0^:uptill.txt`).
 
 ## 2. Historical state at the end of the 2026-10-28 AutoClaw session
 

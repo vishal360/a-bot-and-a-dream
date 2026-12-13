@@ -4,8 +4,134 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { inspectLighterBtcCandleHour } from '../scripts/inspect-lighter-btc-candle-hour';
 import { sha256Hex } from '../src/paper-release-manifest';
-import { recordLighterBtcCandleHour, type CandleRecorderFixture } from '../src/lighter-btc-candle-recorder';
+import { recordLighterBtcCandleHour, replaceFile, type CandleRecorderFixture } from '../src/lighter-btc-candle-recorder';
 import type { StreamSocket } from '../src/lighter-stream';
+
+function renameFixture(code = 'EPERM') {
+  const original = Object.assign(new Error('rename failed'), { code });
+  const sleeps: number[] = [];
+  let elapsedMs = 0;
+  const deps = {
+    platform: 'win32',
+    rename: (): void => { throw original; },
+    lstat: () => ({ isFile: () => true }),
+    sleep: (ms: number) => { sleeps.push(ms); elapsedMs += ms; },
+    now: () => elapsedMs,
+  };
+  return { deps, original, sleeps };
+}
+
+function thrownBy(run: () => void) {
+  try { run(); } catch (error) { return error; }
+  throw new Error('Expected rename to fail');
+}
+
+for (const code of ['EPERM', 'EACCES', 'EBUSY']) {
+  test(`replaceFile retries Windows ${code} on a regular file until publication succeeds`, () => {
+    const { deps, original, sleeps } = renameFixture(code);
+    let attempts = 0;
+    replaceFile('temp', 'heartbeat', { ...deps, rename: (temp, target) => {
+      expect([temp, target]).toEqual(['temp', 'heartbeat']);
+      if (++attempts <= 3) throw original;
+    } });
+    expect(attempts).toBe(4);
+    expect(sleeps).toEqual([5, 10, 20]);
+  });
+}
+
+test('replaceFile keeps the first failure and bounds persistent Windows contention to three seconds', () => {
+  const { deps, original, sleeps } = renameFixture();
+  let attempts = 0;
+  const error = thrownBy(() => replaceFile('temp', 'heartbeat', { ...deps, rename: () => {
+    if (++attempts === 1) throw original;
+    throw Object.assign(new Error('still busy'), { code: 'EPERM' });
+  } }));
+  expect(error).toBe(original);
+  expect(attempts).toBe(sleeps.length + 1);
+  expect(sleeps.slice(0, 7)).toEqual([5, 10, 20, 40, 80, 160, 200]);
+  expect(Math.max(...sleeps)).toBe(200);
+  expect(deps.now()).toBeLessThanOrEqual(3_000);
+  expect(deps.now() + 200).toBeGreaterThan(3_000);
+});
+
+test('replaceFile stops on a permanent retry error and reports the first failure', () => {
+  const { deps, original, sleeps } = renameFixture();
+  let attempts = 0;
+  const error = thrownBy(() => replaceFile('temp', 'heartbeat', { ...deps, rename: () => {
+    if (++attempts === 1) throw original;
+    throw Object.assign(new Error('disk full'), { code: 'ENOSPC' });
+  } }));
+  expect(error).toBe(original);
+  expect(attempts).toBe(2);
+  expect(sleeps).toEqual([5]);
+});
+
+test('replaceFile counts probe time against the deadline before scheduling a sleep', () => {
+  const { deps, original, sleeps } = renameFixture();
+  let elapsedMs = 0;
+  const error = thrownBy(() => replaceFile('temp', 'heartbeat', { ...deps, now: () => elapsedMs,
+    lstat: () => { elapsedMs = 2_999; return deps.lstat(); },
+  }));
+  expect(error).toBe(original);
+  expect(sleeps).toEqual([]);
+});
+
+test('replaceFile never starts a late retry if the first sleep overshoots the deadline', () => {
+  const { deps, original } = renameFixture();
+  let attempts = 0;
+  const error = thrownBy(() => replaceFile('temp', 'heartbeat', { ...deps,
+    rename: () => { if (++attempts === 1) throw original; }, sleep: () => deps.sleep(3_001),
+  }));
+  expect(error).toBe(original);
+  expect(attempts).toBe(1);
+});
+
+for (const target of ['directory', 'symlink', 'missing', 'probe failure']) {
+  test(`replaceFile preserves the rename error without sleeping on ${target}`, () => {
+    const { deps, original, sleeps } = renameFixture();
+    const probes: string[] = [];
+    const error = thrownBy(() => replaceFile('temp', 'heartbeat', { ...deps, lstat: path => {
+      probes.push(path);
+      if (target === 'probe failure') throw Object.assign(new Error('probe failed'), { code: 'EPERM' });
+      if (target === 'missing') return undefined;
+      return { isFile: () => false, isDirectory: () => target === 'directory', isSymbolicLink: () => target === 'symlink' };
+    } }));
+    expect(error).toBe(original);
+    expect(probes).toEqual(['heartbeat']);
+    expect(sleeps).toEqual([]);
+  });
+}
+
+for (const [platform, code] of [['linux', 'EPERM'], ['win32', 'ENOSPC']]) {
+  test(`replaceFile skips probes and sleeps for ${platform} ${code}`, () => {
+    const { deps, original, sleeps } = renameFixture(code);
+    let probes = 0;
+    const error = thrownBy(() => replaceFile('temp', 'heartbeat', { ...deps, platform,
+      lstat: () => { probes++; return deps.lstat(); },
+    }));
+    expect(error).toBe(original);
+    expect(probes).toBe(0);
+    expect(sleeps).toEqual([]);
+  });
+}
+
+test('replaceFile serializes heartbeat publication ahead of queued frame and tick callbacks', async () => {
+  const { deps, original } = renameFixture();
+  const log: string[] = [];
+  replaceFile('temp', 'heartbeat', { ...deps,
+    rename: () => {
+      if (log.length) { log.push('rename-ok'); return; }
+      log.push('rename-fail');
+      setTimeout(() => log.push('timer'), 0);
+      queueMicrotask(() => log.push('microtask'));
+      throw original;
+    },
+    sleep: ms => { log.push('sleep'); deps.sleep(ms); },
+  });
+  expect(log).toEqual(['rename-fail', 'sleep', 'rename-ok']);
+  await new Promise(resolve => setTimeout(resolve, 0));
+  expect(log.slice(3)).toEqual(['microtask', 'timer']);
+});
 
 const hour = 3_600_000;
 const bucket = 300_000;
