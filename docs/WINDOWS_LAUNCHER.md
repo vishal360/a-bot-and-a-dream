@@ -8,7 +8,11 @@ Separate Start and Stop desktop shortcuts can target `powershell.exe` with `-NoP
 
 ## Initial requirements
 
-Bun must be installed at `%USERPROFILE%\.bun\bin\bun.exe` or available on PATH. Run `bun install` once after a fresh clone. On this machine dependencies are already installed. Each cold start rebuilds the browser assets, then launches the local server hidden in the background. You do not need to type Bun commands on ordinary use.
+**Prerequisites**
+
+Use Bun 1.4.4, the version pinned in CI, the Dockerfile and the README. The launcher checks `%USERPROFILE%\.bun\bin\bun.exe` first and then `bun.exe` on PATH. If neither exists it reports “Bun is not installed. Install Bun first; see the Windows launcher guide.” Run `bun install --frozen-lockfile` once after a fresh clone.
+
+Each cold start rebuilds the browser assets, then launches the local server hidden in the background. You do not need to type Bun commands on ordinary use.
 
 To install a shortcut from another clone location, run once:
 
@@ -20,10 +24,11 @@ To choose another port, pass `-Port 3100` to the installer or control script. Th
 
 ## Operator session
 
-The dashboard changes state only with the operator session token (details in [OPERATOR_SESSION.md](OPERATOR_SESSION.md)). The launcher handles it for you:
+The launcher handles the [operator session](OPERATOR_SESSION.md) automatically. A same-origin tab can still halt paper openings without a session. Reset requires a session.
 
-- **Start (cold):** generates a fresh token, hands it to the server process through its environment only, stores it DPAPI-encrypted in `data/dashboard-launcher/operator-token-<port>.json` (ACL limited to your Windows user, bound to that server process), and opens the browser already authorized through a one-time `?bootstrap=` code (the token itself never goes into a URL). The address bar loses the `?bootstrap=` part once the page has loaded. See `docs/OPERATOR_SESSION.md`, Bootstrap fallback.
-- **Start (warm) and Open Dashboard:** reuse the stored token for the same running server. If the launcher cannot read a token for that exact process, it opens the plain URL and reports: *Dashboard is running but its operator session is not available to this launcher; the browser is read-only. Stop and start the dashboard from the launcher to get an operator session.*
+- **Start (cold):** generates a fresh token, sends only its SHA-256 digest in `ALGORY_OPERATOR_TOKEN_SHA256` so a child cannot inherit a usable token, stores it DPAPI-encrypted in `data/dashboard-launcher/operator-token-<port>.json` (ACL limited to your Windows user, bound to that server process), and opens the browser already authorized through a one-time `?bootstrap=` code (the token itself never goes into a URL). The address bar loses the `?bootstrap=` part once the page has loaded. See `docs/OPERATOR_SESSION.md`, Bootstrap fallback.
+- **Start (warm) and Open Dashboard:** reuse the stored token for the same running server. If the launcher cannot read a token for that exact process, it opens the plain URL and reports: *Dashboard is running but its operator session is not available to this launcher; only emergency controls remain available. Stop and start the dashboard from the launcher to get an operator session.*
+- If storing the token or recording ownership fails, Start stops only its own server and removes its token record. A later readiness timeout leaves the managed server available to Stop.
 - **Stop Dashboard:** deletes the token file together with `owner.json`.
 - The token never appears in `stdout.log`, `stderr.log`, `owner.json`, Status output or the panel.
 - **ABAD button (`scripts/start-terminal.ps1`, port 3000):** starts the server the same way and opens the authorized URL. If port 3000 is already running and the button has a token for that process, it opens the dashboard; otherwise it opens nothing and says: *The terminal on port 3000 is running, but this button did not start it, so it cannot open an operator session. Stop it with ABAD Stop (or the launcher's Stop) and press this button again.*

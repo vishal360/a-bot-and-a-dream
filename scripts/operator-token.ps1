@@ -11,6 +11,33 @@ function New-OperatorToken {
     return [Convert]::ToBase64String($bytes).Replace('+', '-').Replace('/', '_').TrimEnd('=')
 }
 
+function Get-OperatorTokenDigest {
+    param([Parameter(Mandatory)][string]$Token)
+    $sha = [Security.Cryptography.SHA256]::Create()
+    try { return [BitConverter]::ToString($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($Token))).Replace('-', '').ToLowerInvariant() }
+    finally { $sha.Dispose() }
+}
+
+# Keep the original process handle. A later PID lookup alone could select a replacement.
+function Stop-UnownedDashboardChild {
+    param([Diagnostics.Process]$Child, [string]$StartTicks, [string]$Runtime, [int]$Port)
+    if (!$Child.HasExited) {
+        $current = Get-Process -Id $Child.Id -ErrorAction SilentlyContinue
+        if ($current -and $current.StartTime.ToUniversalTime().Ticks.ToString() -eq $StartTicks -and !$Child.HasExited) {
+            $Child.Kill()
+            if (!$Child.WaitForExit(10000)) { throw 'Dashboard child did not exit after startup failure.' }
+        }
+    }
+    $path = Get-OperatorTokenPath -Runtime $Runtime -Port $Port
+    if (Test-Path -LiteralPath $path -PathType Leaf) {
+        $raw = Get-Content -LiteralPath $path -Raw
+        $record = if ($raw) { $raw | ConvertFrom-Json }
+        if (!$raw -or ($record.processId -eq $Child.Id -and $record.startTicks -eq $StartTicks)) {
+            Remove-OperatorToken -Runtime $Runtime -Port $Port
+        }
+    }
+}
+
 function Get-OperatorTokenPath {
     param([Parameter(Mandatory)][string]$Runtime, [Parameter(Mandatory)][int]$Port)
     return Join-Path $Runtime "operator-token-$Port.json"

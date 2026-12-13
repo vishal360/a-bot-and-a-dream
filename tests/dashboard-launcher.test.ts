@@ -6,10 +6,12 @@ import { join, resolve } from 'node:path';
 // Isolation: a fresh temporary checkout with a fixture server; never touches the real dashboard or data.
 // The fixture token is never printed: assertions compare booleans so a failure cannot echo it.
 const FIXTURE_SERVER = [
-  "const expected = process.env.ALGORY_OPERATOR_TOKEN ?? ''; delete process.env.ALGORY_OPERATOR_TOKEN;",
+  "if ('ALGORY_OPERATOR_TOKEN' in process.env) throw new Error('plaintext operator variable reached server');",
+  "const expected = process.env.ALGORY_OPERATOR_TOKEN_SHA256; if (!/^[a-f0-9]{64}$/.test(expected ?? '')) throw new Error('missing digest');",
+  "const digest = value => new Bun.CryptoHasher('sha256').update(value ?? '').digest('hex');",
   "Bun.serve({hostname:'127.0.0.1',port:Number(process.env.PORT),fetch:(req)=>{",
   "if (req.method === 'POST' && (req.headers.get('origin') !== 'http://127.0.0.1:' + process.env.PORT || !(req.headers.get('content-type') ?? '').startsWith('application/json'))) return Response.json({error:'Same-origin JSON requests required'},{status:403});",
-  "if (req.method === 'POST' && (!expected || req.headers.get('x-algory-operator') !== expected)) return Response.json({error:'Operator session token required'},{status:401});",
+  "if (req.method === 'POST' && (!expected || digest(req.headers.get('x-algory-operator')) !== expected)) return Response.json({error:'Operator session token required'},{status:401});",
   // Like the real server: a one-time code (runtime random) only for a caller holding the operator token.
   "if (req.method === 'POST' && new URL(req.url).pathname === '/api/operator/bootstrap-code') return Response.json({code: Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString('base64url')});",
   "return Response.json({status:'ok',liveTrading:false});}});",
@@ -29,7 +31,7 @@ const holders = (root: string) => {
 };
 const powershell = (command: string) => Bun.spawnSync(['powershell.exe', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', command], { env: psEnv, stdout: 'pipe', stderr: 'pipe', timeout: 60000 });
 
-test.skipIf(process.platform !== 'win32')('Windows launcher starts/stops only its isolated fixture, detects a foreign listener and hands off an encrypted operator token', async () => {
+function launcherFixture(env = psEnv) {
   const root = mkdtempSync(join(tmpdir(), 'abad-launcher-'));
   const script = join(root, 'scripts', 'dashboard-control.ps1');
   const helper = join(root, 'scripts', 'operator-token.ps1');
@@ -37,7 +39,7 @@ test.skipIf(process.platform !== 'win32')('Windows launcher starts/stops only it
   copyFileSync(resolve('scripts/dashboard-control.ps1'), script);
   copyFileSync(resolve('scripts/operator-token.ps1'), helper);
   writeFileSync(join(root, 'package.json'), JSON.stringify({ scripts: { build: 'bun run build.ts' } }));
-  writeFileSync(join(root, 'build.ts'), "import {mkdirSync,writeFileSync} from 'node:fs'; mkdirSync('dist',{recursive:true});writeFileSync('dist/index.html','fixture');");
+  writeFileSync(join(root, 'build.ts'), "import {mkdirSync,writeFileSync} from 'node:fs'; if ('ALGORY_OPERATOR_TOKEN' in process.env || 'ALGORY_OPERATOR_TOKEN_SHA256' in process.env) process.exit(2); mkdirSync('dist',{recursive:true});writeFileSync('dist/index.html','fixture');");
   writeFileSync(join(root, 'src', 'server.ts'), FIXTURE_SERVER);
   const probe = Bun.serve({ hostname: '127.0.0.1', port: 0, fetch: () => new Response('foreign') });
   const port = probe.port!;
@@ -48,9 +50,14 @@ test.skipIf(process.platform !== 'win32')('Windows launcher starts/stops only it
   let runs = 0;
   const run = (action: string) => {
     const out = join(root, `run-${++runs}.stdout`), err = join(root, `run-${runs}.stderr`);
-    const result = Bun.spawnSync(['powershell.exe', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', script, '-Action', action, '-Port', String(port), '-NoBrowser'], { env: psEnv, stdout: Bun.file(out), stderr: Bun.file(err), timeout: 60000 });
+    const result = Bun.spawnSync(['powershell.exe', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', script, '-Action', action, '-Port', String(port), '-NoBrowser'], { env, stdout: Bun.file(out), stderr: Bun.file(err), timeout: 60000 });
     return { exitCode: result.exitCode, stdout: readFileSync(out), stderr: readFileSync(err) };
   };
+  return { root, script, helper, probe, port, runtime, tokenPath, run };
+}
+
+test.skipIf(process.platform !== 'win32')('Windows launcher starts/stops only its isolated fixture, detects a foreign listener and hands off an encrypted operator token', async () => {
+  const { root, script, helper, probe, port, runtime, tokenPath, run } = launcherFixture();
   const readToken = () => powershell(`. ${psQuote(helper)}; $t = Read-OperatorToken -Runtime ${psQuote(runtime)} -Port ${port}; if ($t) { [Console]::Out.Write($t) }`).stdout.toString().trim();
   // Runs an action with Start-Process shadowed by a recorder, so no browser opens; returns the opened URLs.
   const opened = (action: string) => {
@@ -61,7 +68,7 @@ test.skipIf(process.platform !== 'win32')('Windows launcher starts/stops only it
   };
   const bootstrapUrl = (value: string) => powershell(`. ${psQuote(helper)}; $u = Get-BootstrapUrl -Url 'http://127.0.0.1:${port}' -Token ${psQuote(value)}; if ($u) { [Console]::Out.Write($u) }`).stdout.toString().trim();
   const BOOTSTRAP_URL = new RegExp(`^http://127\\.0\\.0\\.1:${port}/\\?bootstrap=[A-Za-z0-9_-]{43}$`);
-  const post = (headers: Record<string, string>) => fetch(`http://127.0.0.1:${port}/api/halt`, { method: 'POST', headers: { 'content-type': 'application/json', origin: `http://127.0.0.1:${port}`, ...headers }, body: '{}' });
+  const post = (headers: Record<string, string>) => fetch(`http://127.0.0.1:${port}/api/reset`, { method: 'POST', headers: { 'content-type': 'application/json', origin: `http://127.0.0.1:${port}`, ...headers }, body: '{}' });
   let failure: unknown;
   try {
     const refused = run('Start'); expect(refused.exitCode).not.toBe(0); expect(refused.stderr.toString()).toContain('already occupied');
@@ -154,3 +161,42 @@ test.skipIf(process.platform !== 'win32')('Windows launcher starts/stops only it
     }
   }
 }, 180000);
+
+for (const failure of ['save', 'owner'] as const) {
+  test.skipIf(process.platform !== 'win32')(`launcher rolls back only its child after ${failure} failure`, () => {
+    const { root, script, helper, probe, port, runtime, tokenPath, run } = launcherFixture();
+    const other = Bun.serve({ hostname: '127.0.0.1', port: 0, fetch: () => new Response('unrelated') });
+    probe.stop(true);
+    try {
+      // Inject at the handoff in the temporary copy only. Capture the PID before failing.
+      const recordPid = `[IO.File]::WriteAllText((Join-Path $Runtime 'started.pid'), [string]$child.Id)`;
+      if (failure === 'save') {
+        writeFileSync(helper, `\nfunction Save-OperatorToken { ${recordPid}; throw 'injected save failure' }\n`, { flag: 'a' });
+      } else {
+        const original = readFileSync(script, 'utf8');
+        writeFileSync(script, original.replace('$state | ConvertTo-Json | Set-Content', `${recordPid}; throw 'injected owner failure'; $state | ConvertTo-Json | Set-Content`));
+      }
+      const result = run('Start');
+      expect(result.exitCode).not.toBe(0);
+      expect(result.stderr.toString().includes(`injected ${failure} failure`)).toBe(true);
+      const pid = Number(readFileSync(join(runtime, 'started.pid'), 'utf8'));
+      expect(pid).toBeGreaterThan(0);
+      expect(powershell(`if (Get-Process -Id ${pid} -ErrorAction SilentlyContinue) { exit 1 }; exit 0`).exitCode).toBe(0);
+      expect(existsSync(tokenPath)).toBe(false);
+      expect(existsSync(join(runtime, 'owner.json'))).toBe(false);
+      const free = Bun.serve({ hostname: '127.0.0.1', port, fetch: () => new Response('free') });
+      free.stop(true);
+      expect(other.port).toBeGreaterThan(0);
+    } finally {
+      other.stop(true);
+      rmSync(root, { recursive: true, force: true });
+    }
+  }, 120_000);
+}
+
+test.skipIf(process.platform !== 'win32')('a preset plaintext client variable is cleared for the launched server', () => {
+  const { root, probe, run } = launcherFixture({ ...psEnv, ALGORY_OPERATOR_TOKEN: 'synthetic-client-only' });
+  probe.stop(true);
+  try { expect(run('Start').exitCode).toBe(0); }
+  finally { run('Stop'); rmSync(root, { recursive: true, force: true }); }
+}, 120_000);

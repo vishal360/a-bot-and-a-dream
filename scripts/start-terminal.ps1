@@ -1,5 +1,5 @@
 # ABAD operator button: starts the paper terminal (localhost:3000) if it is not already running.
-# It hands the server a fresh operator token, stores it only DPAPI-encrypted (see docs/OPERATOR_SESSION.md)
+# It hands the server a fresh token digest, stores the token only DPAPI-encrypted (see docs/OPERATOR_SESSION.md)
 # and opens the dashboard already authorized through a one-time ?bootstrap= code (never the token in a URL).
 # Popups show only the plain URL, never the token or the code.
 $ErrorActionPreference = 'Stop'
@@ -18,12 +18,23 @@ if ($conn) {
 }
 $token = New-OperatorToken
 $previousToken = $env:ALGORY_OPERATOR_TOKEN
+$previousDigest = $env:ALGORY_OPERATOR_TOKEN_SHA256
+$previousPort = $env:PORT
 try {
-  $env:ALGORY_OPERATOR_TOKEN = $token
+  $env:PORT = '3000'
+  $env:ALGORY_OPERATOR_TOKEN = $null
+  $env:ALGORY_OPERATOR_TOKEN_SHA256 = Get-OperatorTokenDigest -Token $token
   $child = Start-Process -FilePath 'bun' -ArgumentList 'run','src/server.ts' -WorkingDirectory $proj -WindowStyle Hidden -PassThru
 } catch { & $say "Could not start bun: $($_.Exception.Message)"; exit 1 }
-finally { $env:ALGORY_OPERATOR_TOKEN = $previousToken }
-Save-OperatorToken -Runtime $Runtime -Port 3000 -Token $token -ProcessId $child.Id -StartTicks $child.StartTime.ToUniversalTime().Ticks.ToString()
+finally { $env:PORT = $previousPort; $env:ALGORY_OPERATOR_TOKEN = $previousToken; $env:ALGORY_OPERATOR_TOKEN_SHA256 = $previousDigest }
+$started = $child.StartTime.ToUniversalTime().Ticks.ToString()
+try { Save-OperatorToken -Runtime $Runtime -Port 3000 -Token $token -ProcessId $child.Id -StartTicks $started }
+catch {
+  try { Stop-UnownedDashboardChild -Child $child -StartTicks $started -Runtime $Runtime -Port 3000 }
+  catch { & $say 'Could not finish startup cleanup. Check the terminal process and launcher directory.'; exit 1 }
+  & $say 'Could not save the operator session. Terminal startup was cancelled.'
+  exit 1
+}
 Start-Sleep -Seconds 7
 $ok = $false
 try { Invoke-RestMethod -Uri 'http://127.0.0.1:3000/api/readiness' -ErrorAction Stop | Out-Null; $ok = $true } catch {}

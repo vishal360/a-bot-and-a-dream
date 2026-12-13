@@ -9,8 +9,8 @@ $Runtime = Join-Path $Root 'data\dashboard-launcher'
 $StateFile = Join-Path $Runtime 'owner.json'
 $Url = "http://127.0.0.1:$Port"
 . (Join-Path $PSScriptRoot 'operator-token.ps1')
-$ReadOnlyMessage = 'Dashboard is running but its operator session is not available to this launcher; the browser is read-only. Stop and start the dashboard from the launcher to get an operator session.'
-$NoCodeMessage = 'Dashboard is running but did not issue a one-time sign-in code to this launcher; the browser is read-only. Stop and start the dashboard from the launcher to get an operator session.'
+$ReadOnlyMessage = 'Dashboard is running but its operator session is not available to this launcher; only emergency controls remain available. Stop and start the dashboard from the launcher to get an operator session.'
+$NoCodeMessage = 'Dashboard is running but did not issue a one-time sign-in code to this launcher; only emergency controls remain available. Stop and start the dashboard from the launcher to get an operator session.'
 
 function Get-Owner {
     if (!(Test-Path -LiteralPath $StateFile)) { return $null }
@@ -55,23 +55,36 @@ function Start-Dashboard {
         }
         if (!(Test-Path (Join-Path $Root 'node_modules'))) { throw 'Dependencies missing. Run bun install once in this checkout before using the launcher.' }
         # Rebuild on each cold start so a Git update cannot serve stale browser assets.
-        & {
+        $previousToken = $env:ALGORY_OPERATOR_TOKEN
+        $previousDigest = $env:ALGORY_OPERATOR_TOKEN_SHA256
+        try {
+            $env:ALGORY_OPERATOR_TOKEN = $null
+            $env:ALGORY_OPERATOR_TOKEN_SHA256 = $null
             $builder = Start-Process -FilePath $bun -ArgumentList @('run','build') -WorkingDirectory $Root -Wait -PassThru -NoNewWindow
             if ($builder.ExitCode -ne 0) { throw 'Dashboard build failed. See the console output.' }
-        }
+        } finally { $env:ALGORY_OPERATOR_TOKEN = $previousToken; $env:ALGORY_OPERATOR_TOKEN_SHA256 = $previousDigest }
         New-Item -ItemType Directory -Path $Runtime -Force | Out-Null
         $token = New-OperatorToken
         $previousPort = $env:PORT
-        $previousToken = $env:ALGORY_OPERATOR_TOKEN
         try {
             $env:PORT = [string]$Port
-            $env:ALGORY_OPERATOR_TOKEN = $token
+            $env:ALGORY_OPERATOR_TOKEN = $null
+            $env:ALGORY_OPERATOR_TOKEN_SHA256 = Get-OperatorTokenDigest -Token $token
             $child = Start-Process -FilePath $bun -ArgumentList @('run', ('"' + (Join-Path $Root 'src\server.ts') + '"')) -WorkingDirectory $Root -WindowStyle Hidden -PassThru -RedirectStandardOutput (Join-Path $Runtime 'stdout.log') -RedirectStandardError (Join-Path $Runtime 'stderr.log')
-        } finally { $env:PORT = $previousPort; $env:ALGORY_OPERATOR_TOKEN = $previousToken }
-        $child.Refresh()
-        $state = @{ processId=$child.Id; startTicks=$child.StartTime.ToUniversalTime().Ticks.ToString(); root=$Root; executable=$bun; port=$Port }
-        Save-OperatorToken -Runtime $Runtime -Port $Port -Token $token -ProcessId $state.processId -StartTicks $state.startTicks
-        $state | ConvertTo-Json | Set-Content -LiteralPath $StateFile -Encoding UTF8
+        } finally { $env:PORT = $previousPort; $env:ALGORY_OPERATOR_TOKEN = $previousToken; $env:ALGORY_OPERATOR_TOKEN_SHA256 = $previousDigest }
+        $started = $child.StartTime.ToUniversalTime().Ticks.ToString()
+        $pending = "$StateFile.$($child.Id).tmp"
+        try {
+            $state = @{ processId=$child.Id; startTicks=$started; root=$Root; executable=$bun; port=$Port }
+            Save-OperatorToken -Runtime $Runtime -Port $Port -Token $token -ProcessId $state.processId -StartTicks $started
+            $state | ConvertTo-Json | Set-Content -LiteralPath $pending -Encoding UTF8
+            Move-Item -LiteralPath $pending -Destination $StateFile -Force
+        } catch {
+            try { Stop-UnownedDashboardChild -Child $child -StartTicks $started -Runtime $Runtime -Port $Port }
+            catch { Write-Warning 'Could not finish startup cleanup. Check the dashboard process and launcher directory.' }
+            Remove-Item -LiteralPath $pending -Force -ErrorAction SilentlyContinue
+            throw
+        }
         $deadline = (Get-Date).AddSeconds(30)
         while ((Get-Date) -lt $deadline) {
             if (!(Get-Owner)) { throw 'Server exited during startup. Inspect data/dashboard-launcher/stderr.log.' }
