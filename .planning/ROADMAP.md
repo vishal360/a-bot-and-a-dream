@@ -87,7 +87,7 @@ Plans:
 
 **Wave 6** *(blocked on Wave 5 completion)*
 
-- [ ] 01-10-PLAN.md — Conditional: versioned calibrated gate (stricter conjunctive condition), never-loosen property test, confirmation, escalation halt
+- [x] 01-10-PLAN.md — Conditional: versioned calibrated gate (stricter conjunctive condition), never-loosen property test, confirmation, escalation halt
 
 **Wave 7** *(blocked on Wave 6 completion)*
 
@@ -392,7 +392,7 @@ Parallel opportunities (dependencies allow them): Phase 7 alongside Phases 5–6
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Stabilize and Calibrate | 11/16 | In Progress|  |
+| 1. Stabilize and Calibrate | 12/16 | In Progress|  |
 | 2. Venue Contract and Lighter Adapter | 0/TBD | Not started | - |
 | 3. Market-Agnostic Core | 0/TBD | Not started | - |
 | 4. Multi-Market Recording and Dataset Catalog | 0/TBD | Not started | - |
