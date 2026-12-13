@@ -215,4 +215,28 @@ workflow on the matching push or PR and in the nightly run.
 
 ## Branch protection
 
-To be filled in by plan 01-13.
+Set on 2026-12-13 by plan 01-13 with
+`gh api -X PUT repos/vishal360/a-bot-and-a-dream/branches/main/protection`. The check names
+were read from the check runs of the green "Verify terminal" run 49048850380 on commit
+`b7084ae`, where all three concluded success under the GitHub Actions app (id 15368).
+
+Effective settings, read back from `GET .../branches/main/protection`:
+
+| Setting | Value | Meaning |
+|---|---|---|
+| Required status checks | `secret-scan`, `suites (ubuntu-latest)`, `suites (windows-latest)` (app id 15368) | A PR into `main` cannot merge until all three pass on its head commit |
+| `strict` | false | The PR branch need not be rebased onto the latest `main` before merging; this avoids forced rebases for a single operator, and the checks are still required on the PR head |
+| `enforce_admins` | false | Admins (the operator) can push directly to `main` and can override a blocked merge. Everyone else must go through a PR with passing checks |
+| `allow_force_pushes` | false | Nobody can force-push `main` |
+| `allow_deletions` | false | Nobody can delete `main` |
+| Required PR reviews | none | A solo operator has no second reviewer |
+| Push restrictions | none | |
+| `required_linear_history` | false | |
+
+`null-calibration` is not required. Its cadence in
+`research/stage_a_null_calibration_decision.json` is `path-filtered-nightly`, and GitHub leaves
+a required check pending forever when a paths filter skips the workflow, which would block every
+unrelated PR (see "Null calibration" above).
+
+To inspect the settings:
+`gh api repos/vishal360/a-bot-and-a-dream/branches/main/protection`.
