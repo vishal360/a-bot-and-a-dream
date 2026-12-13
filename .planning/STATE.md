@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Phase 1 cleanup blocked at 01-17, 01-19 and 01-24
+stopped_at: Phase 1 cleanup blocked at 01-19 and 01-24
 last_updated: "2026-12-13T03:27:25Z"
 last_activity: 2026-12-13
 progress:
   total_phases: 18
   completed_phases: 0
   total_plans: 24
-  completed_plans: 21
+  completed_plans: 22
   percent: 0
 ---
 
@@ -26,11 +26,11 @@ See: .planning/PROJECT.md (updated 2026-12-12)
 ## Current Position
 
 Phase: 1 of 18 (Stabilize and Calibrate)
-Plan: 21 of 24 in current phase
-Status: Blocked on emergency-control permissions, Worker isolation and hosted checks
+Plan: 22 of 24 in current phase
+Status: Emergency-control edit blocked by automatic review. Publication awaits successful checks.
 Last activity: 2026-12-13
 
-Progress: [█████████░] 88%
+Progress: [█████████░] 92%
 
 ## Performance Metrics
 
@@ -122,7 +122,7 @@ Keep Phase 1 open. Review the outstanding items in 01-VERIFICATION.md. Pause aft
 
 ### Blockers/Concerns
 
-- Phase 1 remains in progress. The registered calibration supports no gate change. The engine-hashed Worker still inherits a digest. Unsigned halt remains denied. Hosted checks for the cleanup branch are pending.
+- Phase 1 remains in progress. The registered calibration supports no gate change. The operator accepted digest isolation for the frozen Worker. Unsigned halt remains denied. Hosted checks for the cleanup branch are pending.
 - Phase 4: depth evidence only accumulates in real time and no 25-hour continuous qualified depth window exists. Start the recorder early.
 - Phase 11: the order-book family may not have enough qualified continuous depth within the milestone. Lighter spot and collateral rules for funding carry are unverified.
 - Phase 13: no evidence yet that any family has an edge. Three survivors may not be reachable. Gates must not be lowered to hit the count.
@@ -140,5 +140,5 @@ Items acknowledged and carried forward from previous milestone close:
 ## Session Continuity
 
 Last session: 2026-12-13T03:27:25Z
-Stopped at: Phase 1 cleanup blocked at 01-17, 01-19 and 01-24
+Stopped at: Phase 1 cleanup blocked at 01-19 and 01-24
 Resume file: .planning/phases/01-stabilize-and-calibrate/01-VERIFICATION.md

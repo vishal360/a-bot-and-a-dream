@@ -2,14 +2,12 @@
 phase: 01-stabilize-and-calibrate
 verified: 2026-12-13T02:12:41Z
 status: human_needed
-score: 21 of 24 plans implemented, final verification pending
+score: 22 of 24 plans implemented, final verification pending
 last_local_check: 2026-12-13T03:27:25Z
 overrides_applied: 0
 human_verification:
   - test: "Resolve the blocked emergency-control permission before changing authorization."
     expected: "Unsigned emergency halt succeeds from a same-origin JSON request. Reset and risk increases still require authorization."
-  - test: "Resolve the explicit environment requirement on the engine-hashed research Worker."
-    expected: "No implicit change to frozen evidence or engine identity."
 ---
 
 # Phase 1: Stabilize and Calibrate Verification Report
@@ -18,12 +16,12 @@ human_verification:
 
 Phase 1 remains open on `gsd/phase-01-cleanup`. The original report below predates the operator's emergency-control decision. Its 5/5 score covers the original criteria only.
 
-- **01-17** — The launcher passes a digest. Real child, Worker and nested child probes found no usable token. The engine-hashed `src/research-jobs.ts:155` Worker can inherit a digest and still lacks an explicit environment. Review found that a configured hash could authenticate a short token. A regression reproduced this, and `5e34529` restored strength checks on presented headers. All 21 session unit tests passed.
+- **01-17** — The launcher passes a digest. Real child, Worker and nested child probes found no usable token. The engine-hashed `src/research-jobs.ts:155` Worker can inherit a digest. The operator accepted this exception on 2026-12-13. All 27 focused tests passed, including a real nested-child probe and refusal of the digest as an authentication credential. Review found that a configured hash could authenticate a short token. A regression reproduced this, and `5e34529` restored strength checks on presented headers. All 21 session unit tests passed.
 - **01-18 and 01-23** — Four isolated Windows launcher tests and 41 recorder tests passed. The 12 foundation tests also passed. The synchronous recorder retry can delay queued frames. No new live capture or desktop operator run occurred.
-- **01-19** — Automatic approval review denied the authorization change under TLS/Auth Weaken. The server still requires a session for halt. The legacy synthetic flatten handler always refuses. Do not grant anonymous access to manual order entry or cancel. The verified flatten implementation remains RISK-06. No denied edit was retried.
+- **01-19** — Automatic approval review denied the authorization change under TLS/Auth Weaken. The server still requires a session for halt. The legacy synthetic flatten handler always refuses. Do not grant anonymous access to manual order entry or cancel. The verified flatten implementation remains RISK-06. After fresh explicit authorization from the operator, automatic review again rejected the requested edit under TLS/Auth Weaken. No server code changed.
 - **01-20 and 01-21** — Both full Edge runs passed 24 cases and failed only the unsigned halt case on desktop and mobile with 401 instead of 200. No readiness failures or retries. The earlier root check under default Windows short TEMP passed 1,275 with 20 skipped. Automatic approval also blocked the final integrated root check. The workbench passed 92. Synthetic hex, AWS and PEM fixtures were each detected independently.
 - **01-22** — 168 research and 38 Azure helper tests passed. The frozen plan, measurement and decision match their original hashes. The compiler-based closure audit covers 36 supplemental pins and both workflow filters. The decision reproduced without a new calibration run.
-- **01-24** — No publication. The attempted planner edit was denied and the plan remains unchanged. Hosted checks, matching push SHAs and first-attempt results are unverified for this branch. Scheduled calibration has not been confirmed. Do not credit a prior revision or rerun to this branch.
+- **01-24** — Publication is authorized only after local gates pass. The attempted planner edit was denied and the plan remains unchanged. Hosted checks, matching push SHAs and first-attempt results are unverified for this branch. Scheduled calibration has not been confirmed. Do not credit a prior revision or rerun to this branch.
 
 GSD found no schema drift. The codebase drift check returned a warning. Stack and architecture facts were refreshed and the project guide regenerated with its workflow and profile intact. All 18 observer paths matched the pre-cleanup revision. No execution imports were added to the server. Phase 2 is paused.
 

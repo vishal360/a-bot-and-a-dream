@@ -57,7 +57,7 @@ Decimal phases appear between their surrounding integers in numeric order.
   4. The CI null-calibration job over 200 synthetic null families reports a Stage A false-pass rate at or below 5%, and the cause of the old 14.5–17.5% excess is documented.
   5. A planted test key fails the CI secret scan, and an HTTP call that tries to arm, halt, flatten or change limits without a valid session token is rejected.
 
-**Plans**: 24 plans (16 original plans, 5 cleanup plans implemented, 3 open)
+**Plans**: 24 plans (16 original plans, 6 cleanup plans implemented, 2 open)
 Plans:
 **Wave 1**
 
@@ -109,7 +109,7 @@ Plans:
 
 **Gap Wave 1**
 
-- [ ] 01-17-PLAN.md — Digest handoff and real inheritance tests implemented. Explicit environment for the frozen research Worker remains open.
+- [x] 01-17-PLAN.md — Digest handoff and real inheritance tests passed. The operator accepted digest isolation for the frozen research Worker.
 - [x] 01-20-PLAN.md — Explicit 30 s timeout on all 11 e2e /api/health readiness polls, no retries
 - [x] 01-21-PLAN.md — gitleaks hex allowlist scoped to known digest files plus a planted 64-hex self-test; test preloads for 8.3 TEMP; CI long-path TEMP step removed
 - [x] 01-22-PLAN.md — Calibration acceptance checks family count and horizon; decision CLI checks horizon and pins; import-closure LF pins and path filter
@@ -411,7 +411,7 @@ Parallel opportunities (dependencies allow them): Phase 7 alongside Phases 5–6
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Stabilize and Calibrate | 21/24 | In Progress |  |
+| 1. Stabilize and Calibrate | 22/24 | In Progress |  |
 | 2. Venue Contract and Lighter Adapter | 0/TBD | Not started | - |
 | 3. Market-Agnostic Core | 0/TBD | Not started | - |
 | 4. Multi-Market Recording and Dataset Catalog | 0/TBD | Not started | - |

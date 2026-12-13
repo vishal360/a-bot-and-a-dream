@@ -45,6 +45,12 @@ It also requires a per-session operator token for every state-changing server en
 
   Working-tree bytes and every `PLAN_*` constant must stay byte-identical, which is verified by sha256 before and after. The fix must be proven with `research/test_protocol_pins.py` on fresh LF and `core.autocrlf=true` clones. No other `.gitattributes` line changes. It must land before plan 01-08.
 
+### Phase 1 closure decisions (2026-12-13)
+
+- The operator accepts digest isolation for the single frozen ResearchJobs Worker in `src/research-jobs.ts`. This supersedes the explicit environment requirement for that site only. The server must refuse a plaintext startup variable. Real Worker, child and nested-child probes must continue proving plaintext absence, and a digest presented as a credential must fail authentication.
+- The operator explicitly authorized the local same-origin JSON emergency controls. Reset, enabling, orders and risk changes stay protected. Legacy flatten stays disabled pending the dedicated implementation. Automatic approval review still blocked the edit.
+- The operator authorized fast-forward publication to main and verification of the matching GitHub workflows after the local checks and secret scan pass. Do not publish failing work. Pause after Phase 1.
+
 ### Operator decisions after phase review (2026-12-13)
 The operator chose to fix all five review and verification items in a Phase 1 cleanup plan before Phase 2:
 1. **Token inheritance:** on Bun for Windows, `delete process.env.X` does not stop `Bun.spawn`/`spawnSync`/`new Worker` from inheriting the variable. Every child process and Worker the server starts must get an explicit env that excludes `ALGORY_OPERATOR_TOKEN`. A test must prove that a spawned child cannot see it.
