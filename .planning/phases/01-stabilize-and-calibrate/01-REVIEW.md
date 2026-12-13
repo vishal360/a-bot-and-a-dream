@@ -88,7 +88,7 @@ Review of the emergency exception identified two gaps. The mixed command route n
 
 The original informational findings remain historical observations. This phase makes no blanket claim that all ten were fixed.
 
-A separate review of `7083489` confirmed the three Windows test budgets do not change clock or integrity assertions. The read-only goal review at `c1cff77` found implementation and regression coverage for all five current criteria across STAB-01 through STAB-08, with no remaining code blocker. The subsequent Workbench test change (`650255b`) was reviewed separately for port selection, same-origin restart and redacted diagnostics. Hosted results are verified separately in `docs/CI.md`.
+A separate review of `7083489` confirmed the three Windows test budgets do not change clock or integrity assertions. The read-only goal review at `c1cff77` found implementation and regression coverage for all five current criteria across STAB-01 through STAB-08, with no remaining code blocker. The subsequent Workbench test change (`650255b`) was reviewed separately for port selection, same-origin restart and redacted diagnostics. After run 49105873086 the command-dependent UI assertions were reviewed again. All 28 original checks remain, with one additional enabled-button check. In a separate Edge timing probe, a synthetic picker appeared after six seconds. The five-second assertion failed and the command-scoped assertion passed on the same page. Hosted results are verified separately in `docs/CI.md`.
 
 ## Original narrative findings
 

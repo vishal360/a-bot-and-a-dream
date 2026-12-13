@@ -12,6 +12,8 @@ The first push to `main` tested `3a9fa4c63647181945d10d23e98c8781ccc803a8`. [Ver
 
 [Verify terminal 49103280200](https://github.com/vishal360/a-bot-and-a-dream/actions/runs/49103280200) tested `c1cff779d7da7eb21cba68bb167b69b45a3dce0b` on push, attempt 1. Linux passed in 6m05s and the secret scan in 9s. Windows passed the corrected root suite and Workbench, then failed with 25/26 browser cases in a 12m23s job. The mobile Workbench actions server exited with code 1 before health verification. This was not a poll timeout. The old fixture discarded stderr, so a port collision is a plausible cause, not a confirmed one. In `650255b` the fixture requests an OS-assigned port, waits for the actual child to announce it and retains that origin on restart. A bounded error classifier can report known startup failures without exposing arbitrary logs.
 
+[Verify terminal 49105873086](https://github.com/vishal360/a-bot-and-a-dream/actions/runs/49105873086) tested `2547db8178f16442d59e0500c31b6cc3c0a31ea2` on push, attempt 1. Linux passed in 6m29s and the secret scan in 6s. Windows reached 25/26 Edge cases in 11m40s. Both Workbench servers started. The desktop case failed waiting for the workspace picker after creation. The network trace in artifact 16673655649 showed the POST returned 200 in 4.277s and the subsequent GET had not finished when the 5s assertion expired. Command-dependent checks now use a 30s budget, aligned with the subprocess limit. This does not retry the command, change a production timeout or extend unrelated assertions.
+
 ## Jobs and check names
 
 | Check name | Runner | What it runs |

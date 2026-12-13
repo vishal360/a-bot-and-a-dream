@@ -51,6 +51,9 @@ test('Workbench dashboard actions drive synthetic fixture jobs through the durab
     else await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('button', { name: workspace, exact: true }).click();
   };
   const jobs = () => page.getByRole('list', { name: 'Synthetic jobs' });
+  // A command runs a subprocess (ACTION_LIMITS.commandTimeoutMs) before the panel refreshes.
+  // On Windows run 49105873086 the POST alone used 4.28 s of Playwright's default 5 s.
+  const expectAction = expect.configure({ timeout: 30_000 });
   try {
     await start(); await page.goto(operatorUrl(base, '/')); await goTo('AI agents');
     await expect(page.getByText('No saved Workbench workspaces yet.', { exact: false })).toBeVisible();
@@ -59,7 +62,7 @@ test('Workbench dashboard actions drive synthetic fixture jobs through the durab
     await name.focus(); await page.keyboard.type('Bad Name');
     await expect(page.getByRole('button', { name: 'Create workspace' })).toBeDisabled();
     await name.fill(''); await page.keyboard.type('ui-demo'); await page.keyboard.press('Enter');
-    await expect(page.getByLabel('Fixture workspace')).toHaveValue('ui-demo');
+    await expectAction(page.getByLabel('Fixture workspace')).toHaveValue('ui-demo');
     await expect(page.getByText('No submitted jobs in this workspace.')).toBeVisible();
 
     const submit = async (run: string) => {
@@ -68,16 +71,18 @@ test('Workbench dashboard actions drive synthetic fixture jobs through the durab
       await page.getByRole('button', { name: 'Submit job' }).click();
     };
     await submit('ui-cancel');
-    await expect(jobs()).toContainText('ui-cancel · Queued · Attempt 1');
+    await expectAction(jobs()).toContainText('ui-cancel · Queued · Attempt 1');
     await submit('ui-cancel');
-    await expect(page.getByRole('status').filter({ hasText: 'Already submitted' })).toBeVisible();
+    await expectAction(page.getByRole('status').filter({ hasText: 'Already submitted' })).toBeVisible();
     await page.getByRole('button', { name: 'Cancel ui-cancel' }).click();
-    await expect(jobs()).toContainText('ui-cancel · Cancelled · Attempt 1');
+    await expectAction(jobs()).toContainText('ui-cancel · Cancelled · Attempt 1');
     await expect(page.getByRole('button', { name: 'Cancel ui-cancel' })).toHaveCount(0);
 
     await submit('ui-run');
-    await page.getByRole('button', { name: 'Run ui-run' }).click();
-    await expect(page.getByRole('status').filter({ hasText: 'Worker started for ui-run' })).toBeVisible();
+    const runButton = page.getByRole('button', { name: 'Run ui-run' });
+    await expectAction(runButton).toBeEnabled();
+    await runButton.click();
+    await expectAction(page.getByRole('status').filter({ hasText: 'Worker started for ui-run' })).toBeVisible();
     if (pinned) {
       await expect(jobs()).toContainText('ui-run · Succeeded', { timeout: 30000 });
       await page.getByRole('button', { name: 'Refresh status' }).click();
@@ -90,12 +95,12 @@ test('Workbench dashboard actions drive synthetic fixture jobs through the durab
       await expect(jobs()).toContainText('ui-run · Queued');
     }
     await page.getByRole('button', { name: 'Reconcile jobs' }).click();
-    await expect(page.getByRole('status').filter({ hasText: 'Reconciled:' })).toBeVisible();
+    await expectAction(page.getByRole('status').filter({ hasText: 'Reconciled:' })).toBeVisible();
 
     if (pinned) {
       await submit('ui-retry');
       const row = jobs().getByRole('listitem').filter({ hasText: 'ui-retry' });
-      await expect(row).toContainText('Queued · Attempt 1');
+      await expectAction(row).toContainText('Queued · Attempt 1');
       const jobId = (await row.locator('code').innerText()).trim();
       const lab = join(dir, 'data', 'lab', 'ui-demo');
       const jobsCli = resolve('research/workbench/src/jobs-cli.ts');
@@ -110,9 +115,9 @@ test('Workbench dashboard actions drive synthetic fixture jobs through the durab
       const trialId = status().run.trialId;
       expect(trialId).toMatch(/^[a-f0-9-]{36}$/);
       await page.getByRole('button', { name: 'Reconcile jobs' }).click();
-      await expect(row).toContainText('Interrupted · Attempt 1');
+      await expectAction(row).toContainText('Interrupted · Attempt 1');
       await page.getByRole('button', { name: 'Retry ui-retry' }).click();
-      await expect(row).toContainText('Queued · Attempt 2');
+      await expectAction(row).toContainText('Queued · Attempt 2');
       await page.getByRole('button', { name: 'Run ui-retry' }).click();
       await expect(row).toContainText('Succeeded · Attempt 2', { timeout: 30000 });
       expect(status().run.trialId).toBe(trialId);
