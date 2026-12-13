@@ -99,7 +99,7 @@ Plans:
 
 **Wave 9** *(blocked on Wave 8 completion)*
 
-- [ ] 01-12-PLAN.md — Null-calibration CI workflow and first successful run
+- [x] 01-12-PLAN.md — Null-calibration CI workflow and first successful run
 
 **Wave 10** *(blocked on Wave 9 completion)*
 
@@ -392,7 +392,7 @@ Parallel opportunities (dependencies allow them): Phase 7 alongside Phases 5–6
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Stabilize and Calibrate | 14/16 | In Progress|  |
+| 1. Stabilize and Calibrate | 15/16 | In Progress|  |
 | 2. Venue Contract and Lighter Adapter | 0/TBD | Not started | - |
 | 3. Market-Agnostic Core | 0/TBD | Not started | - |
 | 4. Multi-Market Recording and Dataset Catalog | 0/TBD | Not started | - |

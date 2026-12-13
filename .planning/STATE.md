@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Completed 01-16-PLAN.md (not triggered)
-last_updated: "2026-12-13T00:45:30.418Z"
+stopped_at: Completed 01-12-PLAN.md
+last_updated: "2026-12-13T01:01:21.446Z"
 last_activity: 2026-12-13
 progress:
   total_phases: 18
   completed_phases: 0
   total_plans: 16
-  completed_plans: 14
+  completed_plans: 15
   percent: 0
 ---
 
@@ -26,11 +26,11 @@ See: .planning/PROJECT.md (updated 2026-12-12)
 ## Current Position
 
 Phase: 1 of 18 (Stabilize and Calibrate)
-Plan: 14 of 16 in current phase
+Plan: 15 of 16 in current phase
 Status: Ready to execute
 Last activity: 2026-12-13
 
-Progress: [█████████░] 88%
+Progress: [█████████░] 94%
 
 ## Performance Metrics
 
@@ -66,6 +66,7 @@ Progress: [█████████░] 88%
 | Phase 01 P10 | 2min | 0 tasks | 1 files |
 | Phase 01 P11 | 2min | 0 tasks | 1 files |
 | Phase 01 P16 | 2min | 0 tasks | 1 files |
+| Phase 01 P12 | 15min | 2 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -107,6 +108,9 @@ Recent decisions affecting current work:
 - [Phase 01]: Plan 01-10 not triggered (decision: no-gate-change): no calibrated gate is built; base gate false passes 0/200, 0/200, 1/200 against the pre-registered limit of 10/200 — Pre-registered branch rule in 01-10; decision file sha256 084a6ed2ef25901f337ac9f970eb0f0096b2226824d998dea52d43deb3715003
 - [Phase 01]: Plan 01-11 not triggered (decision: no-gate-change): Stage A runner not rewired, engine identity unchanged, so no frozen-plan inventory or operator approval is needed — gateInForce.gate is base in research/stage_a_null_calibration_decision.json (sha256 084a6ed2...3715003)
 - [Phase 01]: Plan 01-16 not triggered (decision: no-gate-change): workbench evidence, brief and review readers unchanged; runner writes no calibration block — gateInForce.gate is base and 01-11 was skipped
+- [Phase 01]: Null calibration runs as 12 shards (ceil(8,406,495 ms / 8 min) = 18, capped at 12); first CI run wall 4.2 min, summed computeMs 2,330,249 ms
+- [Phase 01]: Null calibration is not a required check (path-filtered-nightly); regressions fail the matching push/PR run and the nightly run
+- [Phase 01]: Stage A base-gate null result reproduces across OS: all 600 Linux CI rows (run 49047718086) equal the Windows measurement rows
 
 ### Pending Todos
 
@@ -131,6 +135,6 @@ Items acknowledged and carried forward from previous milestone close:
 
 ## Session Continuity
 
-Last session: 2026-12-13T00:45:22.176Z
-Stopped at: Completed 01-16-PLAN.md (not triggered)
+Last session: 2026-12-13T01:01:21.438Z
+Stopped at: Completed 01-12-PLAN.md
 Resume file: None
