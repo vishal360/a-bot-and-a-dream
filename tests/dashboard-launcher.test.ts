@@ -15,16 +15,19 @@ const FIXTURE_SERVER = [
   "return Response.json({status:'ok',liveTrading:false});}});",
 ].join('');
 const psQuote = (value: string) => `'${value.replace(/'/g, "''")}'`;
+// Run Windows PowerShell 5.1 as Dashboard.cmd does, without an inherited PowerShell 7 module path. CI steps run
+// under pwsh 7, and with its PSModulePath 5.1 cannot load Microsoft.PowerShell.Security (Get-Acl, ConvertTo-SecureString).
+const psEnv = Object.fromEntries(Object.entries(process.env).filter(([name]) => name.toUpperCase() !== 'PSMODULEPATH'));
 // Failure diagnostics only: files left under the fixture root and live processes whose command line or image names it.
 const holders = (root: string) => {
   let files: string[] = [];
   try { files = readdirSync(root, { recursive: true }).map(String); } catch {}
   const ps = Bun.spawnSync(['powershell.exe', '-NoProfile', '-Command', `$r = ${psQuote(root)}; Get-CimInstance Win32_Process | ` +
     `Where-Object { $_.ProcessId -ne $PID -and (([string]$_.CommandLine).Contains($r) -or ([string]$_.ExecutablePath).Contains($r)) } | ` +
-    `ForEach-Object { '{0} {1} parent={2}' -f $_.ProcessId, $_.Name, $_.ParentProcessId }`], { stdout: 'pipe', stderr: 'pipe', timeout: 30000 });
+    `ForEach-Object { '{0} {1} parent={2}' -f $_.ProcessId, $_.Name, $_.ParentProcessId }`], { env: psEnv, stdout: 'pipe', stderr: 'pipe', timeout: 30000 });
   return `files=[${files.join(', ')}] processes=[${ps.stdout.toString().trim().split(/\r?\n/).filter(Boolean).join('; ')}] self=${process.pid}`;
 };
-const powershell = (command: string) => Bun.spawnSync(['powershell.exe', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', command], { stdout: 'pipe', stderr: 'pipe', timeout: 60000 });
+const powershell = (command: string) => Bun.spawnSync(['powershell.exe', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', command], { env: psEnv, stdout: 'pipe', stderr: 'pipe', timeout: 60000 });
 
 test.skipIf(process.platform !== 'win32')('Windows launcher starts/stops only its isolated fixture, detects a foreign listener and hands off an encrypted operator token', async () => {
   const root = mkdtempSync(join(tmpdir(), 'abad-launcher-'));
@@ -45,7 +48,7 @@ test.skipIf(process.platform !== 'win32')('Windows launcher starts/stops only it
   let runs = 0;
   const run = (action: string) => {
     const out = join(root, `run-${++runs}.stdout`), err = join(root, `run-${runs}.stderr`);
-    const result = Bun.spawnSync(['powershell.exe', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', script, '-Action', action, '-Port', String(port), '-NoBrowser'], { stdout: Bun.file(out), stderr: Bun.file(err), timeout: 60000 });
+    const result = Bun.spawnSync(['powershell.exe', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', script, '-Action', action, '-Port', String(port), '-NoBrowser'], { env: psEnv, stdout: Bun.file(out), stderr: Bun.file(err), timeout: 60000 });
     return { exitCode: result.exitCode, stdout: readFileSync(out), stderr: readFileSync(err) };
   };
   const readToken = () => powershell(`. ${psQuote(helper)}; $t = Read-OperatorToken -Runtime ${psQuote(runtime)} -Port ${port}; if ($t) { [Console]::Out.Write($t) }`).stdout.toString().trim();
@@ -59,6 +62,7 @@ test.skipIf(process.platform !== 'win32')('Windows launcher starts/stops only it
   const bootstrapUrl = (value: string) => powershell(`. ${psQuote(helper)}; $u = Get-BootstrapUrl -Url 'http://127.0.0.1:${port}' -Token ${psQuote(value)}; if ($u) { [Console]::Out.Write($u) }`).stdout.toString().trim();
   const BOOTSTRAP_URL = new RegExp(`^http://127\\.0\\.0\\.1:${port}/\\?bootstrap=[A-Za-z0-9_-]{43}$`);
   const post = (headers: Record<string, string>) => fetch(`http://127.0.0.1:${port}/api/halt`, { method: 'POST', headers: { 'content-type': 'application/json', origin: `http://127.0.0.1:${port}`, ...headers }, body: '{}' });
+  let failure: unknown;
   try {
     const refused = run('Start'); expect(refused.exitCode).not.toBe(0); expect(refused.stderr.toString()).toContain('already occupied');
     expect(run('Stop').exitCode).toBe(0); expect(probe.port).toBe(port);
@@ -128,18 +132,24 @@ test.skipIf(process.platform !== 'win32')('Windows launcher starts/stops only it
     expect(run('Stop').exitCode).toBe(0); expect(existsSync(statePath)).toBe(false);
     expect(existsSync(tokenPath)).toBe(false);
     expect(run('Stop').exitCode).toBe(0);
+  } catch (error) {
+    failure = error;
+    throw error;
   } finally {
     probe.stop(true);
     run('Stop');
     // Exact unique fixture directory returned by mkdtempSync above. A short EBUSY/EPERM wait covers a scanner on
-    // the CI image (Bun 1.4.4 ignores rmSync maxRetries). If the root stays busy, report what still holds it.
+    // the CI image (Bun 1.4.4 ignores rmSync maxRetries). If the root stays busy, report what still holds it,
+    // without hiding an earlier assertion failure (which is what usually left a process behind).
     const deadline = performance.now() + 5_000;
     for (;;) {
       try { rmSync(root, { recursive: true, force: true }); break; }
       catch (error) {
         if (!['EBUSY', 'EPERM'].includes((error as NodeJS.ErrnoException).code ?? '')) throw error;
-        if (performance.now() > deadline) throw new Error(`fixture root still busy: ${holders(root)}`, { cause: error });
-        Bun.sleepSync(250);
+        if (performance.now() <= deadline) { Bun.sleepSync(250); continue; }
+        const busy = `fixture root still busy: ${holders(root)}`;
+        if (failure instanceof Error) { failure.message += `\n(cleanup) ${busy}`; break; }
+        throw new Error(busy, { cause: error });
       }
     }
   }
