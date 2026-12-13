@@ -57,7 +57,7 @@ Decimal phases appear between their surrounding integers in numeric order.
   4. The CI null-calibration job over 200 synthetic null families reports a Stage A false-pass rate at or below 5%, and the cause of the old 14.5–17.5% excess is documented.
   5. A planted test key fails the CI secret scan, and an HTTP call that tries to arm, halt, flatten or change limits without a valid session token is rejected.
 
-**Plans**: 24 plans (16 executed, 8 gap-closure plans after the phase review)
+**Plans**: 24 plans (16 original plans, 5 cleanup plans implemented, 3 open)
 Plans:
 **Wave 1**
 
@@ -109,15 +109,15 @@ Plans:
 
 **Gap Wave 1**
 
-- [ ] 01-17-PLAN.md — Operator token reaches the server only as a sha256 digest, so no child or Worker can see it; inheritance regression test; 30 s Bun readiness budgets
-- [ ] 01-20-PLAN.md — Explicit 30 s timeout on all 11 e2e /api/health readiness polls, no retries
-- [ ] 01-21-PLAN.md — gitleaks hex allowlist scoped to known digest files plus a planted 64-hex self-test; test preloads for 8.3 TEMP; CI long-path TEMP step removed
-- [ ] 01-22-PLAN.md — Calibration acceptance checks family count and horizon; decision CLI checks horizon and pins; import-closure LF pins and path filter
-- [ ] 01-23-PLAN.md — Candle-recorder rename retry keeps the original error, with tests; stale uptill.txt doc references
+- [ ] 01-17-PLAN.md — Digest handoff and real inheritance tests implemented. Explicit environment for the frozen research Worker remains open.
+- [x] 01-20-PLAN.md — Explicit 30 s timeout on all 11 e2e /api/health readiness polls, no retries
+- [x] 01-21-PLAN.md — gitleaks hex allowlist scoped to known digest files plus a planted 64-hex self-test; test preloads for 8.3 TEMP; CI long-path TEMP step removed
+- [x] 01-22-PLAN.md — Calibration acceptance checks family count and horizon; decision CLI checks horizon and pins; import-closure LF pins and path filter
+- [x] 01-23-PLAN.md — Candle-recorder rename retry keeps the original error, with tests; stale uptill.txt doc references
 
 **Gap Wave 2** *(blocked on Gap Wave 1 completion)*
 
-- [ ] 01-18-PLAN.md — Launchers hand over only the digest; stop the exact server when Start fails after spawn; launcher guide Bun note
+- [x] 01-18-PLAN.md — Launchers hand over only the digest; stop the exact server when Start fails after spawn; launcher guide Bun note
 - [ ] 01-19-PLAN.md — Tighten-only kill controls (halt, Fleet disable/pause, agent disable/lock) work without a session; e2e: a tab without a session can halt but cannot reset
 
 **Gap Wave 3** *(blocked on Gap Wave 2 completion)*
@@ -411,7 +411,7 @@ Parallel opportunities (dependencies allow them): Phase 7 alongside Phases 5–6
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Stabilize and Calibrate | 16/16 | In Progress|  |
+| 1. Stabilize and Calibrate | 21/24 | In Progress |  |
 | 2. Venue Contract and Lighter Adapter | 0/TBD | Not started | - |
 | 3. Market-Agnostic Core | 0/TBD | Not started | - |
 | 4. Multi-Market Recording and Dataset Catalog | 0/TBD | Not started | - |

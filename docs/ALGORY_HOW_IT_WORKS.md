@@ -158,7 +158,7 @@ Two different models are involved, and they should not be confused:
 - **The development team** is Claude Opus 5.5 running in the coding agent. It writes ALGORY's code and is not part of the running bot.
 - **The runtime agents** are the researchers, reviewers, designer and analyst inside the running bot. They use Gemini by default, paid through a Gemini API key funded by the ~$10/month Google Cloud credit that comes with Google AI Pro.
 
-**Does any LLM work?** Mostly yes, because the LLM is never the judge. A weak model cannot sneak a bad strategy through, since deterministic code scores every idea and the registry counts every attempt. What a weak model costs you is wasted attempts: every bad idea raises the statistical bar for the good ones that come later. Model quality therefore matters, but it shows up as *how fast* you find real edges, not as *whether* you get fooled.
+**Does any LLM work?** A model can propose an idea, but deterministic code scores it and the registry counts every attempt. A poor idea uses up research budget and raises the statistical bar for later ideas. Even a correctly applied statistical test can pass a strategy by chance. Model quality matters for the hypotheses researchers propose and the mistakes reviewers catch. The planned benchmark and shadow reviews measure those effects.
 
 Where model strength matters, from most to least:
 
@@ -257,7 +257,7 @@ Cross-venue funding arbitrage, RWAs, a Claude-based reviewer, news agents and ru
 | Area | State today |
 |---|---|
 | Paper engine on real Lighter books, BTC | Exists |
-| Research trials registry, Stage A scoring (single market) | Exists, needs calibration: the current gate passes too many null families. |
+| Research trials registry, Stage A scoring (single market) | Measured on three sets of 200 synthetic null families over 90 days. False passes were 0, 0 and 1. This result applies to the tested rules and conditions only. See [the diagnosis](BTC_TRIAL_STATISTICS.md). |
 | Decision journal, fleet dashboard, agent usage ledger | Exist |
 | Reviewer benchmark (28/28) | Exists |
 | Execution coordinator, testnet adapter | Exist but are not wired to the server, and mainnet is locked out. |

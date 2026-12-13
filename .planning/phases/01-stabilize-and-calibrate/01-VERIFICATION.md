@@ -2,21 +2,32 @@
 phase: 01-stabilize-and-calibrate
 verified: 2026-12-13T02:12:41Z
 status: human_needed
-score: 5/5 roadmap success criteria verified (plan must-haves for executed plans verified; 01-10, 01-11, 01-16 correctly not triggered)
+score: 21 of 24 plans implemented, final verification pending
+last_local_check: 2026-12-13T03:27:25Z
 overrides_applied: 0
 human_verification:
-  - test: "Decide what to do about the Windows mobile-edge Playwright readiness flake before Phase 2 PR work"
-    expected: "Either accept reruns as policy, or schedule a fix (explicit timeout on the expect.poll /api/health readiness checks in the server-spawning e2e specs, plus printing server stderr on timeout)"
-    why_human: "The flake does not let a bad change through, but under branch protection it blocks good PRs. It hit the first attempt of 2 of the last 6 main pushes (45ca2d0 run 49050523057, d8f3023 run 49052480015), both in a mobile-edge spec failing expect.poll(/api/health) with Received: 0 after the default 5000 ms. Whether to fix now or later is a priority call."
-  - test: "Decide whether the gitleaks allowlist for bare 64-char lowercase hex values is acceptable"
-    expected: "Either accept the documented trade-off, or narrow it (path-scope it to evidence manifests, or require a sha256 keyword context) so a committed bare hex 32-byte private key (Ethereum-style) is still reported by generic-api-key"
-    why_human: "STAB-07 says the scan fails on any committed key. The allowlist `^[0-9a-f]{64}$` on generic-api-key exempts exactly the format of a bare hex 32-byte private key. The planted-key self-test only covers an AWS key id and an RSA PEM block, so CI does not show this case. gitleaks is not installed locally, so this was not run; the conclusion comes from reading the config."
-  - test: "After 03:17 UTC, confirm the first scheduled (nightly) Null calibration run on main succeeds"
-    expected: "A run with event 'schedule' on main, conclusion success, null-calibration-receipt artifact with 0/0/1-style counts at or below 10/200"
-    why_human: "Only push and workflow_dispatch runs exist so far (49047718086, 49048206321). The workflow was added at 00:49 UTC today, so the cron has not had a chance to fire."
+  - test: "Resolve the blocked emergency-control permission before changing authorization."
+    expected: "Unsigned emergency halt succeeds from a same-origin JSON request. Reset and risk increases still require authorization."
+  - test: "Resolve the explicit environment requirement on the engine-hashed research Worker."
+    expected: "No implicit change to frozen evidence or engine identity."
 ---
 
 # Phase 1: Stabilize and Calibrate Verification Report
+
+## Cleanup checkpoint on 2026-12-13
+
+Phase 1 remains open on `gsd/phase-01-cleanup`. The original report below predates the operator's emergency-control decision. Its 5/5 score covers the original criteria only.
+
+- **01-17** — The launcher passes a digest. Real child, Worker and nested child probes found no usable token. The engine-hashed `src/research-jobs.ts:155` Worker can inherit a digest and still lacks an explicit environment. Review found that a configured hash could authenticate a short token. A regression reproduced this, and `5e34529` restored strength checks on presented headers. All 21 session unit tests passed.
+- **01-18 and 01-23** — Four isolated Windows launcher tests and 41 recorder tests passed. The 12 foundation tests also passed. The synchronous recorder retry can delay queued frames. No new live capture or desktop operator run occurred.
+- **01-19** — Automatic approval review denied the authorization change under TLS/Auth Weaken. The server still requires a session for halt. The legacy synthetic flatten handler always refuses. Do not grant anonymous access to manual order entry or cancel. The verified flatten implementation remains RISK-06. No denied edit was retried.
+- **01-20 and 01-21** — Both full Edge runs passed 24 cases and failed only the unsigned halt case on desktop and mobile with 401 instead of 200. No readiness failures or retries. The earlier root check under default Windows short TEMP passed 1,275 with 20 skipped. Automatic approval also blocked the final integrated root check. The workbench passed 92. Synthetic hex, AWS and PEM fixtures were each detected independently.
+- **01-22** — 168 research and 38 Azure helper tests passed. The frozen plan, measurement and decision match their original hashes. The compiler-based closure audit covers 36 supplemental pins and both workflow filters. The decision reproduced without a new calibration run.
+- **01-24** — No publication. The attempted planner edit was denied and the plan remains unchanged. Hosted checks, matching push SHAs and first-attempt results are unverified for this branch. Scheduled calibration has not been confirmed. Do not credit a prior revision or rerun to this branch.
+
+GSD found no schema drift. The codebase drift check returned a warning. Stack and architecture facts were refreshed and the project guide regenerated with its workflow and profile intact. All 18 observer paths matched the pre-cleanup revision. No execution imports were added to the server. Phase 2 is paused.
+
+## Original verification, preserved for comparison
 
 **Phase Goal:** Every push is tested across all four suites on Linux and Windows from a pinned, reproducible environment, the Stage A gate passes no more than 5% of null families, and no state-changing endpoint works without an operator session token.
 **Verified:** 2026-12-13T02:12:41Z
