@@ -95,6 +95,22 @@ The planner fills in the task rows. The requirement-level map below comes from 0
 | 01-16 T2 | STAB-06 | `bun test ./tests/workbench-btc-review.test.ts ./tests/workbench-btc-evidence.test.ts ./tests/workbench-btc-role-dispatch.test.ts` + `bun run check` (calibrated branch) |
 | 01-12 T1-T2 | STAB-06 | `gh run list --workflow "Null calibration"` success |
 | 01-13 T1-T2 | STAB-01 | protection readback; probe PR BLOCKED |
+| 01-17 T1 | STAB-08 | `bun test ./tests/operator-session.test.ts ./tests/operator-session-http.test.ts ./tests/http.test.ts ./tests/agent-workbench-actions.test.ts` + typecheck (digest channel; plaintext env refused) |
+| 01-17 T2 | STAB-01 | `bun test ./tests/operator-session-http.test.ts ./tests/http.test.ts ./tests/agent-workbench-actions.test.ts` (30 s waitForServer) |
+| 01-17 T3 | STAB-08 | `bun test ./tests/operator-token-inheritance.test.ts ./tests/rclone-verification.test.ts` (real default-env child, Worker and Worker child inside the server) |
+| 01-18 T1 | STAB-08 | `bun test ./tests/dashboard-launcher.test.ts` (Windows; digest handoff, injected post-spawn failure leaves no process) + PowerShell parse |
+| 01-18 T2 | STAB-08 | grep checks on docs/WINDOWS_LAUNCHER.md |
+| 01-19 T1 | STAB-08 | `bun test ./tests/operator-session.test.ts ./tests/operator-session-http.test.ts ./tests/http.test.ts` (5 tighten-only routes tokenless, 44 routes 401, 403 kept) |
+| 01-19 T2 | STAB-08 | `bunx playwright test e2e/kill-controls.pw.ts` (a tab without a session halts, cannot reset; both projects) |
+| 01-20 T1-T2 | STAB-01 | `bun run test:e2e` twice, 0 failed, 0 flaky; 11 `waitForHealth(` call sites; no retries in playwright.config.ts |
+| 01-21 T1 | STAB-07 | local `gitleaks git .` exit 0 + planted 64-hex `gitleaks dir` exit 3 |
+| 01-21 T2 | STAB-01, STAB-02 | `bun run check` and Workbench `bun test ./test` under the 8.3 TEMP, no override |
+| 01-21 T3 | STAB-02 | no TEMP/TMP write in ci.yml; `bun run test:e2e` under the 8.3 TEMP |
+| 01-22 T1 | STAB-06 | `bun test ./tests/stage-a-null-calibration.test.ts ./tests/stage-a-null-diagnosis.test.ts` |
+| 01-22 T2 | STAB-06 | discover `-p "test_protocol_pins.py"` and `-p "test_null_calibration_sources.py"`; `loadPlan` on the committed plan |
+| 01-23 T1 | STAB-01 | `bun test ./tests/lighter-btc-candle-recorder.test.ts` (retry, rethrow identity, ordering) |
+| 01-23 T2 | STAB-01 | `bun test ./tests/lighter-foundation-gate.test.ts` + uptill.txt grep |
+| 01-24 T1-T2 | STAB-01, STAB-02, STAB-07 | `gh run list --workflow "Verify terminal"`: success on attempt 1 for two consecutive pushes; Null calibration push run success |
 
 
 
