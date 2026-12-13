@@ -240,3 +240,19 @@ unrelated PR (see "Null calibration" above).
 
 To inspect the settings:
 `gh api repos/vishal360/a-bot-and-a-dream/branches/main/protection`.
+
+**Probe PR (2026-12-13).** PR #1, https://github.com/vishal360/a-bot-and-a-dream/pull/1, came
+from the throwaway branch `gsd/phase-01-merge-probe` (head `76e1565`). It added
+`tests/zz-merge-probe.test.ts`, one test that expects 1 to be 2. The push and pull_request events
+each ran "Verify terminal" (runs 49049907865 and 49049912112), with these results:
+
+| Check | Conclusion (both runs) | Cause |
+|---|---|---|
+| `suites (ubuntu-latest)` | FAILURE | root suite: 1273 pass, 1 fail (`deliberate merge-blocking probe`) |
+| `suites (windows-latest)` | FAILURE | root suite: 1274 pass, 1 fail (`deliberate merge-blocking probe`) |
+| `secret-scan` | SUCCESS | |
+
+`gh pr view 1 --json mergeStateStatus` reported `BLOCKED` (with `mergeable` `MERGEABLE`, so there
+was no conflict and the failing required checks were the only blocker). The PR was closed without
+merging (`CLOSED unmerged`). The branch was deleted on origin and locally, and
+`tests/zz-merge-probe.test.ts` never reached `main`.
