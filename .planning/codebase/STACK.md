@@ -50,11 +50,9 @@
 - `@types/bun ^1.3.0` - Bun typings.
 - `vite ^7.0.0`, `typescript ^5.9.0`, `@playwright/test ^1.64.0` - dev tooling.
 
-**Python research (`research/requirements.txt`):**
-- `arch>=7,<9` - volatility/statistics models.
-- `numpy>=1.26`, `scipy>=1.11` - numerics.
-- `quantstats==0.0.86` (`research/requirements-reporting.txt`, includes `-r requirements.txt`) - reporting.
-- Imported but not pinned in the requirements files: `duckdb` (about 24 scripts, Parquet/depth analysis), `pandas`, `nautilus_trader` (IOC/execution mechanics scripts and `scripts/btc-nautilus-ioc-mechanics.ts`). Install and pin before relying on them.
+**Python research (`research/pyproject.toml` and `research/uv.lock`)**
+- Python 3.12 with `arch`, NumPy, SciPy, DuckDB, pandas, statsmodels and `nautilus_trader` locked by uv.
+- The optional reporting group includes `quantstats==0.0.86`.
 
 **Infrastructure:**
 - SQLite via `bun:sqlite`: `data/terminal.sqlite` (`src/store.ts`), `data/paper-release-records.sqlite`, plus per-job/evidence SQLite files; LangGraph SQLite checkpointer in `research/workbench/src/checkpointer.ts`.
@@ -80,8 +78,8 @@
 - Run: `bun install --frozen-lockfile`, `bun run check`, `bun start`; open `http://127.0.0.1:3000`.
 
 **Production:**
-- No hosted production. The terminal is a local, unauthenticated, loopback-only, paper-only control plane (`Dockerfile` comment: do not publish to a network). Optional Azure Linux VM runs the BTC archive observer and watchdog (`scripts/azure/`).
-- CI: GitHub Actions `.github/workflows/ci.yml` (`ubuntu-latest`, Bun 1.4.4, `bun install --frozen-lockfile`, `npm ci` in `research/workbench`, `bun run check`).
+- No hosted production. The terminal is a local, loopback-only paper control plane with operator sessions (`Dockerfile` comment: do not publish to a network). Optional Azure Linux VM runs the BTC archive observer and watchdog (`scripts/azure/`).
+- GitHub Actions runs `.github/workflows/ci.yml` on `ubuntu-latest` and `windows-latest` with Bun 1.4.4, locked uv, root and workbench tests, Python suites and Edge. Gitleaks runs separately.
 
 ## Out of Scope Data
 

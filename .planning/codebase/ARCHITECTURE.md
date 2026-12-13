@@ -90,7 +90,7 @@ engine  Manager  Runtime  jobs +    (vault,     actions/view
 - Depends on: `/api/*` only. Backend stays authoritative.
 
 **Control plane:**
-- Location: `src/server.ts`. Checks Host header, requires same-origin `Origin` and JSON content-type for POST, bearer token for `/api/ingest/*`, 12 MiB body cap, CSP headers, path-contained static serving from `dist/`.
+- Location: `src/server.ts`. Checks Host header, checks `Origin` and JSON content type for dashboard POSTs, verifies operator sessions for protected actions, uses a separate bearer token for `/api/ingest/*`, 12 MiB body cap, CSP headers, path-contained static serving from `dist/`.
 
 **Services:** `src/*.ts` classes listed above. Depend on `Store` and feed.
 
@@ -202,7 +202,7 @@ engine  Manager  Runtime  jobs +    (vault,     actions/view
 
 **Logging:** `console.error` / `console.log`; `store.audit(action, detail)`; `DecisionJournal`.
 **Validation:** strict key-set and regex checks, sha256 regex `^[a-f0-9]{64}$`, `strictJsonParse`.
-**Authentication:** loopback + Host/Origin checks; ingestion bearer token (`operations.authorized`); Telegram alerts via `src/alerts.ts`.
+**Authentication:** loopback + Host/Origin checks, digest-verified operator sessions, single-use launcher bootstrap, ingestion bearer token (`operations.authorized`); Telegram alerts via `src/alerts.ts`.
 
 ---
 

@@ -28,13 +28,13 @@ ALGORY is an automatic trading terminal that trades Lighter perpetuals. Lighter 
 - Python 3 - research and statistics workers in `research/*.py` (about 100 scripts: `btc_trial_statistics.py`, `btc_execution_cost_envelope.py`, `collect_lighter_free_depth.py`, `item43_*.py`, `verify_*.py`), plus Azure VM helpers in `scripts/azure/*.py` (stdlib only: `acceptance_dashboard.py`, `watchdog_ssh.py`, `btc_archive_monitor.py`). Tests use `unittest`.
 - PowerShell - Windows operations in `scripts/*.ps1` (`start-terminal.ps1`, `stop-terminal.ps1`, `publish.ps1`, `run-24h*.ps1`, `mirror-archive-to-drive.ps1`, `register-acceptance-task.ps1`, `set-telegram.ps1`); launchers `Dashboard.cmd`, `START-CLOUD-ACCEPTANCE.cmd`.
 ## Runtime
-- Bun 1.4.4 (CI `.github/workflows/ci.yml` uses `bun-version: '1.4.4'`; `Dockerfile` uses `oven/bun:1.4.2`; README says tested with 1.4.2). Server is run directly by Bun (`bun run src/server.ts`), no Node build step for the backend.
+- Bun 1.4.4 everywhere it is pinned: CI `.github/workflows/ci.yml` (`bun-version: '1.4.4'`), `Dockerfile` (`oven/bun:1.4.4`) and README ("tested with 1.4.4"). Server is run directly by Bun (`bun run src/server.ts`), no Node build step for the backend.
 - Node APIs via `node:` imports (`node:crypto`, `node:fs`) under Bun. Bun built-ins: `Bun.serve`, `Bun.spawn`, `Bun.which`, `bun:sqlite` (`new Database(...)` in `src/store.ts`).
 - Python interpreter for research: venv at `research/.venv` (git-ignored); `ALGORY_RESEARCH_PYTHON` overrides, otherwise `Bun.which('python')` (`src/btc-statistics-worker.ts`).
 - Browser target for e2e: Microsoft Edge (`channel: 'msedge'`).
 - Bun (root): lockfile `bun.lock` present; install with `bun install --frozen-lockfile`.
 - npm (sub-project `research/workbench/`): `package-lock.json` present; CI runs `npm ci` there. It is also run with Bun (`bun run src/cli.ts`).
-- pip: `research/requirements.txt`, `research/requirements-reporting.txt`.
+- uv: `research/pyproject.toml` + `research/uv.lock` (authoritative; `uv sync --project research --locked --group reporting`). `research/requirements.txt` and `research/requirements-reporting.txt` stay byte-identical because their bytes are hashed into engine identities.
 ## Frameworks
 - React `^19.0.0` / react-dom `^19.0.0` - only runtime dependencies of the root `package.json`.
 - Bun HTTP server (`Bun.serve` in `src/server.ts`) - JSON API plus static serving of `dist/`; no web framework.
@@ -50,10 +50,8 @@ ALGORY is an automatic trading terminal that trades Lighter perpetuals. Lighter 
 - `react`, `react-dom` `^19.0.0` - UI.
 - `@types/bun ^1.3.0` - Bun typings.
 - `vite ^7.0.0`, `typescript ^5.9.0`, `@playwright/test ^1.64.0` - dev tooling.
-- `arch>=7,<9` - volatility/statistics models.
-- `numpy>=1.26`, `scipy>=1.11` - numerics.
-- `quantstats==0.0.86` (`research/requirements-reporting.txt`, includes `-r requirements.txt`) - reporting.
-- Imported but not pinned in the requirements files: `duckdb` (about 24 scripts, Parquet/depth analysis), `pandas`, `nautilus_trader` (IOC/execution mechanics scripts and `scripts/btc-nautilus-ioc-mechanics.ts`). Install and pin before relying on them.
+- Python 3.12 with `arch`, NumPy, SciPy, DuckDB, pandas, statsmodels and `nautilus_trader` locked by uv.
+- The optional reporting group includes `quantstats==0.0.86`.
 - SQLite via `bun:sqlite`: `data/terminal.sqlite` (`src/store.ts`), `data/paper-release-records.sqlite`, plus per-job/evidence SQLite files; LangGraph SQLite checkpointer in `research/workbench/src/checkpointer.ts`.
 - External CLI `rclone` for archive mirroring (`src/rclone-verification.ts`).
 - `git` (Git Credential Manager) used by `scripts/publish.ts`.
@@ -67,8 +65,8 @@ ALGORY is an automatic trading terminal that trades Lighter perpetuals. Lighter 
 ## Platform Requirements
 - Windows 11 primary (PowerShell scripts, Edge for Playwright, Task Scheduler registration); Bun 1.4.x; Python venv in `research/.venv` for research lanes; optional `rclone`, `ssh`, `git`.
 - Run: `bun install --frozen-lockfile`, `bun run check`, `bun start`; open `http://127.0.0.1:3000`.
-- No hosted production. The terminal is a local, unauthenticated, loopback-only, paper-only control plane (`Dockerfile` comment: do not publish to a network). Optional Azure Linux VM runs the BTC archive observer and watchdog (`scripts/azure/`).
-- CI: GitHub Actions `.github/workflows/ci.yml` (`ubuntu-latest`, Bun 1.4.4, `bun install --frozen-lockfile`, `npm ci` in `research/workbench`, `bun run check`).
+- No hosted production. The terminal is a local, loopback-only paper control plane with operator sessions (`Dockerfile` comment: do not publish to a network). Optional Azure Linux VM runs the BTC archive observer and watchdog (`scripts/azure/`).
+- GitHub Actions runs `.github/workflows/ci.yml` on `ubuntu-latest` and `windows-latest` with Bun 1.4.4, locked uv, root and workbench tests, Python suites and Edge. Gitleaks runs separately.
 ## Out of Scope Data
 - `data/` holds large mostly git-ignored evidence (receipts, Parquet, SQLite, archived `reproduction-checkout` copies). Not mapped here. Root-level `scratch-*`, `.tmp`, `recovery-audit`, `test-results`, `playwright-report`, `dist` are working or generated directories.
 <!-- GSD:stack-end -->
@@ -166,7 +164,7 @@ ALGORY is an automatic trading terminal that trades Lighter perpetuals. Lighter 
 ## Layers
 - Location: `src/web/`; entry `src/web/main.tsx` renders `App` with page groups Desk, Research, Operations; panels are default-exported components (`FleetConsole`, `AgentsConsole`, `CommandCenter`, `ResearchLab`, `OperationsConsole`).
 - Depends on: `/api/*` only. Backend stays authoritative.
-- Location: `src/server.ts`. Checks Host header, requires same-origin `Origin` and JSON content-type for POST, bearer token for `/api/ingest/*`, 12 MiB body cap, CSP headers, path-contained static serving from `dist/`.
+- Location: `src/server.ts`. Checks Host header, checks `Origin` and JSON content type for dashboard POSTs, verifies operator sessions for protected actions, uses a separate bearer token for `/api/ingest/*`, 12 MiB body cap, CSP headers, path-contained static serving from `dist/`.
 ## Persistence and SQLite Stores
 | Store | Owner | Tables / content |
 |-------|-------|------------------|
