@@ -4,6 +4,7 @@ import { cpSync, existsSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { operatorEnv, operatorUrl } from './operator';
+import { waitForHealth } from './server-ready';
 
 // Fixture-only dashboard job actions in an isolated temporary server directory (no preloaded
 // Workbench fixture): create a workspace, submit, duplicate submit, cancel, run, reconcile, retry and the
@@ -17,7 +18,7 @@ test('Workbench dashboard actions drive synthetic fixture jobs through the durab
   let child: ChildProcess | undefined;
   const start = async () => {
     child = spawn('bun', ['--preload', resolve('e2e/market-preload.ts'), resolve('src/server.ts')], { cwd: dir, env: operatorEnv({ ...process.env, PORT: String(port) }), stdio: ['ignore', 'ignore', 'ignore'] });
-    await expect.poll(async () => { try { return (await fetch(base + '/api/health')).status; } catch { return 0; } }).toBe(200);
+    await waitForHealth(base, child);
   };
   const stop = async () => {
     if (!child || child.exitCode !== null || child.signalCode !== null) return;

@@ -4,6 +4,7 @@ import { cpSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { operatorEnv, operatorHeader, operatorUrl } from './operator';
+import { waitForHealth } from './server-ready';
 
 test('pending reservations push to the browser and local cancellation wins without a fill', async ({ page }) => {
   const dir = mkdtempSync(join(realpathSync.native(tmpdir()), 'dream-cancel-browser-'));
@@ -15,7 +16,7 @@ test('pending reservations push to the browser and local cancellation wins witho
   const snapshot = async () => (await page.request.get(base + '/api/paper/session')).json();
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
   try {
-    await expect.poll(async () => { try { return (await fetch(base + '/api/health')).status; } catch { return 0; } }).toBe(200);
+    await waitForHealth(base, child);
     await page.goto(operatorUrl(base, '/'));
     await expect(page.getByText('Mainnet validated WebSocket', { exact: true })).toBeVisible();
     expect((await post('risk/allocation', { allocationPct: 50 })).ok()).toBe(true);

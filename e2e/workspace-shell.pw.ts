@@ -4,6 +4,7 @@ import { cpSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { operatorEnv, operatorUrl } from './operator';
+import { waitForHealth } from './server-ready';
 const destinations = ['Trading', 'Markets', 'Command center', 'Research Lab', 'Bot fleet', 'AI agents', 'Strategy & trade journal', 'Portfolio & risk', 'Connections & API', 'System & audit'];
 test('grouped workspace shell reaches every destination without viewport overflow', async ({ page }) => {
   const dir = mkdtempSync(join(realpathSync.native(tmpdir()), 'dream-shell-browser-'));
@@ -13,7 +14,7 @@ test('grouped workspace shell reaches every destination without viewport overflo
   const errors: string[] = []; page.on('pageerror', e => errors.push(e.message));
   const fits = () => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
   try {
-    await expect.poll(async () => { try { return (await fetch(base + '/api/health')).status; } catch { return 0; } }).toBe(200);
+    await waitForHealth(base, child);
     await page.goto(operatorUrl(base, '/'));
     const nav = page.getByRole('navigation', { name: 'Main navigation', includeHidden: true }), picker = page.getByLabel('Go to workspace', { exact: true });
     const phone = (width: number) => width <= 700;
@@ -103,7 +104,7 @@ test('state polling recovers from errors and ignores a read begun before emergen
   let reads = 0;
   let halted = false;
   try {
-    await expect.poll(async () => { try { return (await fetch(base + '/api/health')).status; } catch { return 0; } }).toBe(200);
+    await waitForHealth(base, child);
     await page.clock.install();
     await page.route('**/api/state', async route => {
       reads++;

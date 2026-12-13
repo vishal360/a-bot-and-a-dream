@@ -4,6 +4,7 @@ import { cpSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { operatorEnv, operatorUrl } from './operator';
+import { waitForHealth } from './server-ready';
 
 test('BTC deployment stays parked with no qualified session in the normal Fleet workspace', async ({ page }) => {
   const dir = mkdtempSync(join(realpathSync.native(tmpdir()), 'fleet-deployment-browser-'));
@@ -16,9 +17,7 @@ test('BTC deployment stays parked with no qualified session in the normal Fleet 
   const writes: string[] = [];
   page.on('request', r => { if (r.method() === 'POST') writes.push(r.url()); });
   try {
-    await expect.poll(async () => {
-      try { return (await fetch(base + '/api/health')).status; } catch { return 0; }
-    }).toBe(200);
+    await waitForHealth(base, child);
     await page.goto(operatorUrl(base, '/'));
     const picker = page.getByLabel('Go to workspace', { exact: true });
     if (await picker.isVisible()) await picker.selectOption('Bot fleet');

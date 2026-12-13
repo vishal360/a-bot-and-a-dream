@@ -4,6 +4,7 @@ import { cpSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { operatorEnv, operatorHeader, operatorUrl } from './operator';
+import { waitForHealth } from './server-ready';
 
 test('fleet shows skipped, legacy and held decisions with their recorded evidence', async ({ page }) => {
   const dir = mkdtempSync(join(realpathSync.native(tmpdir()), 'dream-fleet-browser-'));
@@ -11,16 +12,10 @@ test('fleet shows skipped, legacy and held decisions with their recorded evidenc
   const port = 42000 + Math.floor(Math.random() * 10000);
   const base = `http://127.0.0.1:${port}`;
   const child = spawn('bun', ['--preload', resolve('e2e/market-preload.ts'), resolve('src/server.ts')], {
-    cwd: dir, env: operatorEnv({ ...process.env, PORT: String(port) }), stdio: ['ignore', 'ignore', 'pipe']
+    cwd: dir, env: operatorEnv({ ...process.env, PORT: String(port) }), stdio: 'ignore'
   });
-  let startupError = '';
-  child.on('error', error => { startupError = error.message; });
-  child.stderr?.on('data', chunk => { startupError = (startupError + chunk).slice(-2000); });
   try {
-    await expect.poll(async () => {
-      if (startupError) throw new Error(startupError);
-      try { return (await fetch(base + '/api/health')).status; } catch { return 0; }
-    }).toBe(200);
+    await waitForHealth(base, child);
     const post = async (path: string, data: object) => {
       const response = await page.request.post(base + '/api/fleet/' + path, { data, headers: { ...operatorHeader, Origin: base } });
       expect(response.ok(), await response.text()).toBe(true);

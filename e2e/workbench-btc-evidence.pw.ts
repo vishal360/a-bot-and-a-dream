@@ -4,6 +4,7 @@ import { appendFileSync, cpSync, mkdtempSync, realpathSync, rmSync } from 'node:
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { operatorEnv, operatorUrl } from './operator';
+import { waitForHealth } from './server-ready';
 
 test('Workbench reads sealed Lighter results beside the fixture controls', async ({ page }, testInfo) => {
   const directory = mkdtempSync(join(realpathSync.native(tmpdir()), 'algory-btc-workbench-ui-'));
@@ -17,7 +18,7 @@ test('Workbench reads sealed Lighter results beside the fixture controls', async
   const pageErrors: string[] = [];
   page.on('pageerror', e => pageErrors.push(e.message));
   try {
-    await expect.poll(async () => { try { return (await fetch(base + '/api/health')).status; } catch { return 0; } }).toBe(200);
+    await waitForHealth(base, child);
     await page.goto(operatorUrl(base, '/'));
     const picker = page.getByLabel('Go to workspace');
     if (await picker.isVisible()) await picker.selectOption('AI agents');

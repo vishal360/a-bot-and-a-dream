@@ -6,33 +6,25 @@ import { dirname, join, resolve } from 'node:path';
 import { BTC_RESEARCH_REPLAY_ANCHORS } from '../src/btc-research-replay';
 import { BTC_TRADE_FLOW_ANCHORS } from '../src/btc-trade-flow-evidence';
 import { operatorEnv, operatorHeader, operatorUrl } from './operator';
+import { waitForHealth } from './server-ready';
 test('tactical command center and guided research use real jobs without fictitious live approval', async ({ page }, testInfo) => {
   const dir = mkdtempSync(join(realpathSync.native(tmpdir()), 'dream-research-browser-'));
   cpSync(resolve('dist'), join(dir, 'dist'), { recursive: true });
-  const child: ChildProcess = spawn('bun', ['--preload', resolve('e2e/market-preload.ts'), resolve('src/server.ts')], { cwd: dir, env: operatorEnv({ ...process.env, PORT: '0' }), stdio: ['ignore', 'pipe', 'pipe'] });
+  const child: ChildProcess = spawn('bun', ['--preload', resolve('e2e/market-preload.ts'), resolve('src/server.ts')], { cwd: dir, env: operatorEnv({ ...process.env, PORT: '0' }), stdio: ['ignore', 'pipe', 'ignore'] });
   let base = '', startup = '';
   child.stdout!.on('data', (chunk: Buffer) => {
     if (base) return;
     startup = (startup + chunk.toString()).slice(-4096);
     base = /A Bot and a Dream: (http:\/\/127\.0\.0\.1:\d+)/.exec(startup)?.[1] ?? '';
   });
-  let stderr = '';
-  child.stderr!.on('data', (chunk: Buffer) => { stderr = (stderr + chunk.toString()).slice(-4096); });
   const errors: string[] = []; page.on('pageerror', e => errors.push(e.message));
   try {
-    try {
-      await expect.poll(async () => {
-        if (!base) return 0;
-        try { return (await fetch(base + '/api/health')).status; } catch { return 0; }
-      }).toBe(200);
-    } catch (error) {
-      throw new Error(`Research fixture server failed to start. Exit ${child.exitCode}. ${stderr || startup}`, { cause: error });
-    }
+    await waitForHealth(() => base || null, child);
     await page.goto(operatorUrl(base, '/'));
     // The launcher fragment is consumed before the first render and never stays in the address bar.
     await expect.poll(() => page.url().includes('#operator=')).toBe(false);
-    // A same-origin JSON POST without the operator header is refused even inside a real browser session.
-    expect((await page.request.post(base + '/api/halt', { data: {}, headers: { Origin: base } })).status()).toBe(401);
+    // Same-origin reset still requires the operator header even inside a real browser session.
+    expect((await page.request.post(base + '/api/reset', { data: { confirm: 'RESET' }, headers: { Origin: base } })).status()).toBe(401);
     // Phones navigate with the workspace picker; wider layouts use the grouped nav buttons.
     const go = async (name: string) => { const picker = page.getByLabel('Go to workspace', { exact: true }); if (await picker.isVisible()) await picker.selectOption(name); else await page.getByRole('button', { name, exact: true }).click(); };
     await page.getByText('Simulation assumptions & limitations', { exact: true }).click();

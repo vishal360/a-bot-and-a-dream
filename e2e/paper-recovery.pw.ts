@@ -4,6 +4,7 @@ import { cpSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:f
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { operatorEnv, operatorUrl } from './operator';
+import { waitForHealth } from './server-ready';
 
 test('baseline reconciliation restores manual activation and stale quotes survive reconnect', async ({ page }) => {
   const dir = mkdtempSync(join(realpathSync.native(tmpdir()), 'dream-recovery-browser-'));
@@ -14,7 +15,7 @@ test('baseline reconciliation restores manual activation and stale quotes surviv
   const snapshot = async () => (await page.request.get(base + '/api/paper/session')).json();
   const errors: string[] = []; page.on('pageerror', e => errors.push(e.message));
   try {
-    await expect.poll(async () => { try { return (await fetch(base + '/api/health')).status; } catch { return 0; } }).toBe(200);
+    await waitForHealth(base, child);
     await page.goto(operatorUrl(base, '/'));
     await expect(page.getByRole('button', { name: 'Reconcile paper baseline', exact: true })).toBeVisible();
     const baseline = (await snapshot()).riskDays.current;

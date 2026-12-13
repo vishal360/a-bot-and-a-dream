@@ -4,6 +4,7 @@ import { cpSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { operatorEnv, operatorHeader, operatorToken } from './operator';
+import { waitForHealth } from './server-ready';
 
 // Bootstrap fallback (plan 01-15, A3 failed): the launcher opens /?bootstrap=<one-time code> instead of #operator=.
 // Isolation: a fresh temporary cwd with a copy of dist; operator data is never touched.
@@ -18,10 +19,9 @@ test('a one-time ?bootstrap= code authorizes the page, leaves the address bar, a
   child.stdout!.on('data', (chunk: Buffer) => { output += chunk.toString(); if (!base) base = /A Bot and a Dream: (http:\/\/127\.0\.0\.1:\d+)/.exec(output)?.[1] ?? ''; });
   child.stderr!.on('data', (chunk: Buffer) => { output += chunk.toString(); });
   const errors: string[] = []; page.on('pageerror', e => errors.push(e.message));
-  page.on('dialog', dialog => void dialog.accept());
   const secrets: string[] = [operatorToken];
   try {
-    await expect.poll(async () => { if (!base) return 0; try { return (await fetch(base + '/api/health')).status; } catch { return 0; } }).toBe(200);
+    await waitForHealth(() => base || null, child);
     // Only a caller holding the operator token can mint a code.
     expect((await page.request.post(base + '/api/operator/bootstrap-code', { data: {}, headers: { Origin: base } })).status()).toBe(401);
     const minted = await page.request.post(base + '/api/operator/bootstrap-code', { data: {}, headers: { ...operatorHeader, Origin: base } });
@@ -42,11 +42,10 @@ test('a one-time ?bootstrap= code authorizes the page, leaves the address bar, a
     // The spent code is refused when replayed.
     const replay = await page.request.post(base + '/api/operator/bootstrap', { data: { code }, headers: { Origin: base } });
     expect(replay.status()).toBe(401);
-    // The redeemed browser token drives a real UI control: the halt latches without an operator-session error.
-    await page.getByRole('button', { name: '■ EMERGENCY HALT' }).click();
-    await expect(page.getByText('HALT LATCHED', { exact: true })).toBeVisible();
-    expect(await page.getByText('Operator session token required').count()).toBe(0);
-    await expect.poll(async () => (await (await page.request.get(base + '/api/state')).json()).halted).toBe(true);
+    // Halt only sets up the fixture. Reset requires a valid session even when any tab can halt.
+    expect((await page.request.post(base + '/api/halt', { data: {}, headers: { ...operatorHeader, Origin: base } })).status()).toBe(200);
+    const halted = async () => (await (await page.request.get(base + '/api/state')).json()).halted;
+    await expect.poll(halted).toBe(true);
     // Reopening the spent URL in a fresh tab loads read-only: the code is stripped and refused, nothing is stored.
     const reopened = await page.context().newPage();
     await reopened.goto(base + '/');
@@ -56,7 +55,18 @@ test('a one-time ?bootstrap= code authorizes the page, leaves the address bar, a
     await expect.poll(() => reopened.url().includes('bootstrap=')).toBe(false);
     await expect(reopened.getByText('EMERGENCY HALT LATCHED', { exact: false })).toBeVisible();
     expect(await reopened.evaluate(() => sessionStorage.getItem('algory.operator'))).toBeNull();
+    // Both tabs submit the same confirmation. Only the original tab can clear the latch.
+    const reset = async (tab: typeof page) => {
+      tab.once('dialog', dialog => void dialog.accept('RESET'));
+      const response = tab.waitForResponse(response => response.url() === base + '/api/reset');
+      await tab.getByRole('button', { name: 'Reset halt', exact: true }).click();
+      return (await response).status();
+    };
+    expect(await reset(reopened)).toBe(401);
+    await expect.poll(halted).toBe(true);
     await reopened.close();
+    expect(await reset(page)).toBe(200);
+    await expect.poll(halted).toBe(false);
     expect(errors).toEqual([]);
   } finally {
     if (child.exitCode === null) { const ended = new Promise<void>(r => child.once('exit', () => r())); child.kill(); await ended; }

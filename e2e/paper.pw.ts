@@ -4,6 +4,7 @@ import { cpSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { operatorEnv, operatorHeader, operatorUrl } from './operator';
+import { waitForHealth } from './server-ready';
 
 test('manual paper workflow persists, rejects unsafe orders and reduces while halted', async ({ page }, testInfo) => {
   const dir = mkdtempSync(join(realpathSync.native(tmpdir()), 'dream-browser-'));
@@ -14,7 +15,7 @@ test('manual paper workflow persists, rejects unsafe orders and reduces while ha
   const start = async () => {
     child = spawn('bun', ['--preload', resolve('e2e/market-preload.ts'), resolve('src/server.ts')], { cwd: dir, env: operatorEnv({ ...process.env, PORT: String(port), FLEET_EVIDENCE_FIXTURE: '1' }), stdio: ['ignore', 'pipe', 'pipe'] });
     child.stdout?.on('data', d => { logs += String(d); }); child.stderr?.on('data', d => { logs += String(d); });
-    await expect.poll(async () => { try { return (await fetch(base + '/api/health')).status; } catch { return 0; } }).toBe(200);
+    await waitForHealth(base, child);
   };
   const stop = async () => {
     if (!child || child.exitCode !== null || child.signalCode !== null) return;
