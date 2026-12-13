@@ -82,12 +82,46 @@ under `data/`, whose bytes are pinned.
   (with `sudo` on Linux).
 - `tests/dashboard-launcher.test.ts` runs only on Windows, so the Windows leg is the first place
   it runs in CI.
+- **pwsh 7 module path.** `run:` steps on the Windows runner use PowerShell 7, which sets
+  `PSModulePath` for its own modules. A Windows PowerShell 5.1 child (`powershell.exe`, as the
+  launcher uses) that inherits it can fail to load `Microsoft.PowerShell.Security` (`Get-Acl`,
+  `Set-Acl`, `ConvertTo-SecureString`). `Dashboard.cmd` never runs with that variable, so the
+  launcher test removes `PSModulePath` from the environment of its `powershell.exe` children.
 
-## Expected Playwright failures until plan 01-14
+## Playwright
 
-Since plan 01-03, every non-ingest POST needs the `X-Algory-Operator` session header. The e2e
-specs are updated in plan 01-14, so the Playwright step is expected to fail on both OSes until
-then. It is deliberately not `continue-on-error`. Plan 01-08 triages the first runs after 01-14.
+Since plan 01-03, every non-ingest POST needs the `X-Algory-Operator` session header. Plan 01-14
+moved the e2e specs to that flow, and the Playwright step passes on both OSes (24 tests across
+the desktop-edge and mobile-edge projects). It is deliberately not `continue-on-error`.
+
+## First green run (plan 01-08)
+
+- Run [49044635248](https://github.com/vishal360/a-bot-and-a-dream/actions/runs/49044635248) on
+  `main` at `dbac4d6`: all three checks concluded `success`.
+- Check names as GitHub reports them (`gh api repos/vishal360/a-bot-and-a-dream/commits/<sha>/check-runs --jq '.check_runs[].name'`):
+  `suites (ubuntu-latest)`, `suites (windows-latest)`, `secret-scan`.
+- Windows TEMP printed by the workflow: `TEMP=C:\Users\RUNNER~1\AppData\Local\Temp TMP=C:\Users\RUNNER~1\AppData\Local\Temp`
+  (the 8.3 short form). The Python suites passed under it.
+- Edge: already installed on both images ("Edge present" on Linux and Windows); no install ran.
+- Windows launcher test: reported `(pass) Windows launcher ...`, not skipped.
+- Counts in that run, Windows / Linux: Python research 164 / 164 (1 / 2 skipped), scripts/azure 38 / 38,
+  root Bun 1274 pass 20 skip / 1273 pass 21 skip, Workbench 85 pass 7 skip on both, Playwright 24 passed on both.
+- Failure probe: run [49045425940](https://github.com/vishal360/a-bot-and-a-dream/actions/runs/49045425940) on the throwaway branch `gsd/phase-01-failure-probe` (commit `ffaabe4`, one test expecting 1 to be 2). `suites (ubuntu-latest)` and `suites (windows-latest)` both concluded `failure` at the root suite step; the branch was then deleted on the remote and locally.
+
+Triage fixes, one line each (runs 49037962941 to 49042969293):
+
+- `ea5b8b4` Python unittest (research), both OSes: `item66_shadow_priced_uncertainty.py` spawned the
+  operator machine's `../.tools` Bun path; it now falls back to the Bun on PATH, like the unpriced module.
+- `3dcbc55` launcher test, Windows: a cold Start hands its inherited stdout/stderr pipes to the
+  long-lived server, so `Bun.spawnSync` waited for its 60 s timeout. Launcher output now goes to files.
+- `7929321` candle recorder, Windows flake: `renameSync` onto the heartbeat failed with `EPERM` for up
+  to about 1.4 s after the first heartbeat was published by link + unlink. The rename now retries only
+  that Windows sharing error on a regular-file target, for at most 3 s.
+- `d1417cc`, `178d9ac` launcher test cleanup: a bounded `EBUSY` wait, then diagnostics naming the files
+  and processes left in the fixture root. They showed a cold Start that spawned the server but never
+  wrote `owner.json`.
+- `dbac4d6` launcher test, Windows: removes the pwsh 7 `PSModulePath` for its `powershell.exe` children
+  (see "Windows facts"), and cleanup no longer hides the first assertion failure.
 
 ## Action pinning
 
