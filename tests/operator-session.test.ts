@@ -21,6 +21,14 @@ test('a session without a supplied token generates a 43-character base64url toke
 
 const digest = (token: string) => createHash('sha256').update(token, 'utf8').digest('hex');
 
+test('a configured digest cannot authorize a weak or malformed operator token', () => {
+  for (const weak of ['a', 'ab'.repeat(32), '0123456789abcdef'.repeat(3), 'invalid!'.repeat(8), 'abcXYZ01234567'.repeat(3)]) {
+    const session = createOperatorSession({ ALGORY_OPERATOR_TOKEN_SHA256: digest(weak) });
+    expect(session.verify(weak)).toBe(false);
+  }
+});
+
+
 test('a supplied digest authenticates only its original token', () => {
   for (const token of [randomBytes(32).toString('base64url'), randomBytes(32).toString('hex')]) {
     const env = { ALGORY_OPERATOR_TOKEN_SHA256: digest(token), OTHER: 'kept' };

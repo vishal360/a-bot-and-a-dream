@@ -9,6 +9,13 @@ const ENV_KEY = 'ALGORY_OPERATOR_TOKEN';
 const DIGEST_ENV_KEY = 'ALGORY_OPERATOR_TOKEN_SHA256';
 const MAX_TOKEN_CHARS = 256;
 
+// A startup digest conceals the original length and alphabet. Enforce the same
+// minimum strength when the candidate is presented, even if its hash matches.
+function acceptableOperatorToken(token: string) {
+  if (token.length > MAX_TOKEN_CHARS || !/^[A-Za-z0-9_-]+$/.test(token) || new Set(token).size < 10) return false;
+  return /^[0-9a-fA-F]+$/.test(token) ? token.length >= 64 : token.length >= 43;
+}
+
 const NOT_SHOWN = `Operator session: token not shown because stdout is not a terminal. Start the dashboard with the launcher (Dashboard.cmd) or set ${DIGEST_ENV_KEY}.`;
 const ALREADY_SHOWN = 'Operator session: token already shown once; restart the server for a new operator session.';
 const SUPPLIED = 'Operator session: launcher-supplied token in use';
@@ -88,7 +95,7 @@ export function createOperatorSession(env: Record<string, string | undefined> = 
   return {
     source,
     verify(header) {
-      if (typeof header !== 'string' || header.length === 0 || header.length > MAX_TOKEN_CHARS) return false;
+      if (typeof header !== 'string' || !acceptableOperatorToken(header)) return false;
       const candidate = digest(header);
       let ok = timingSafeEqual(candidate, expected);
       for (const browser of browserTokens) ok = timingSafeEqual(candidate, browser) || ok;
