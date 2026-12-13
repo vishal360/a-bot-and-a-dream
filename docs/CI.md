@@ -155,7 +155,63 @@ workflow variables add a second layer. CI holds no LangSmith or Gemini credentia
 
 ## Null calibration
 
-To be filled in by plan 01-12.
+First successful run on main: run 49047718086,
+https://github.com/vishal360/a-bot-and-a-dream/actions/runs/49047718086 (push of `6b406ee`). The
+workflow is `.github/workflows/null-calibration.yml` ("Null calibration"). It runs the Stage A gate
+in force over 200 synthetic null families for each of the three null processes (`iid`,
+`dependent-residual`, `volatility-regimes`). It fails if any process has more than 10/200 false
+passes.
+
+**Gate in force.** The workflow reads `gateInForce` from
+`research/stage_a_null_calibration_decision.json` with `jq` at run time instead of hardcoding it.
+Today that is decision `no-gate-change`, gate `base`, seed set `measurement` (family indexes of
+the pre-registered measurement set). If the decision file ever sets `inflation`, the shard step
+fails closed, because the harness only implements the base gate.
+
+**Triggers and why.** The cadence is `path-filtered-nightly`, the pre-registered rule for a run
+longer than about 10 minutes. Plan 01-09 measured 8,406,495 ms of summed computeMs (140.1 min,
+23.5 min wall time with six local shards). The workflow runs on:
+
+- `push` to `main` and `pull_request`, both with the same paths filter: `src/btc-stage-a.ts`,
+  `src/btc-stage-a-*.ts`, `src/btc-trial-decision.ts`, `src/btc-statistics-worker.ts`,
+  `src/btc-statistics-input.ts`, `src/btc-hourly-breakout.ts`, `src/btc-history-schedule.ts`,
+  `src/paper-math.ts`, `research/btc_trial_statistics.py`, `research/pyproject.toml`,
+  `research/uv.lock`, `research/stage_a_null_calibration_*.json`, `scripts/stage-a-null-*.ts` and
+  the workflow file itself. Keep the two lists identical.
+- `schedule` nightly at 03:17 UTC (`17 3 * * *`).
+- `workflow_dispatch`.
+
+**Jobs.** `shard` is a 12-way matrix (`fail-fast: false`, 40 min timeout). The count is
+ceil(8,406,495 ms / 8 min) = 18, capped at the plan's maximum of 12. Each shard syncs the locked
+research venv, points `ALGORY_RESEARCH_PYTHON` at it, and runs
+`stage-a-null-calibration.ts run --shard i/12`. It uploads `shard-i.json` even when the shard exits
+1, so the receipt can still be written. `null-calibration` (the check name) waits for all shards,
+merges them, and always uploads `receipt.json` as artifact `null-calibration-receipt` (90-day
+retention). The merge exits 1 when any process exceeds 10/200 and 2 when it refuses missing,
+overlapping or inconsistent shards. Either exit fails the job.
+
+**First run.** Wall time was 4.2 min (251,651 ms). Summed computeMs was 2,330,249 ms (38.8 min).
+Linux runners with one shard each are faster than the six-way-contended Windows measurement.
+Receipt runtime: Bun 1.4.4, linux, Python 3.12.16, arch 8.0.0, numpy 2.5.5.
+
+| Process | Families | False passes | Wilson 95% | Accepted (max 10) |
+|---|---|---|---|---|
+| `iid` | 200 | 0 | 0 to 0.0188 | yes |
+| `dependent-residual` | 200 | 0 | 0 to 0.0188 | yes |
+| `volatility-regimes` | 200 | 1 (family 129, `btc-hourly-failed-auction-v1`) | 0.0009 to 0.0278 | yes |
+
+All 600 receipt rows are byte-identical to the Windows rows in
+`research/stage_a_null_calibration_measurement_receipt.json`, so the gate result reproduces
+across operating systems.
+
+**Run it manually.** A `workflow_dispatch` run on the same commit (run 49048206321) also concluded
+success. Use `gh workflow run "Null calibration" --ref main`, then
+`gh run watch <id> --exit-status` and `gh run download <id> -n null-calibration-receipt`.
+
+**Required check: no.** GitHub leaves a required check pending forever when a paths filter skips
+the workflow, which would block every unrelated PR. The required checks stay `secret-scan`,
+`suites (ubuntu-latest)` and `suites (windows-latest)`. A calibration regression fails the
+workflow on the matching push or PR and in the nightly run.
 
 ## Branch protection
 
