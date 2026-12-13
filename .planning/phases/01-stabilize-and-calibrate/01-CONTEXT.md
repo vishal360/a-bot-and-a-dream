@@ -48,7 +48,7 @@ It also requires a per-session operator token for every state-changing server en
 ### Phase 1 closure decisions (2026-12-13)
 
 - The operator accepts digest isolation for the single frozen ResearchJobs Worker in `src/research-jobs.ts`. This supersedes the explicit environment requirement for that site only. The server must refuse a plaintext startup variable. Real Worker, child and nested-child probes must continue proving plaintext absence, and a digest presented as a credential must fail authentication.
-- The operator explicitly authorized the local same-origin JSON emergency controls. Reset, enabling, orders and risk changes stay protected. Legacy flatten stays disabled pending the dedicated implementation. Automatic approval review still blocked the edit.
+- The operator explicitly authorized the local same-origin JSON emergency controls. Reset, enabling, orders and risk changes stay protected. Legacy flatten stays disabled pending the dedicated implementation. After the operator exited Auto mode and requested continuation, the change was applied. Desktop and mobile Edge both confirmed that a tab without a session can halt and cannot reset.
 - The operator authorized fast-forward publication to main and verification of the matching GitHub workflows after the local checks and secret scan pass. Do not publish failing work. Pause after Phase 1.
 
 ### Operator decisions after phase review (2026-12-13)

@@ -16,7 +16,7 @@
 - [x] **STAB-05**: Python is 3.12 with a hashed `uv` lockfile. It pins `arch==8.0.0`, `duckdb==1.5.6`, `pandas<3`, statsmodels and nautilus_trader. A fresh clone reproduces the research environment with one command.
 - [x] **STAB-06**: A null-calibration job runs in CI. Across 200 synthetic null families, the Stage A gate's false-pass rate is at or below 5%. The current 14.5–17.5% excess is diagnosed and fixed.
 - [x] **STAB-07**: CI runs a secret scan and fails on any committed key, token or private key.
-- [x] **STAB-08**: Every state-changing server endpoint requires a per-session operator token. Unauthenticated HTTP calls cannot arm, halt, flatten or change limits.
+- [x] **STAB-08**: The dashboard's tighten-only kill controls allow same-origin JSON requests to halt, pause, disable automation or lock agents without a session. Reset, resume, enabling, orders, cancellations, risk changes and all other dashboard mutations require an operator token. Bootstrap redemption requires its one-use code. Ingestion retains independent bearer authentication. Legacy flatten remains disabled pending RISK-06.
 
 ### Venue Interface (VENUE)
 

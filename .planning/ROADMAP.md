@@ -46,7 +46,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 
 ### Phase 1: Stabilize and Calibrate
 
-**Goal**: Every push is tested across all four suites on Linux and Windows from a pinned, reproducible environment, the Stage A gate passes no more than 5% of null families, and no state-changing endpoint works without an operator session token.
+**Goal**: Every push is tested across all four suites on Linux and Windows from a pinned, reproducible environment, the Stage A gate passes no more than 5% of null families, and the operator can stop paper automation from an unsigned local tab while all risk-increasing actions remain protected.
 **Depends on**: Nothing (first phase)
 **Requirements**: STAB-01, STAB-02, STAB-03, STAB-04, STAB-05, STAB-06, STAB-07, STAB-08
 **Success Criteria** (what must be TRUE):
@@ -55,9 +55,9 @@ Decimal phases appear between their surrounding integers in numeric order.
   2. A fresh clone reproduces the research environment with one command from a hashed `uv` lockfile (Python 3.12, `arch==8.0.0`, `duckdb==1.5.6`, `pandas<3`, statsmodels, nautilus_trader), and Bun 1.4.4 is the version in CI, the Dockerfile and the README.
   3. The 3 previously failing Python research tests pass, and the protocol re-pin policy is written down in the repo.
   4. The CI null-calibration job over 200 synthetic null families reports a Stage A false-pass rate at or below 5%, and the cause of the old 14.5–17.5% excess is documented.
-  5. A planted test key fails the CI secret scan, and an HTTP call that tries to arm, halt, flatten or change limits without a valid session token is rejected.
+  5. A planted test key fails the CI secret scan. With JSON requests, tighten-only kill controls work from any same-origin tab without a session. Reset, enabling, orders and limit changes still require authentication. Cross-origin and non-JSON dashboard requests fail even with a valid session.
 
-**Plans**: 24 plans (16 original plans, 6 cleanup plans implemented, 2 open)
+**Plans**: 24 plans (16 original plans, 7 cleanup plans implemented, hosted verification pending)
 Plans:
 **Wave 1**
 
@@ -118,7 +118,7 @@ Plans:
 **Gap Wave 2** *(blocked on Gap Wave 1 completion)*
 
 - [x] 01-18-PLAN.md — Launchers hand over only the digest; stop the exact server when Start fails after spawn; launcher guide Bun note
-- [ ] 01-19-PLAN.md — Tighten-only kill controls (halt, Fleet disable/pause, agent disable/lock) work without a session; e2e: a tab without a session can halt but cannot reset
+- [x] 01-19-PLAN.md — Tighten-only kill controls (halt, Fleet disable/pause, agent disable/lock) work without a session; e2e: a tab without a session can halt but cannot reset
 
 **Gap Wave 3** *(blocked on Gap Wave 2 completion)*
 
@@ -411,7 +411,7 @@ Parallel opportunities (dependencies allow them): Phase 7 alongside Phases 5–6
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Stabilize and Calibrate | 22/24 | In Progress |  |
+| 1. Stabilize and Calibrate | 23/24 | In Progress |  |
 | 2. Venue Contract and Lighter Adapter | 0/TBD | Not started | - |
 | 3. Market-Agnostic Core | 0/TBD | Not started | - |
 | 4. Multi-Market Recording and Dataset Catalog | 0/TBD | Not started | - |

@@ -50,7 +50,7 @@ The planner fills in the task rows. The requirement-level map below comes from 0
 | STAB-06 | Real-gate null false-pass ≤ 5% (≤ 10/200) per null process | CI job | `bun scripts/stage-a-null-calibration.ts --plan research/stage_a_null_calibration_plan.json` | ❌ W0 | ⬜ pending |
 | STAB-06 | The fix never loosens the gate (new pass ⇒ old pass) | property | `bun test ./tests/btc-stage-a-calibrated-gate.test.ts` | ❌ W0 | ⬜ pending |
 | STAB-07 | A planted key fails the scan; the repo is clean | CI | planted-key self-test (expect exit 3), then `gitleaks git . --config .gitleaks.toml --gitleaks-ignore-path .gitleaksignore --exit-code 1` | ❌ W0 | ⬜ pending |
-| STAB-08 | Tokenless state-changing POST → 401; valid token → old behavior; ingest unaffected | integration | `bun test ./tests/http.test.ts ./tests/operator-session.test.ts` | partial | ⬜ pending |
+| STAB-08 | Same-origin JSON stops work without a session. Other mutations require authorization. Ingestion retains bearer auth. | integration | `bun test ./tests/http.test.ts ./tests/operator-session.test.ts ./tests/operator-session-http.test.ts` | ✅ | ✅ passed |
 | STAB-08 | The UI works with the token from the URL fragment | e2e | `bun run test:e2e` | ✅ | ⬜ pending |
 | STAB-08 | The launcher passes the token and reopens with it | integration | `bun test ./tests/dashboard-launcher.test.ts` | ✅ | ⬜ pending |
 
