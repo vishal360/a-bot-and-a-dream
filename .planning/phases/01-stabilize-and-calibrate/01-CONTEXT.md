@@ -45,6 +45,22 @@ It also requires a per-session operator token for every state-changing server en
 
   Working-tree bytes and every `PLAN_*` constant must stay byte-identical, which is verified by sha256 before and after. The fix must be proven with `research/test_protocol_pins.py` on fresh LF and `core.autocrlf=true` clones. No other `.gitattributes` line changes. It must land before plan 01-08.
 
+### Operator decisions after phase review (2026-12-13)
+The operator chose to fix all five review and verification items in a Phase 1 cleanup plan before Phase 2:
+1. **Token inheritance:** on Bun for Windows, `delete process.env.X` does not stop `Bun.spawn`/`spawnSync`/`new Worker` from inheriting the variable. Every child process and Worker the server starts must get an explicit env that excludes `ALGORY_OPERATOR_TOKEN`. A test must prove that a spawned child cannot see it.
+2. **Kill controls without a session:** safety-tightening kill controls (emergency halt, flatten, and any other action that can only reduce exposure) work from any same-origin tab without the operator token. Resetting a halt, resuming or enabling trading, opening positions and loosening limits still require the token. Origin and JSON checks still apply to every POST.
+3. **Flaky e2e readiness:** give the `/api/health` readiness polls an explicit, adequate timeout. Do not add Playwright retries.
+4. **Gitleaks allowlist:** narrow the `^[0-9a-f]{64}$` exception so a bare 64-hex private key is no longer exempt everywhere. Scope it to the known digest files, or use fingerprints. Extend the planted-key self-test with a 64-hex key, which must be caught.
+5. **Cleanups:**
+   - The calibration acceptance must check the family count (200) and the horizon.
+   - `stage-a-null-diagnosis --out-decision` must check the horizon and the source pins.
+   - Add the gate's imported modules, plus the generator and harness scripts, to the null-calibration path filter.
+   - Pin those modules without editing the pre-registered plan JSON. Its bytes and hash are part of the committed evidence. Record the extra LF pins in a separate tracked file, or in a dated `protocol_pin_ledger.json` entry checked by `research/test_protocol_pins.py`.
+   - Refresh the stale `CLAUDE.md` Bun/pip text through the GSD generator.
+   - Fix the stale `uptill.txt` references and the Bun note in `WINDOWS_LAUNCHER.md`.
+   - Make the root Bun tests resolve their scratch roots so they pass under an 8.3 short TEMP, then remove the CI long-path TEMP workaround.
+   - Fix the launcher leaving an unowned server when Start fails after spawning it.
+
 ### Claude's Discretion
 Implementation choices not listed above are at Claude's discretion: CI layout, scanner choice, uv project layout and token mechanism. Base them on the research, codebase conventions and the ROADMAP success criteria.
 
