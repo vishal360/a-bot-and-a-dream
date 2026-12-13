@@ -13,12 +13,30 @@ test('Workbench dashboard actions drive synthetic fixture jobs through the durab
   test.setTimeout(60000);
   const dir = mkdtempSync(join(realpathSync.native(tmpdir()), 'algory-workbench-ui-'));
   cpSync(resolve('dist'), join(dir, 'dist'), { recursive: true });
-  const port = 42000 + Math.floor(Math.random() * 10000), base = `http://127.0.0.1:${port}`;
   const pinned = existsSync(resolve('research/workbench/node_modules/@langchain/langgraph-checkpoint-sqlite/package.json'));
-  let child: ChildProcess | undefined;
+  let child: ChildProcess | undefined, base = '';
   const start = async () => {
-    child = spawn('bun', ['--preload', resolve('e2e/market-preload.ts'), resolve('src/server.ts')], { cwd: dir, env: operatorEnv({ ...process.env, PORT: String(port) }), stdio: ['ignore', 'ignore', 'ignore'] });
-    await waitForHealth(base, child);
+    // Ask the OS to bind a free port. Only reuse it for the same-origin reload after restart.
+    const port = base ? new URL(base).port : '0';
+    const server = child = spawn('bun', ['--preload', resolve('e2e/market-preload.ts'), resolve('src/server.ts')], {
+      cwd: dir, env: operatorEnv({ ...process.env, PORT: port }), stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    let banner = '', announced = '', diagnostic = '';
+    server.stdout.on('data', chunk => {
+      if (announced) return;
+      banner = (banner + chunk.toString()).slice(-4096);
+      announced = /A Bot and a Dream: (http:\/\/127\.0\.0\.1:\d+)\s/.exec(banner)?.[1] ?? '';
+    });
+    server.stderr.on('data', chunk => { diagnostic = (diagnostic + chunk.toString()).slice(-4096); });
+    try { await waitForHealth(() => announced || null, server); }
+    catch (error) {
+      // Never attach arbitrary child output or environment values to the browser report.
+      const category = /\b(EADDRINUSE|EACCES|EPERM|ENOENT|SQLITE_BUSY|SQLITE_CANTOPEN)\b/.exec(diagnostic)?.[1];
+      if (category) throw new Error(`Workbench fixture startup failed: ${category}`, { cause: error });
+      throw error;
+    }
+    if (base) expect(announced).toBe(base);
+    base = announced;
   };
   const stop = async () => {
     if (!child || child.exitCode !== null || child.signalCode !== null) return;
