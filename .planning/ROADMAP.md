@@ -95,7 +95,7 @@ Plans:
 
 **Wave 8** *(blocked on Wave 7 completion)*
 
-- [ ] 01-16-PLAN.md — Conditional: sealed Stage A report readers (workbench evidence, brief, review) accept the calibrated verdict
+- [x] 01-16-PLAN.md — Conditional: sealed Stage A report readers (workbench evidence, brief, review) accept the calibrated verdict
 
 **Wave 9** *(blocked on Wave 8 completion)*
 
@@ -392,7 +392,7 @@ Parallel opportunities (dependencies allow them): Phase 7 alongside Phases 5–6
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Stabilize and Calibrate | 13/16 | In Progress|  |
+| 1. Stabilize and Calibrate | 14/16 | In Progress|  |
 | 2. Venue Contract and Lighter Adapter | 0/TBD | Not started | - |
 | 3. Market-Agnostic Core | 0/TBD | Not started | - |
 | 4. Multi-Market Recording and Dataset Catalog | 0/TBD | Not started | - |
