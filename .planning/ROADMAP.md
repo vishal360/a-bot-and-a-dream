@@ -83,7 +83,7 @@ Plans:
 
 **Wave 5** *(blocked on Wave 4 completion)*
 
-- [ ] 01-08-PLAN.md — Push, first CI runs, cross-OS triage to green, failure probe
+- [x] 01-08-PLAN.md — Push, first CI runs, cross-OS triage to green, failure probe
 
 **Wave 6** *(blocked on Wave 5 completion)*
 
@@ -392,7 +392,7 @@ Parallel opportunities (dependencies allow them): Phase 7 alongside Phases 5–6
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Stabilize and Calibrate | 10/16 | In Progress|  |
+| 1. Stabilize and Calibrate | 11/16 | In Progress|  |
 | 2. Venue Contract and Lighter Adapter | 0/TBD | Not started | - |
 | 3. Market-Agnostic Core | 0/TBD | Not started | - |
 | 4. Multi-Market Recording and Dataset Catalog | 0/TBD | Not started | - |

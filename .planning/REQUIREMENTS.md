@@ -9,8 +9,8 @@
 
 ### Stabilization (STAB)
 
-- [ ] **STAB-01**: CI runs the root Bun suite, the Workbench suite, the Python unittest suite and the Playwright suite on every push. Any failure blocks merge.
-- [ ] **STAB-02**: CI includes a Windows job alongside Linux, because the operator's machine is Windows and path-safety checks differ there.
+- [x] **STAB-01**: CI runs the root Bun suite, the Workbench suite, the Python unittest suite and the Playwright suite on every push. Any failure blocks merge.
+- [x] **STAB-02**: CI includes a Windows job alongside Linux, because the operator's machine is Windows and path-safety checks differ there.
 - [x] **STAB-03**: The 3 failing Python research tests pass. Two have a path-alias cause in `collect_lighter_free_depth` and `combine_lighter_depth_archives`. One has a stale `src/btc-stage-a.ts` protocol pin in `item43_locked_replication`. The re-pin policy is documented.
 - [x] **STAB-04**: Bun is pinned to 1.4.4 everywhere: CI, Dockerfile and README.
 - [x] **STAB-05**: Python is 3.12 with a hashed `uv` lockfile. It pins `arch==8.0.0`, `duckdb==1.5.6`, `pandas<3`, statsmodels and nautilus_trader. A fresh clone reproduces the research environment with one command.
@@ -217,8 +217,8 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| STAB-01 | Phase 1 | Pending |
-| STAB-02 | Phase 1 | Pending |
+| STAB-01 | Phase 1 | Complete |
+| STAB-02 | Phase 1 | Complete |
 | STAB-03 | Phase 1 | Complete |
 | STAB-04 | Phase 1 | Complete |
 | STAB-05 | Phase 1 | Complete |

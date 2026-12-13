@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Completed 01-15-PLAN.md
-last_updated: "2026-12-12T22:51:55.004Z"
-last_activity: 2026-12-12
+stopped_at: Completed 01-08-PLAN.md
+last_updated: "2026-12-13T00:33:22.002Z"
+last_activity: 2026-12-13
 progress:
   total_phases: 18
   completed_phases: 0
   total_plans: 16
-  completed_plans: 10
+  completed_plans: 11
   percent: 0
 ---
 
@@ -26,11 +26,11 @@ See: .planning/PROJECT.md (updated 2026-12-12)
 ## Current Position
 
 Phase: 1 of 18 (Stabilize and Calibrate)
-Plan: 10 of 16 in current phase
+Plan: 11 of 16 in current phase
 Status: Ready to execute
-Last activity: 2026-12-12
+Last activity: 2026-12-13
 
-Progress: [██████░░░░] 63%
+Progress: [███████░░░] 69%
 
 ## Performance Metrics
 
@@ -62,6 +62,7 @@ Progress: [██████░░░░] 63%
 | Phase 01 P09 | 75min | 2 tasks | 5 files |
 | Phase 01 P05 | 40 min | 3 tasks | 8 files |
 | Phase 01 P15 | 23 min | 3 tasks | 14 files |
+| Phase 01 P08 | 100min | 2 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -97,6 +98,9 @@ Recent decisions affecting current work:
 - [Phase 01]: Bootstrap fallback (01-15): launchers open a one-time 60 s ?bootstrap= code minted with the operator token in a header; the page strips it and exchanges it once for a browser token; no #operator= URL is ever opened
 - [Phase 01]: Bootstrap codes never verify as operator tokens; if the launcher gets no well-formed code it opens the plain URL read-only with a message
 - [Phase 01]: Operator desktop check of the bootstrap flow passed 2026-12-13 (Brave via ShellExecute, port 3001); STAB-08 closed
+- [Phase 01]: CI check names for branch protection are suites (ubuntu-latest), suites (windows-latest) and secret-scan (first green run 49044635248 at dbac4d6)
+- [Phase 01]: Candle-recorder Windows flake fixed in the recorder: bounded win32 EPERM/EACCES/EBUSY retry of the atomic heartbeat rename onto a regular file, failing closed after 3 s
+- [Phase 01]: Launcher test drops the pwsh 7 PSModulePath for its powershell.exe children, matching how Dashboard.cmd runs
 
 ### Pending Todos
 
@@ -121,6 +125,6 @@ Items acknowledged and carried forward from previous milestone close:
 
 ## Session Continuity
 
-Last session: 2026-12-12T22:51:45.496Z
-Stopped at: Completed 01-15-PLAN.md
+Last session: 2026-12-13T00:33:21.995Z
+Stopped at: Completed 01-08-PLAN.md
 Resume file: None
