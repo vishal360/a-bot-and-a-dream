@@ -1,6 +1,14 @@
 import { test, expect } from 'bun:test';
 import { createHash, randomBytes } from 'node:crypto';
-import { createOperatorSession, withoutOperatorSecrets, OPERATOR_HEADER, OPERATOR_FRAGMENT_KEY } from '../src/operator-session';
+import { createOperatorSession, isTightenOnlyRoute, TIGHTEN_ONLY_ROUTES, withoutOperatorSecrets, OPERATOR_HEADER, OPERATOR_FRAGMENT_KEY } from '../src/operator-session';
+
+test('only exact single-purpose emergency paths bypass the session guard', () => {
+  expect(TIGHTEN_ONLY_ROUTES.size).toBe(5);
+  for (const route of ['halt', 'fleet/disable', 'fleet/pause', 'agents/disable', 'agents/lock']) expect(isTightenOnlyRoute('/api/' + route)).toBe(true);
+  for (const route of ['reset', 'command', 'paper/flatten', 'paper/cancel', 'paper/mainnet-order', 'fleet/start', 'agents/enable', 'halt/', 'HALT', 'halt?x=1', 'halt%2F']) {
+    expect(isTightenOnlyRoute('/api/' + route)).toBe(false);
+  }
+});
 
 // Tokens are generated at runtime; no token-shaped literal is committed.
 const fixedRandom = (bytes: Buffer) => (size: number) => { expect(size).toBe(32); return bytes; };

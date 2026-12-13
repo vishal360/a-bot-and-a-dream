@@ -1,6 +1,15 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 
-/** Request header that carries the operator session token on every state-changing POST. */
+/** Every accepted body must only tighten controls: latch openings, pause one bot,
+ * withdraw automation, or revoke agent promotion. Never include mixed commands,
+ * order entry or reset. Phase 6 flatten must prove it cannot open or reverse
+ * a position before its dedicated route can be added. */
+export const TIGHTEN_ONLY_ROUTES: ReadonlySet<string> = new Set([
+  '/api/halt', '/api/fleet/disable', '/api/fleet/pause', '/api/agents/disable', '/api/agents/lock',
+]);
+export const isTightenOnlyRoute = (pathname: string) => TIGHTEN_ONLY_ROUTES.has(pathname);
+
+/** Request header that carries the operator session token on protected dashboard POSTs. */
 export const OPERATOR_HEADER = 'x-algory-operator';
 /** URL fragment key used once to hand a generated token to the browser (`#operator=<token>`). */
 export const OPERATOR_FRAGMENT_KEY = 'operator';

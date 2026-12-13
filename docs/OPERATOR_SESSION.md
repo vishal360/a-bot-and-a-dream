@@ -1,12 +1,19 @@
 # Operator session token
 
-The terminal accepts state-changing requests only from a holder of the operator session token. This page describes what the token protects, how it reaches the browser and the local scripts, how the launcher stores it, and what it does not protect against.
+A local dashboard tab can stop paper automation even if its operator session has expired. It cannot restart it.
 
 ## What it protects
 
-- Every non-ingest `POST` to `/api/*` must carry the header `X-Algory-Operator: <token>`, in addition to the existing same-origin `Origin` and JSON content-type checks. Without it the server answers `401 Operator session token required` (`src/server.ts`, `src/operator-session.ts`).
-- `/api/ingest/*` keeps its own bearer token and does not use the operator token.
-- `GET` requests stay open and read-only. A browser without the token can watch the dashboard but cannot change anything.
+- Dashboard POSTs require an allowed loopback Host, matching Origin and `application/json`. A mismatch returns 403 even with a valid session.
+- Protected actions require `X-Algory-Operator: <token>` or return 401. This includes reset, enable, resume, starting a bot, orders, cancellation, risk changes and minting bootstrap codes. New routes are protected by default.
+- `/api/operator/bootstrap` requires a valid single-use code. `/api/ingest/*` retains its own bearer authentication. `GET` requests remain read-only.
+
+## Kill controls without a session
+
+- Without a session, `/api/halt` blocks new paper exposure, `/api/fleet/pause` pauses one bot, `/api/fleet/disable` and `/api/agents/disable` withdraw automation, and `/api/agents/lock` revokes promotion. `/api/command` accepts only a bounded, explicit `pause` without a session. The server dispatches that fixed action, never an arbitrary command.
+- **Halt leaves positions open.** Use halt to block new exposure. Pausing a Fleet bot or disabling Fleet also stops its strategy-driven exits, so monitor any open positions separately. The legacy `/api/paper/flatten` is disabled. Phase 6 must verify reduce-only flattening before it becomes an emergency control. No external broker is controlled here.
+
+A local program can forge browser headers and repeatedly pause or halt automation. The operator accepted that availability trade-off on 2026-12-13. Audit records show the action, not proof of who performed an unsigned halt. Keep the control plane bound to loopback.
 
 ## Lifecycle
 
@@ -40,7 +47,7 @@ Helper functions live in `scripts/operator-token.ps1` (`New-OperatorToken`, `Sav
 
 `Read-OperatorToken` returns the token only when the recorded process is alive, its start time matches, and that same process is listening on the port. In every other case it returns nothing, and the caller does not invent a token:
 
-- **Warm Start and Open** reuse the stored token for the running server to mint a fresh bootstrap code. If no token is available, or the server issues no code, they open the plain URL and say the browser is read-only until the dashboard is stopped and started from the launcher.
+- **Warm Start and Open** reuse the stored token for the running server to mint a fresh bootstrap code. If no token is available, or the server issues no code, they open the plain URL for viewing and emergency controls until the dashboard is stopped and started from the launcher.
 - **ABAD button** reuses the stored token when port 3000 is already running. If the server was started some other way, it opens nothing and asks the operator to stop it and press the button again.
 - **No launcher ever opens a fresh token the running server does not know.**
 
@@ -71,13 +78,13 @@ Implemented in plan 01-15.
 
 **Rules on the server** (`src/operator-session.ts`, `src/server.ts`):
 
-- `/api/operator/bootstrap` is the one POST that does not need the operator header. It runs after the `Origin` and JSON content-type check, so a cross-origin page still gets `403`. Its body is capped at 4 KiB.
+- `/api/operator/bootstrap` accepts a one-time code instead of the operator header. It runs after the `Origin` and JSON content-type check, so a cross-origin page still gets `403`. Its body is capped at 4 KiB.
 - A code works once and expires 60 seconds after minting. A code never passes the operator-token check by itself.
 - The server keeps at most 8 redeemed browser-token digests. Redeeming a ninth drops the oldest, and that tab gets `401` until the launcher's Open action gives it a new code.
 - The server never prints, logs or persists a code or a browser token. The startup banner is unchanged: the `#operator=` URL is printed only to an interactive terminal (plan 01-03), and a launcher start prints `Operator session: launcher-supplied token in use`.
 
 **Limits.**
 
-- A code left in browser history or on the browser's command line is already spent or expired. Opening that history entry again loads the dashboard read-only.
+- A code left in browser history or on the browser's command line is already spent or expired. Opening that history entry again permits viewing and emergency stops, not reset or other protected actions.
 - A process running as the same Windows user that can read the launcher's token can mint codes. This is the same residual risk as the token itself (see above).
 - The manual `bun start` path still uses the `#operator=` banner URL. If your browser drops the fragment, start the dashboard with the launcher instead.

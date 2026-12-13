@@ -40,7 +40,7 @@ $ok = $false
 try { Invoke-RestMethod -Uri 'http://127.0.0.1:3000/api/readiness' -ErrorAction Stop | Out-Null; $ok = $true } catch {}
 if ($ok) {
   $target = Get-BootstrapUrl -Url 'http://127.0.0.1:3000' -Token $token
-  if (!$target) { Start-Process 'http://127.0.0.1:3000'; & $say "The terminal is running, but it did not issue a one-time sign-in code, so the dashboard opened read-only. Press ABAD Stop and then this button again."; exit 1 }
+  if (!$target) { Start-Process 'http://127.0.0.1:3000'; & $say "The terminal is running, but it did not issue a one-time sign-in code, so only viewing and emergency stops are available. Press ABAD Stop and then this button again."; exit 1 }
   Start-Process $target
   & $say "The terminal is running.`nOpened the dashboard: http://127.0.0.1:3000`nRecording is on. Stop it anytime with the ABAD Stop shortcut."
 }

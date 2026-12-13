@@ -24,10 +24,10 @@ To choose another port, pass `-Port 3100` to the installer or control script. Th
 
 ## Operator session
 
-The launcher handles the [operator session](OPERATOR_SESSION.md) automatically. The current server requires a session to halt or reset paper openings.
+The launcher handles the [operator session](OPERATOR_SESSION.md) automatically. Even without a session, a local dashboard can halt new paper openings. Positions remain open. Reset and enabling automation require a session.
 
 - **Start (cold):** generates a fresh token, sends only its SHA-256 digest in `ALGORY_OPERATOR_TOKEN_SHA256` so a child cannot inherit a usable token, stores it DPAPI-encrypted in `data/dashboard-launcher/operator-token-<port>.json` (ACL limited to your Windows user, bound to that server process), and opens the browser already authorized through a one-time `?bootstrap=` code (the token itself never goes into a URL). The address bar loses the `?bootstrap=` part once the page has loaded. See `docs/OPERATOR_SESSION.md`, Bootstrap fallback.
-- **Start (warm) and Open Dashboard:** reuse the stored token for the same running server. If the launcher cannot read a token for that exact process, it opens the plain URL and reports: *Dashboard is running but its operator session is not available to this launcher; the browser is read-only. Stop and start the dashboard from the launcher to get an operator session.*
+- **Start (warm) and Open Dashboard:** reuse the stored token for the same running server. If the launcher cannot read a token for that exact process, it opens the plain URL and reports: *Dashboard is running but its operator session is not available to this launcher; only viewing and emergency stops are available. Stop and start the dashboard from the launcher to get an operator session.*
 - If storing the token or recording ownership fails, Start stops only its own server and removes its token record. A later readiness timeout leaves the managed server available to Stop.
 - **Stop Dashboard:** deletes the token file together with `owner.json`.
 - The token never appears in `stdout.log`, `stderr.log`, `owner.json`, Status output or the panel.

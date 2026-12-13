@@ -9,8 +9,8 @@ $Runtime = Join-Path $Root 'data\dashboard-launcher'
 $StateFile = Join-Path $Runtime 'owner.json'
 $Url = "http://127.0.0.1:$Port"
 . (Join-Path $PSScriptRoot 'operator-token.ps1')
-$ReadOnlyMessage = 'Dashboard is running but its operator session is not available to this launcher; the browser is read-only. Stop and start the dashboard from the launcher to get an operator session.'
-$NoCodeMessage = 'Dashboard is running but did not issue a one-time sign-in code to this launcher; the browser is read-only. Stop and start the dashboard from the launcher to get an operator session.'
+$ReadOnlyMessage = 'Dashboard is running but its operator session is not available to this launcher; only viewing and emergency stops are available. Stop and start the dashboard from the launcher to get an operator session.'
+$NoCodeMessage = 'Dashboard is running but did not issue a one-time sign-in code to this launcher; only viewing and emergency stops are available. Stop and start the dashboard from the launcher to get an operator session.'
 
 function Get-Owner {
     if (!(Test-Path -LiteralPath $StateFile)) { return $null }

@@ -37,7 +37,7 @@ import { readBtcDatasetCatalog } from './btc-dataset-catalog';
 import { readBtcResearchReplay } from './btc-research-replay';
 import { readBtcTradeFlowEvidence } from './btc-trade-flow-evidence';
 import { registeredFleetReplay, registeredLegacyBacktest } from './research-trial-lanes';
-import { createOperatorSession, OPERATOR_HEADER } from './operator-session';
+import { createOperatorSession, isTightenOnlyRoute, OPERATOR_HEADER } from './operator-session';
 // First statement: reads the operator token digest and removes both operator env keys before any service exists.
 const operatorSession = createOperatorSession();
 mkdirSync('data', { recursive: true });
@@ -149,9 +149,21 @@ const server = Bun.serve({
           return json({ error: 'Unknown ingestion endpoint' }, 404);
         }
         if (req.method === 'POST') {
-          if (![origin, `http://localhost:${port}`].includes(req.headers.get('origin') || '') || !req.headers.get('content-type')?.startsWith('application/json')) return json({ error: 'Same-origin JSON requests required' }, 403);
+          const mediaType = req.headers.get('content-type')?.split(';', 1)[0].trim().toLowerCase();
+          if (req.headers.get('origin') !== `http://${req.headers.get('host')}` || mediaType !== 'application/json') return json({ error: 'Same-origin JSON requests required' }, 403);
           if (url.pathname === '/api/operator/bootstrap') { const token = operatorSession.redeemBootstrapCode(((await readBoundedJson(req).catch(() => ({}))) as { code?: unknown } | null)?.code); return token ? json({ token }) : json({ error: 'Bootstrap code invalid or expired' }, 401); }
-          if (!operatorSession.verify(req.headers.get(OPERATOR_HEADER))) return json({ error: 'Operator session token required. Open the dashboard from the launcher to get an operator session.' }, 401);
+          if (!isTightenOnlyRoute(url.pathname) && !operatorSession.verify(req.headers.get(OPERATOR_HEADER))) {
+            // Never forward a caller-selected command to the dispatcher without a session.
+            if (url.pathname === '/api/command') {
+              const pause = await readBoundedJson(req).catch(() => null) as { action?: unknown; id?: unknown } | null;
+              if (pause?.action === 'pause' && typeof pause.id === 'string') {
+                // Preserve the stronger halted status until an authenticated reset.
+                if (!store.get('halted')) store.command(pause.id, 'pause');
+                return json({ ok: true });
+              }
+            }
+            return json({ error: 'Operator session token required. Open the dashboard from the launcher to get an operator session.' }, 401);
+          }
           // Synthetic Workbench fixture actions: bounded body (4 KiB), typed actions, fixed subprocess.
           if (url.pathname === '/api/agents/workbench/actions') {
             try { return json(await workbenchActions.execute(await readBoundedJson(req)), 200); }
