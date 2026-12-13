@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Completed 01-12-PLAN.md
-last_updated: "2026-12-13T01:01:21.446Z"
+stopped_at: Completed 01-13-PLAN.md
+last_updated: "2026-12-13T01:41:44.436Z"
 last_activity: 2026-12-13
 progress:
   total_phases: 18
   completed_phases: 0
   total_plans: 16
-  completed_plans: 15
+  completed_plans: 16
   percent: 0
 ---
 
@@ -26,11 +26,11 @@ See: .planning/PROJECT.md (updated 2026-12-12)
 ## Current Position
 
 Phase: 1 of 18 (Stabilize and Calibrate)
-Plan: 15 of 16 in current phase
+Plan: 16 of 16 in current phase
 Status: Ready to execute
 Last activity: 2026-12-13
 
-Progress: [█████████░] 94%
+Progress: [██████████] 100%
 
 ## Performance Metrics
 
@@ -67,6 +67,7 @@ Progress: [█████████░] 94%
 | Phase 01 P11 | 2min | 0 tasks | 1 files |
 | Phase 01 P16 | 2min | 0 tasks | 1 files |
 | Phase 01 P12 | 15min | 2 tasks | 2 files |
+| Phase 01 P13 | about 25 min | 2 tasks | 1 files |
 
 ## Accumulated Context
 
@@ -111,6 +112,9 @@ Recent decisions affecting current work:
 - [Phase 01]: Null calibration runs as 12 shards (ceil(8,406,495 ms / 8 min) = 18, capped at 12); first CI run wall 4.2 min, summed computeMs 2,330,249 ms
 - [Phase 01]: Null calibration is not a required check (path-filtered-nightly); regressions fail the matching push/PR run and the nightly run
 - [Phase 01]: Stage A base-gate null result reproduces across OS: all 600 Linux CI rows (run 49047718086) equal the Windows measurement rows
+- [Phase 01]: Phase 01: main requires secret-scan, suites (ubuntu-latest) and suites (windows-latest) (app 15368); strict false so a solo operator is never forced to rebase
+- [Phase 01]: Phase 01: branch protection keeps enforce_admins false per the operator; admins can push directly and override a blocked merge; force pushes and deletion of main are blocked
+- [Phase 01]: Phase 01: null-calibration is not a required check because its path filter would leave it pending forever on unrelated PRs
 
 ### Pending Todos
 
@@ -135,6 +139,6 @@ Items acknowledged and carried forward from previous milestone close:
 
 ## Session Continuity
 
-Last session: 2026-12-13T01:01:21.438Z
-Stopped at: Completed 01-12-PLAN.md
+Last session: 2026-12-13T01:41:05.828Z
+Stopped at: Completed 01-13-PLAN.md
 Resume file: None

@@ -103,7 +103,7 @@ Plans:
 
 **Wave 10** *(blocked on Wave 9 completion)*
 
-- [ ] 01-13-PLAN.md — Branch protection on main via gh, blocked-merge probe PR
+- [x] 01-13-PLAN.md — Branch protection on main via gh, blocked-merge probe PR
 
 **Research**: The calibration excess has a confirmed size but an unknown cause. Diagnose it before changing the gate. Research also suggests disabling LangSmith tracing here (not a tracked requirement).
 **Handoff notes**: Known issues are listed in `.planning/codebase/CONCERNS.md`. The failing tests are in `collect_lighter_free_depth`, `combine_lighter_depth_archives` (path alias) and `item43_locked_replication` (stale `src/btc-stage-a.ts` pin). CI today runs only `bun run check`.
@@ -392,7 +392,7 @@ Parallel opportunities (dependencies allow them): Phase 7 alongside Phases 5–6
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Stabilize and Calibrate | 15/16 | In Progress|  |
+| 1. Stabilize and Calibrate | 16/16 | In Progress|  |
 | 2. Venue Contract and Lighter Adapter | 0/TBD | Not started | - |
 | 3. Market-Agnostic Core | 0/TBD | Not started | - |
 | 4. Multi-Market Recording and Dataset Catalog | 0/TBD | Not started | - |
