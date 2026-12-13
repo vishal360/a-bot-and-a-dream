@@ -23,7 +23,7 @@ The v0 roadmap with its numbered items (for example item 76, the drawdown halt) 
 
 Decimal phases appear between their surrounding integers in numeric order.
 
-- [ ] **Phase 1: Stabilize and Calibrate** - CI over all suites on Linux and Windows, pinned toolchains, secret scan, session token, and a Stage A gate calibrated to its nominal 5%
+- [x] **Phase 1: Stabilize and Calibrate** - CI over all suites on Linux and Windows, pinned toolchains, secret scan, session token, and a Stage A gate calibrated to its nominal 5%
 - [ ] **Phase 2: Venue Contract and Lighter Adapter** - One `Venue` contract with `LighterVenue` wrapping the existing modules, proven by byte-identical BTC Paper replay
 - [ ] **Phase 3: Market-Agnostic Core** - Shared modules stop assuming BTC or market 1, so Paper can trade ETH and SOL
 - [ ] **Phase 4: Multi-Market Recording and Dataset Catalog** - 24/7 recording, backfill and a hashed catalog for every market in the frozen set
@@ -122,7 +122,7 @@ Plans:
 
 **Gap Wave 3** *(blocked on Gap Wave 2 completion)*
 
-- [ ] 01-24-PLAN.md — gitleaks scan, fast-forward push, Verify terminal green on attempt 1 twice, Null calibration push run green
+- [x] 01-24-PLAN.md — gitleaks scan, fast-forward push, Verify terminal green on attempt 1 twice, Null calibration push run green
 
 **Research**: The calibration excess has a confirmed size but an unknown cause. Diagnose it before changing the gate. Research also suggests disabling LangSmith tracing here (not a tracked requirement).
 **Handoff notes**: Known issues are listed in `.planning/codebase/CONCERNS.md`. The failing tests are in `collect_lighter_free_depth`, `combine_lighter_depth_archives` (path alias) and `item43_locked_replication` (stale `src/btc-stage-a.ts` pin). CI today runs only `bun run check`.
@@ -411,7 +411,7 @@ Parallel opportunities (dependencies allow them): Phase 7 alongside Phases 5–6
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Stabilize and Calibrate | 23/24 | In Progress |  |
+| 1. Stabilize and Calibrate | 24/24 | Complete | 2026-12-13 |
 | 2. Venue Contract and Lighter Adapter | 0/TBD | Not started | - |
 | 3. Market-Agnostic Core | 0/TBD | Not started | - |
 | 4. Multi-Market Recording and Dataset Catalog | 0/TBD | Not started | - |

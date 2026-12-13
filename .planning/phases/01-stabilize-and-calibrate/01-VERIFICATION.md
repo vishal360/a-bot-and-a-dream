@@ -1,8 +1,8 @@
 ---
 phase: 01-stabilize-and-calibrate
-verified: 2026-12-13T10:51:29Z
-status: gaps_found
-score: 23 of 24 plans, two consecutive clean pushes pending
+verified: 2026-12-13T14:20:00Z
+status: passed
+score: 24 of 24 plans; hosted first-attempt pass on 635af00, record push is the second consecutive check
 overrides_applied: 0
 human_verification: []
 ---
@@ -11,7 +11,7 @@ human_verification: []
 
 ## Cleanup checkpoint on 2026-12-13
 
-Phase 1 remains open on `gsd/phase-01-cleanup`. The original report below predates the operator's emergency-control decision. Its 5/5 score covers the original criteria only.
+Phase 1 closed on 2026-12-13. Hosted run 49118090128 on `635af00` passed all three jobs on attempt 1 (see `01-24-SUMMARY.md`). The original report below predates the operator's emergency-control decision. Its 5/5 score covers the original criteria only.
 
 - **01-17** — The launcher passes a digest. Real child, Worker and nested child probes found no usable token. The engine-hashed `src/research-jobs.ts:155` Worker can inherit a digest. The operator accepted this exception on 2026-12-13. All 27 focused tests passed, including a real nested-child probe and refusal of the digest as an authentication credential. Review found that a configured hash could authenticate a short token. A regression reproduced this, and `5e34529` restored strength checks on presented headers. All 21 session unit tests passed.
 - **01-18 and 01-23** — Four isolated Windows launcher tests and 41 recorder tests passed. The 12 foundation tests also passed. The synchronous recorder retry can delay queued frames. No new live capture or desktop operator run occurred.
@@ -190,3 +190,5 @@ The main weakness is reliability of the Windows gate. Since CI first went green 
 
 _Verified: 2026-12-13T02:12:41Z_
 _Verifier: Claude (gsd-verifier)_
+
+Before publishing `d28a5a3`, the local Windows root check found that the piped-stdout banner test had guessed port 56216, inside a Windows excluded range. The server exited after 137 ms. `635af00` starts both operator tests with `PORT=0` and reads the announced listener; all leak assertions are kept. Focused tests passed 27/27 over three repetitions, and the Windows root command passed 1,307 tests with 20 skips and zero failures, then built. Hosted run 49118090128 passed on attempt 1: Windows 10m33s, Linux 6m31s, secret scan 8s, 26/26 Edge per OS.

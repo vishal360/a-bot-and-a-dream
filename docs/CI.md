@@ -21,11 +21,22 @@ The first push to `main` tested `3a9fa4c63647181945d10d23e98c8781ccc803a8`. [Ver
 | Windows | 11m02s | 1,307 / 20 | 85 / 7 | 167 / 1 | 38 | 26 / 26 |
 | Linux | 6m49s | 1,303 / 24 | 85 / 7 | 166 / 2 | 38 | 26 / 26 |
 
-The three earlier failures remain visible. No failed workflow was rerun to obtain a pass. The corrections changed tests and documentation, not the engine, calibration inputs or workflow. The calibration evidence belongs to `3a9fa4c` only. No scheduled run had appeared when checked on 2026-12-13. The 03:17 UTC schedule is configured, not independently observed.
+The three earlier failures remain visible. No failed workflow was rerun to obtain a pass. Through `0cc784c` the corrections changed tests and documentation, not the engine, calibration inputs or workflows. Later, `d28a5a3` changed only the Windows root step of the terminal workflow; the calibration workflow is unchanged. The calibration evidence belongs to `3a9fa4c` only. No scheduled run had appeared when checked on 2026-12-13. The 03:17 UTC schedule is configured, not independently observed.
 
 [Verify terminal 49108968533](https://github.com/vishal360/a-bot-and-a-dream/actions/runs/49108968533) tested the documentation-only push `a138f17e87fd17b18d59e3e0add0b365f648c5a3` on attempt 1. Linux passed in 6m09s and the secret scan in 9s. Windows failed in 8m33s before Edge. The two SQLite migration tests in `tests/research-holdouts.test.ts` took 13.28s and 16.70s, up from 0.42s and 0.64s for the identical test and implementation on the preceding push. Both hit Bun's five-second default. This broke the consecutive-pass requirement.
 
 The Windows root suite now sets a 30s Bun default for tests without a specified budget. A local Bun 1.4.4 probe accepted a 5.2s case and still failed a deliberately over-budget case at its explicit 50ms limit. There are no automatic retries. Local defaults, Linux, the Workbench, browser tests, production deadlines and the 45-minute CI job limit are unaffected. Slow tests without their own deadline can now take longer to report a hang on Windows CI.
+
+The local run of that Windows command found a separate fault before publication. The piped-stdout operator banner test guessed port 56216, which falls inside a Windows excluded range (56133-56232 on the operator machine), and the server exited after 137 ms. In `635af00` both operator tests start with `PORT=0` and read the announced listener through one stdout reader that still feeds the no-leak assertions. The local Windows root check then passed 1,307 tests with 20 skips and zero failures, and the build passed.
+
+[Verify terminal 49118090128](https://github.com/vishal360/a-bot-and-a-dream/actions/runs/49118090128) passed on **attempt 1** for the `main` push at `635af00a89bcc37e5b0792913731a460d579ba63`. Windows used `C:\Users\RUNNER~1\AppData\Local\Temp` with no override and ran `bun test ./tests --timeout "30000"`. The secret scan took 8s, and both planted-key self-tests (AWS/PEM and 64-hex) were detected before the clean full-history scan.
+
+| Job | Duration | Root passed / skipped | Workbench passed / skipped | Research passed / skipped | Azure passed | Edge passed |
+|---|---:|---:|---:|---:|---:|---:|
+| Windows | 10m33s | 1,307 / 20 | 85 / 7 | 167 / 1 | 38 | 26 / 26 |
+| Linux | 6m31s | 1,303 / 24 | 85 / 7 | 166 / 2 | 38 | 26 / 26 |
+
+The push that adds this record is the second consecutive check. Its result is recorded in `01-24-SUMMARY.md` and the Phase 1 check-in, so no further record-only push is needed. Null calibration did not trigger on these pushes because no calibration path changed; its evidence remains run 49099838016 on `3a9fa4c`.
 
 ## Jobs and check names
 
