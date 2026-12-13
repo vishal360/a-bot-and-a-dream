@@ -27,7 +27,7 @@ See: .planning/PROJECT.md (updated 2026-12-13)
 
 Phase: 1 of 18 (Stabilize and Calibrate)
 Plan: 23 of 24 in current phase
-Status: Calibration reproduced all 600 measurements. Awaiting two first-attempt hosted successes after the Workbench startup correction.
+Status: Calibration reproduced all 600 measurements. Push 49107710225 passed on attempt 1. The record push must independently pass on attempt 1.
 Last activity: 2026-12-13
 
 Progress: [█████████░] 96%

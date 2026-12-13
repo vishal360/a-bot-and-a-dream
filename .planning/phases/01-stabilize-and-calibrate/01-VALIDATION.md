@@ -1,7 +1,7 @@
 ---
 phase: 1
 slug: stabilize-and-calibrate
-status: in_progress
+status: complete
 nyquist_compliant: true
 wave_0_complete: true
 created: 2026-12-12
@@ -41,7 +41,7 @@ The planner fills in the task rows. The requirement-level map below comes from 0
 | Requirement | Behavior | Test Type | Automated Command | File Exists | Status |
 |-------------|----------|-----------|-------------------|-------------|--------|
 | STAB-01 | Four suites run on push and a failure fails the job | CI | workflow run plus a one-time deliberately failing check | ✅ | ✅ passed |
-| STAB-02 | The Windows leg runs all four suites | CI | `windows-latest` matrix job green | ✅ | Pending after 49105873086 |
+| STAB-02 | The Windows leg runs all four suites | CI | `windows-latest` matrix job green | ✅ | ✅ passed on attempt 1 in 49107710225 |
 | STAB-03 | Alias tests pass with a short-name TEMP | unit | `... -p "test_collect_lighter_free_depth.py"`, `... -p "test_combine_lighter_depth_archives.py"` | ✅ | ✅ passed |
 | STAB-03 | Every plan pin is current or recorded in the ledger | unit | `... -p "test_protocol_pins.py"` | ✅ | ✅ passed |
 | STAB-04 | Bun 1.4.4 everywhere | static | grep check for non-1.4.4 Bun versions in Dockerfile and README returns nothing | ✅ | ✅ passed |

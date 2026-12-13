@@ -12,6 +12,8 @@ The entries below this list preserve the original observations and reproduction 
 - **Resolved** in 01-17 (`89e44e0`). HTTP tests allow 30 seconds for startup and report early exits.
 - **Resolved** by the guide refresh (`f018fd7`). The generated project guide now describes Bun 1.4.4 and the locked uv environment.
 
+- **Resolved** in 01-20 (`673cd12`) and 01-24 (`7083489`, `650255b`, `0cc784c`). The health poll now allows 30s per launch and fails immediately on child exit. Disk tests and Workbench command assertions have separate budgets. [Push 49107710225](https://github.com/vishal360/a-bot-and-a-dream/actions/runs/49107710225) passed on attempt 1 with 26/26 Edge cases on both operating systems. Earlier Windows failures are retained in `docs/CI.md`, including the unexplained startup exit in 49103280200.
+
 **Still open** — The Qualia archive can appear modified on autocrlf checkouts. Some research helpers still prefer hard-coded `../.tools` Bun paths.
 
 ## Historical observations

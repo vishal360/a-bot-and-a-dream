@@ -28,11 +28,12 @@ No trade, real or simulated, happens unless a strategy has survived honest, atte
 - ✓ Watchdog with separate-host alert delivery, protected off-machine restore drill, backups with integrity and foreign-key checks — existing
 - ✓ React/Vite terminal UI: Paper workspace, Fleet, research lab, Workbench evidence, BTC replay chart — existing
 
+- ✓ Phase 1: Windows and Linux CI run the root, Workbench, Python and Edge suites with pinned dependencies and a secret scan. The three Python regressions are fixed. The registered calibration reproduced all 600 measurements. See `docs/CI.md`.
+
 ### Active
 
 <!-- This milestone: everything ready for a first live canary, plus strategies proven in Paper. -->
 
-- [ ] CI covers every suite (Bun root, Workbench, Python unittest, Playwright); 3 failing Python tests fixed; Bun and Python dependencies pinned consistently
 - [ ] Venue interface: market data, metadata, order signing/submission, nonces, funding and fees behind one contract; Lighter becomes its first implementation with no behavior change
 - [ ] All major Lighter perpetual markets (BTC, ETH, SOL and other liquid markets) recorded, normalized and usable by Stage A, Paper and the risk manager
 - [ ] Live agent research loop: agents propose hypotheses from declared families via Gemini, Stage A scores them deterministically, the registry counts every attempt, with a hard monthly spend cap

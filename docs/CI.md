@@ -14,6 +14,15 @@ The first push to `main` tested `3a9fa4c63647181945d10d23e98c8781ccc803a8`. [Ver
 
 [Verify terminal 49105873086](https://github.com/vishal360/a-bot-and-a-dream/actions/runs/49105873086) tested `2547db8178f16442d59e0500c31b6cc3c0a31ea2` on push, attempt 1. Linux passed in 6m29s and the secret scan in 6s. Windows reached 25/26 Edge cases in 11m40s. Both Workbench servers started. The desktop case failed waiting for the workspace picker after creation. The network trace in artifact 16673655649 showed the POST returned 200 in 4.277s and the subsequent GET had not finished when the 5s assertion expired. Command-dependent checks now use a 30s budget, aligned with the subprocess limit. This does not retry the command, change a production timeout or extend unrelated assertions.
 
+[Verify terminal 49107710225](https://github.com/vishal360/a-bot-and-a-dream/actions/runs/49107710225) passed on **attempt 1** for the `main` push at `0cc784c641dfc5ad3c6b61f175a276a4a96bf9e8`. Windows kept its default short TEMP. There was no long-path override or five-second health timeout. The secret scan took 7s and included the independent 64-hex signing key check.
+
+| Job | Duration | Root passed / skipped | Workbench passed / skipped | Research passed / skipped | Azure passed | Edge passed |
+|---|---:|---:|---:|---:|---:|---:|
+| Windows | 11m02s | 1,307 / 20 | 85 / 7 | 167 / 1 | 38 | 26 / 26 |
+| Linux | 6m49s | 1,303 / 24 | 85 / 7 | 166 / 2 | 38 | 26 / 26 |
+
+The three earlier failures remain visible. No failed workflow was rerun to obtain a pass. The corrections changed tests and documentation, not the engine, calibration inputs or workflow. The calibration evidence belongs to `3a9fa4c` only. No scheduled run had appeared when checked on 2026-12-13. The 03:17 UTC schedule is configured, not independently observed.
+
 ## Jobs and check names
 
 | Check name | Runner | What it runs |
