@@ -1,9 +1,9 @@
 ---
 phase: 1
 slug: stabilize-and-calibrate
-status: draft
+status: in_progress
 nyquist_compliant: true
-wave_0_complete: false
+wave_0_complete: true
 created: 2026-12-12
 ---
 
@@ -40,19 +40,19 @@ The planner fills in the task rows. The requirement-level map below comes from 0
 
 | Requirement | Behavior | Test Type | Automated Command | File Exists | Status |
 |-------------|----------|-----------|-------------------|-------------|--------|
-| STAB-01 | Four suites run on push and a failure fails the job | CI | workflow run plus a one-time deliberately failing check | ❌ W0 | ⬜ pending |
-| STAB-02 | The Windows leg runs all four suites | CI | `windows-latest` matrix job green | ❌ W0 | ⬜ pending |
-| STAB-03 | Alias tests pass with a short-name TEMP | unit | `... -p "test_collect_lighter_free_depth.py"`, `... -p "test_combine_lighter_depth_archives.py"` | ✅ | ⬜ pending |
-| STAB-03 | Every plan pin is current or recorded in the ledger | unit | `... -p "test_protocol_pins.py"` | ❌ W0 | ⬜ pending |
-| STAB-04 | Bun 1.4.4 everywhere | static | grep check for non-1.4.4 Bun versions in Dockerfile and README returns nothing | ❌ W0 | ⬜ pending |
-| STAB-05 | Lock is current and installs on both OSes | CI | `uv lock --check --project research`; `uv sync --project research --locked` | ❌ W0 | ⬜ pending |
-| STAB-05 | Imports at pinned versions | smoke | `uv run --project research python -I -c "import arch,duckdb,pandas,statsmodels,nautilus_trader"` | ❌ W0 | ⬜ pending |
-| STAB-06 | Real-gate null false-pass ≤ 5% (≤ 10/200) per null process | CI job | `bun scripts/stage-a-null-calibration.ts --plan research/stage_a_null_calibration_plan.json` | ❌ W0 | ⬜ pending |
-| STAB-06 | The fix never loosens the gate (new pass ⇒ old pass) | property | `bun test ./tests/btc-stage-a-calibrated-gate.test.ts` | ❌ W0 | ⬜ pending |
-| STAB-07 | A planted key fails the scan; the repo is clean | CI | planted-key self-test (expect exit 3), then `gitleaks git . --config .gitleaks.toml --gitleaks-ignore-path .gitleaksignore --exit-code 1` | ❌ W0 | ⬜ pending |
+| STAB-01 | Four suites run on push and a failure fails the job | CI | workflow run plus a one-time deliberately failing check | ✅ | ✅ passed |
+| STAB-02 | The Windows leg runs all four suites | CI | `windows-latest` matrix job green | ✅ | Pending after 49099837993 |
+| STAB-03 | Alias tests pass with a short-name TEMP | unit | `... -p "test_collect_lighter_free_depth.py"`, `... -p "test_combine_lighter_depth_archives.py"` | ✅ | ✅ passed |
+| STAB-03 | Every plan pin is current or recorded in the ledger | unit | `... -p "test_protocol_pins.py"` | ✅ | ✅ passed |
+| STAB-04 | Bun 1.4.4 everywhere | static | grep check for non-1.4.4 Bun versions in Dockerfile and README returns nothing | ✅ | ✅ passed |
+| STAB-05 | Lock is current and installs on both OSes | CI | `uv lock --check --project research`; `uv sync --project research --locked` | ✅ | ✅ passed |
+| STAB-05 | Imports at pinned versions | smoke | `uv run --project research python -I -c "import arch,duckdb,pandas,statsmodels,nautilus_trader"` | ✅ | ✅ passed |
+| STAB-06 | Real-gate null false-pass ≤ 5% (≤ 10/200) per null process | CI job | `bun scripts/stage-a-null-calibration.ts --plan research/stage_a_null_calibration_plan.json` | ✅ | ✅ passed |
+| STAB-06 | Conditional tightening property | property | Only required for a changed gate. The registered decision kept the base gate. | N/A | Not triggered |
+| STAB-07 | A planted key fails the scan; the repo is clean | CI | planted-key self-test (expect exit 3), then `gitleaks git . --config .gitleaks.toml --gitleaks-ignore-path .gitleaksignore --exit-code 1` | ✅ | ✅ passed |
 | STAB-08 | Same-origin JSON stops work without a session. Other mutations require authorization. Ingestion retains bearer auth. | integration | `bun test ./tests/http.test.ts ./tests/operator-session.test.ts ./tests/operator-session-http.test.ts` | ✅ | ✅ passed |
-| STAB-08 | The UI works with the token from the URL fragment | e2e | `bun run test:e2e` | ✅ | ⬜ pending |
-| STAB-08 | The launcher passes the token and reopens with it | integration | `bun test ./tests/dashboard-launcher.test.ts` | ✅ | ⬜ pending |
+| STAB-08 | Bootstrap redemption, fragment delivery, unsigned halt and protected reset | e2e | `bun run test:e2e` | ✅ | ✅ passed |
+| STAB-08 | Launcher sends a digest, stores an encrypted token and reopens via bootstrap | integration | `bun test ./tests/dashboard-launcher.test.ts` | ✅ | ✅ passed |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
@@ -100,7 +100,7 @@ The planner fills in the task rows. The requirement-level map below comes from 0
 | 01-17 T3 | STAB-08 | `bun test ./tests/operator-token-inheritance.test.ts ./tests/rclone-verification.test.ts` (real default-env child, Worker and Worker child inside the server) |
 | 01-18 T1 | STAB-08 | `bun test ./tests/dashboard-launcher.test.ts` (Windows; digest handoff, injected post-spawn failure leaves no process) + PowerShell parse |
 | 01-18 T2 | STAB-08 | grep checks on docs/WINDOWS_LAUNCHER.md |
-| 01-19 T1 | STAB-08 | `bun test ./tests/operator-session.test.ts ./tests/operator-session-http.test.ts ./tests/http.test.ts` (5 tighten-only routes tokenless, 44 routes 401, 403 kept) |
+| 01-19 T1 | STAB-08 | `bun test ./tests/operator-session.test.ts ./tests/operator-session-http.test.ts ./tests/http.test.ts` (five exact stops plus bounded legacy pause, 44 protected request cases including a future route, 403 origin and media checks) |
 | 01-19 T2 | STAB-08 | `bunx playwright test e2e/kill-controls.pw.ts` (a tab without a session halts, cannot reset; both projects) |
 | 01-20 T1-T2 | STAB-01 | `bun run test:e2e` twice, 0 failed, 0 flaky; 11 `waitForHealth(` call sites; no retries in playwright.config.ts |
 | 01-21 T1 | STAB-07 | local `gitleaks git .` exit 0 + planted 64-hex `gitleaks dir` exit 3 |
@@ -118,11 +118,11 @@ The planner fills in the task rows. The requirement-level map below comes from 0
 
 ## Wave 0 Requirements
 
-- [ ] `research/pyproject.toml`, `research/uv.lock`, `research/.python-version`
-- [ ] `research/test_protocol_pins.py`, `research/protocol_pin_ledger.json`, `docs/PROTOCOL_PINS.md`
-- [ ] `research/stage_a_null_calibration_plan.json` (pinned before any run), `scripts/stage-a-null-calibration.ts`, runtime measurement
-- [ ] `tests/operator-session.test.ts`, `tests/btc-stage-a-calibrated-gate.test.ts`
-- [ ] `.gitleaks.toml`, `.gitleaksignore`
+- [x] `research/pyproject.toml`, `research/uv.lock`, `research/.python-version`
+- [x] `research/test_protocol_pins.py`, `research/protocol_pin_ledger.json`, `docs/PROTOCOL_PINS.md`
+- [x] `research/stage_a_null_calibration_plan.json` (pinned before any run), `scripts/stage-a-null-calibration.ts`, runtime measurement
+- [x] `tests/operator-session.test.ts`, `tests/stage-a-null-calibration.test.ts`, `tests/stage-a-null-diagnosis.test.ts`. The conditional calibrated-gate test was unnecessary because the base gate stayed in force.
+- [x] `.gitleaks.toml`, `.gitleaksignore`
 
 ---
 

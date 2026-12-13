@@ -1,5 +1,21 @@
 # Deferred Items (Phase 01)
 
+## Current disposition on 2026-12-13
+
+The entries below this list preserve the original observations and reproduction steps.
+
+- **Resolved** in 01-21 (`5ba5d29`, `1b20962`). Test preloads canonicalize scratch directories. The Windows CI TEMP override was removed. Local root and workbench checks passed under the original short TEMP.
+- **Resolved** in 01-23 (`75bf000`). The Windows recorder preserves the first rename error and bounds retries. It still blocks frame processing while retrying.
+- **Resolved** in 01-23 (`75bf000`). Handoff and cloud acceptance docs point to the current planning files. The pinned review bundle retains its optional historical entry.
+- **Resolved** in 01-18 (`f704ce0`, `8ad6344`). The Windows guide documents Bun discovery and the dependency installation step.
+- **Resolved** in 01-18 (`f704ce0`). Token or owner record failures roll back the exact child. A later readiness timeout leaves a managed server that can be stopped.
+- **Resolved** in 01-17 (`89e44e0`). HTTP tests allow 30 seconds for startup and report early exits.
+- **Resolved** by the guide refresh (`f018fd7`). The generated project guide now describes Bun 1.4.4 and the locked uv environment.
+
+**Still open** — The Qualia archive can appear modified on autocrlf checkouts. Some research helpers still prefer hard-coded `../.tools` Bun paths.
+
+## Historical observations
+
 ## From 01-02: item-43 plan-hash constants do not reproduce on fresh clones
 
 **Status: RESOLVED in commit 9e31736 (operator-approved, 2026-12-12).** `.gitattributes` gained exactly the four suggested lines, and the two `-text` plans were renormalized so their blobs hold the pinned mixed bytes. The `eol=lf` plans already had LF blobs equal to their pins. Working-tree bytes and every `PLAN_*` constant are unchanged. `research.test_protocol_pins` passes 5/5 on fresh clones of 9e31736 with `core.autocrlf=false` and `core.autocrlf=true`.

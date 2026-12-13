@@ -4,6 +4,12 @@ The workflow is `.github/workflows/ci.yml` ("Verify terminal"). It runs on every
 pull request and on manual `workflow_dispatch`. It has no schedule; the nightly run belongs to
 the null-calibration workflow (see below). Workflow permissions are `contents: read`.
 
+## Gap closure (2026-12-13)
+
+The first push to `main` tested `3a9fa4c63647181945d10d23e98c8781ccc803a8`. [Verify terminal 49099837993](https://github.com/vishal360/a-bot-and-a-dream/actions/runs/49099837993) failed on attempt 1. Linux passed in 7m00s and the secret scan passed in 10s, including the independent 64-hex signer test. Windows failed in 7m16s before Playwright. The two full-minute disk replay fixtures took 15.65s and 13.93s. The 14-layout registry check took 5.92s. All exceeded Bun's default 5s timeout. The correction gives these three fixtures 45s, 45s and 20s respectively. Their assertions and simulated clocks stay unchanged. No workflow rerun was requested.
+
+[Null calibration 49099838016](https://github.com/vishal360/a-bot-and-a-dream/actions/runs/49099838016) passed on attempt 1 for that push. All 12 shards and the merge succeeded. The merge RESULT and [receipt artifact 16670298081](https://github.com/vishal360/a-bot-and-a-dream/actions/runs/49099838016/artifacts/16670298081) agree. The base gate on the 90-day measurement seeds admitted 0/200 independent families, 0/200 dependent-residual families and 1/200 volatility-regime families. All 600 rows and the plan and source hashes matched the registered measurement. The separate per-process ceiling was 10/200. This checks false passes under those synthetic conditions. It provides no profitability evidence.
+
 ## Jobs and check names
 
 | Check name | Runner | What it runs |

@@ -71,7 +71,24 @@ status: issues_found
 **Files Reviewed:** 52
 **Status:** issues_found
 
-## Narrative Findings (AI reviewer)
+## Follow-up review on 2026-12-13
+
+The counts above describe the original review. The following dispositions reflect the cleanup revision `3a9fa4c`.
+
+| Finding | Disposition |
+|---|---|
+| WR-01 | Plans 17 and 18 removed plaintext startup credentials. Child, Worker and nested-child tests verify isolation. The operator accepted a non-authenticating digest in the frozen Worker. Weak candidate headers fail even with a matching configured hash. |
+| WR-02 | Plan 22 rejects incomplete or unregistered measurements for decisions and checks horizon and source identity. |
+| WR-03 | Plan 22 audits 36 supplemental sources and both workflow filters. The six original source pins remain intact. |
+| WR-04 | Plan 23 tests the three-second deadline and original-error preservation. Synchronous retries can still delay queued frames. |
+| WR-05 | Plan 21 scopes the exemption to one archived checksum at one path. A separate planted signing key must trigger the scanner. |
+| WR-06 | Plan 19 allows same-origin emergency controls. Desktop and mobile fixtures demonstrate that an unsigned tab can halt and cannot reset. |
+
+Review of the emergency exception identified two gaps. The mixed command route now preserves halted bot status during an unsigned pause. HTTP tests verify state changes and audit entries, including actual disable operations and rejection of unsigned re-enabling. Fleet pause and disable also interrupt strategy-driven exits. The operator guide explains the remaining exposure.
+
+The original informational findings remain historical observations. This phase makes no blanket claim that all ten were fixed.
+
+## Original narrative findings
 
 ## Summary
 

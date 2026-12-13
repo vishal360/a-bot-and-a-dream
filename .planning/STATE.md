@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Phase 1 cleanup blocked at 01-19 and 01-24
-last_updated: "2026-12-13T03:27:25Z"
+stopped_at: Phase 1 hosted verification
+last_updated: "2026-12-13T10:51:29Z"
 last_activity: 2026-12-13
 progress:
   total_phases: 18
   completed_phases: 0
   total_plans: 24
-  completed_plans: 22
-  percent: 0
+  completed_plans: 23
+  percent: 96
 ---
 
 # Project State
@@ -26,11 +26,11 @@ See: .planning/PROJECT.md (updated 2026-12-12)
 ## Current Position
 
 Phase: 1 of 18 (Stabilize and Calibrate)
-Plan: 22 of 24 in current phase
-Status: Emergency-control edit blocked by automatic review. Publication awaits successful checks.
+Plan: 23 of 24 in current phase
+Status: Local and calibration checks passed. Awaiting two first-attempt hosted successes after the Windows fixture correction.
 Last activity: 2026-12-13
 
-Progress: [█████████░] 92%
+Progress: [█████████░] 96%
 
 ## Performance Metrics
 
@@ -85,9 +85,9 @@ Recent decisions affecting current work:
 - [Phase 01]: arch 8.0.0 approved by operator as genuine bashtage/arch after PyPI check
 - [Phase 01]: item-43 src/btc-stage-a.ts pin divergence recorded as ledger entry closed-study-engine-moved; closed study plan, PLAN_SHA and receipt chain untouched
 - [Phase 01]: Pin audit stays strict: research/test_protocol_pins.py fails on unledgered drift; sourcePins raw bytes, pins/workerSourceLfSha256/sourceLfPins CRLF->LF
-- [Phase 01]: Operator token: supplied ALGORY_OPERATOR_TOKEN over 256 chars is refused at startup because verify() refuses headers over 256 chars
-- [Phase 01]: Operator token: dashboard UI POSTs return 401 until plan 01-04 ships header delivery; e2e specs fail until plan 01-14
-- [Phase 01]: Windows CI leg sets a resolved long-path TEMP/TMP via GITHUB_ENV before the Bun and Playwright suites; Python suites run first under the runner's 8.3 TEMP
+- [Phase 01] Server startup refuses plaintext ALGORY_OPERATOR_TOKEN. Launchers pass ALGORY_OPERATOR_TOKEN_SHA256. The frozen ResearchJobs Worker may inherit this digest, which cannot authenticate. Server headers are limited to 256 characters.
+- [Phase 01] Local same-origin JSON stops work without a session. Reset, enabling, orders, cancellations and risk changes stay protected. Halt leaves existing positions open.
+- [Phase 01] Windows CI keeps default TEMP. Bun test preloads canonicalize scratch paths in the root and workbench suites.
 - [Phase 01]: ALGORY_VERIFY_REAL_BTC_WORKER stays unset in Phase 1 CI; null calibration covers the real worker
 - [Phase 01]: Stage A null-calibration plan pre-registered in its own commit (ec0316b), LF sha256 0aee8d2d...e1b pinned as PLAN_LF_SHA256; harness refuses any other plan bytes
 - [Phase 01]: Null calibration costs about 11.3 s per family serial on Windows; the full 600-family run (~113 min) exceeds 10 min, so per the plan the CI job is path-triggered, nightly and manual, not a required check
@@ -101,7 +101,7 @@ Recent decisions affecting current work:
 - [Phase 01]: A3 failed on the operator desktop: Brave launched by Start-Process (ShellExecute) dropped the #operator= fragment, so plan 01-15's ?bootstrap= fallback is triggered and STAB-08 stays open
 - [Phase 01]: Read-OperatorToken returns the launcher token only for the recorded live PID with matching start ticks that owns the listener on the port
 - [Phase 01]: Bootstrap fallback (01-15): launchers open a one-time 60 s ?bootstrap= code minted with the operator token in a header; the page strips it and exchanges it once for a browser token; no #operator= URL is ever opened
-- [Phase 01]: Bootstrap codes never verify as operator tokens; if the launcher gets no well-formed code it opens the plain URL read-only with a message
+- [Phase 01] Bootstrap codes never verify as operator tokens. If the launcher gets no valid code, it opens the plain URL for viewing and emergency stops.
 - [Phase 01]: Operator desktop check of the bootstrap flow passed 2026-12-13 (Brave via ShellExecute, port 3001); STAB-08 closed
 - [Phase 01]: CI check names for branch protection are suites (ubuntu-latest), suites (windows-latest) and secret-scan (first green run 49044635248 at dbac4d6)
 - [Phase 01]: Candle-recorder Windows flake fixed in the recorder: bounded win32 EPERM/EACCES/EBUSY retry of the atomic heartbeat rename onto a regular file, failing closed after 3 s
@@ -122,7 +122,7 @@ Keep Phase 1 open. Review the outstanding items in 01-VERIFICATION.md. Pause aft
 
 ### Blockers/Concerns
 
-- Phase 1 remains in progress. The registered calibration supports no gate change. The operator accepted digest isolation for the frozen Worker. Unsigned halt remains denied. Hosted checks for the cleanup branch are pending.
+- The registered calibration supports no gate change. The operator accepted digest isolation for the frozen Worker. Unsigned local emergency stops passed both Edge projects. Follow plan 01-24 for the exact hosted verification records.
 - Phase 4: depth evidence only accumulates in real time and no 25-hour continuous qualified depth window exists. Start the recorder early.
 - Phase 11: the order-book family may not have enough qualified continuous depth within the milestone. Lighter spot and collateral rules for funding carry are unverified.
 - Phase 13: no evidence yet that any family has an edge. Three survivors may not be reachable. Gates must not be lowered to hit the count.
@@ -139,6 +139,6 @@ Items acknowledged and carried forward from previous milestone close:
 
 ## Session Continuity
 
-Last session: 2026-12-13T03:27:25Z
-Stopped at: Phase 1 cleanup blocked at 01-19 and 01-24
+Last session: 2026-12-13T10:51:29Z
+Stopped at: Phase 1 hosted verification
 Resume file: .planning/phases/01-stabilize-and-calibrate/01-VERIFICATION.md
