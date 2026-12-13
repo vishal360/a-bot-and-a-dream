@@ -83,8 +83,6 @@ jobs:
           if (-not (Test-Path -LiteralPath $py)) { throw "missing $py" }
           "ALGORY_RESEARCH_PYTHON=$py" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
-      # The Python suites run before the TEMP change below, so on Windows they run under the
-      # runner's 8.3 short TEMP and prove the alias-safe scratch roots added in plan 01-02.
       - name: Python unittest (research)
         shell: bash
         run: uv run --project research --locked --no-sync python -B -m unittest discover -s research -p "test_*.py"
@@ -92,21 +90,6 @@ jobs:
       - name: Python unittest (scripts/azure)
         shell: bash
         run: uv run --project research --locked --no-sync python -B -m unittest discover -s scripts/azure -p "test_*.py"
-
-      # About 88 root Bun tests build scratch roots from tmpdir() without resolving them, and the
-      # unchanged path-alias guards refuse the 8.3 short name. This changes the CI environment only;
-      # the guards are untouched. Long-term fix: resolve scratch roots in the tests (deferred-items.md).
-      - name: Use a long-path TEMP for the Bun and Playwright suites (Windows)
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          $dir = Join-Path $env:GITHUB_WORKSPACE '..\ci-tmp'
-          New-Item -ItemType Directory -Force -Path $dir | Out-Null
-          $long = (Get-Item -LiteralPath $dir).FullName
-          if ($long.Contains('~')) { throw "TEMP still contains a short name: $long" }
-          Write-Output "Using $long"
-          "TEMP=$long" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-          "TMP=$long" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
       - name: Root suite (typecheck, bun test, build)
         run: bun run check

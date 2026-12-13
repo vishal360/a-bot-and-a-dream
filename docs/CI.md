@@ -29,7 +29,6 @@ The matrix uses `fail-fast: false`, so a failure on one OS does not cancel the o
 | Research import smoke | arch 8.0.0, duckdb 1.5.6, pandas 2.x, statsmodels and nautilus_trader import under Python 3.12 |
 | `ALGORY_RESEARCH_PYTHON` | Any Python the root suite spawns is the locked venv interpreter |
 | Python unittest (`research`, `scripts/azure`) | Both Python suites pass in the locked environment |
-| Long-path TEMP (Windows) | See "Windows facts" |
 | `bun run check` | Typecheck, root `bun test ./tests`, and the production build |
 | `bun test ./test` in `research/workbench` | The Workbench suite |
 | Ensure Microsoft Edge | Edge is present; installs it only when missing |
@@ -63,17 +62,11 @@ under `data/`, whose bytes are pinned.
 
 ## Windows facts
 
-- **8.3 short TEMP.** GitHub Windows runners set `TEMP` and `TMP` to the short name
-  `C:\Users\RUNNER~1\AppData\Local\Temp`. About 88 root Bun tests build scratch directories from
-  `tmpdir()` without resolving the path, and the unchanged path-alias guards (for example in
-  `src/path-safety.ts`) then refuse them. The same happens on any machine with a short-name TEMP.
-  The Windows leg therefore sets `TEMP` and `TMP` to a long-path directory
-  (`<workspace>\..\ci-tmp`, resolved with `(Get-Item ...).FullName` and checked for `~`) through
-  `GITHUB_ENV`. This changes the CI environment only; no guard is weakened.
-  The Python suites run before that step, so they still run under the short TEMP and prove the
-  alias-safe scratch roots from plan 01-02. The long-term fix is to resolve scratch roots in the
-  Bun tests; it is tracked in `.planning/phases/01-stabilize-and-calibrate/deferred-items.md`.
-  Once it lands, remove the long-path TEMP step.
+- **8.3 short TEMP.** The Windows runner keeps its default short path. The root and workbench
+  `bunfig.toml` test preloads resolve the temporary directory before test modules create scratch
+  paths. They set `TEMP`, `TMP` and `TMPDIR` for the test process. Pass the resolved environment
+  explicitly to child processes that build their own scratch paths. The production path guards
+  and the Python suites still run with their original protections.
 - **Line endings in the review archive.** A `core.autocrlf=true` clone (the Windows runner
   default) shows 19 files under `data/qualia-audit-20261204-23cce2d5/` as modified, because of a
   nested `.gitattributes` in that archive. The workflow has no "clean working tree" check for this
