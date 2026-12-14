@@ -6,10 +6,77 @@ import ts from 'typescript';
 type Rule = 'a' | 'b' | 'c' | 'd';
 type Finding = { file: string; line: number; rule: Rule; text: string };
 
-/** Placeholder until the scanner exists (TDD RED). */
+/** The only module allowed to allocate, persist or observe nonces. */
+const COORDINATOR = 'src/execution-coordinator.ts';
+/** Read-only nextNonce reader: it fetches the venue value but never chooses one. */
+const NEXT_NONCE_READER = 'src/lighter-testnet-adapter.ts';
+const NONCE_TABLES = ['oms_nonces', 'oms_highwater', 'oms_observed_nonces'];
+const NONCE_NAME = /nonce/i;
+/** Files that hand a nonce to the signer; a nonce there must be passed through, never invented. */
+const isExecutionSet = (file: string) =>
+  file === NEXT_NONCE_READER || file === 'src/testnet-execution-bridge.ts' || /^src\/venue-[^/]+\.ts$/.test(file);
+
+/** Known non-OMS findings, keyed by file and rule. Every entry needs a reason and must match a finding. */
+const ALLOWLIST: Readonly<Record<string, { rule: Rule; reason: string }>> = {
+  'scripts/lighter-feed-drills.ts': { rule: 'b', reason: 'synthetic order_book begin_nonce in a feed drill' },
+};
+const allowed = (finding: Finding) => ALLOWLIST[finding.file]?.rule === finding.rule;
+
+const ARITHMETIC = new Set([ts.SyntaxKind.PlusEqualsToken, ts.SyntaxKind.MinusEqualsToken, ts.SyntaxKind.PlusToken, ts.SyntaxKind.MinusToken]);
+const STEP = new Set([ts.SyntaxKind.PlusPlusToken, ts.SyntaxKind.MinusMinusToken]);
+
+/** Strips wrappers that do not change the value: parentheses, `!`, `as`, `satisfies` and the left side of `??`. */
+function unwrap(node: ts.Expression): ts.Expression {
+  for (;;) {
+    if (ts.isParenthesizedExpression(node) || ts.isNonNullExpression(node) || ts.isAsExpression(node)
+      || ts.isSatisfiesExpression(node) || ts.isTypeAssertionExpression(node)) node = node.expression;
+    else if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.QuestionQuestionToken) node = node.left;
+    else return node;
+  }
+}
+const isNonceOperand = (node: ts.Expression) => {
+  const inner = unwrap(node);
+  return (ts.isIdentifier(inner) && NONCE_NAME.test(inner.text)) || (ts.isPropertyAccessExpression(inner) && NONCE_NAME.test(inner.name.text));
+};
+/** Identifier, or a property chain rooted at an identifier (`request.nonce`, `a.b.nonce`). */
+const isPassThrough = (node: ts.Expression): boolean => {
+  let inner = node;
+  while (ts.isPropertyAccessExpression(inner)) inner = inner.expression;
+  return ts.isIdentifier(inner);
+};
+const literalText = (node: ts.Node): string | undefined =>
+  ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node) || ts.isTemplateHead(node) || ts.isTemplateMiddle(node) || ts.isTemplateTail(node)
+    ? node.text : undefined;
+
+/**
+ * Rules (all skipped for the coordinator unless the exemption is removed):
+ * (a) a literal naming an OMS nonce table; (b) ++/--/+=/-=/+/- on a /nonce/i operand;
+ * (c) a nextNonce literal or `.nextNonce()` call outside the read-only reader;
+ * (d) in the execution set, a `nonce:` property whose value is not passed through from an identifier.
+ */
 function scanSource(file: string, text: string, options: { ignoreCoordinatorExemption?: boolean } = {}): Finding[] {
-  void ts; void file; void text; void options;
-  return [];
+  if (file === COORDINATOR && !options.ignoreCoordinatorExemption) return [];
+  const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, file.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
+  const findings: Finding[] = [];
+  const report = (node: ts.Node, rule: Rule) => findings.push({
+    file, line: source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1, rule, text: node.getText(source).slice(0, 160),
+  });
+  const executionSet = isExecutionSet(file), reader = file === NEXT_NONCE_READER;
+  const visit = (node: ts.Node) => {
+    const literal = literalText(node);
+    if (literal !== undefined) {
+      if (NONCE_TABLES.some(table => literal.includes(table))) report(node, 'a');
+      if (!reader && literal.includes('nextNonce')) report(node, 'c');
+    }
+    if ((ts.isPrefixUnaryExpression(node) || ts.isPostfixUnaryExpression(node)) && STEP.has(node.operator) && isNonceOperand(node.operand)) report(node, 'b');
+    if (ts.isBinaryExpression(node) && ARITHMETIC.has(node.operatorToken.kind) && (isNonceOperand(node.left) || isNonceOperand(node.right))) report(node, 'b');
+    if (!reader && ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression) && node.expression.name.text === 'nextNonce') report(node, 'c');
+    if (executionSet && ts.isPropertyAssignment(node) && (ts.isIdentifier(node.name) || ts.isStringLiteral(node.name)) && node.name.text === 'nonce'
+      && !isPassThrough(node.initializer)) report(node, 'd');
+    ts.forEachChild(node, visit);
+  };
+  visit(source);
+  return findings;
 }
 
 const rules = (file: string, text: string) => scanSource(file, text).map(finding => finding.rule);
