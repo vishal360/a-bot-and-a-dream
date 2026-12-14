@@ -1,6 +1,6 @@
 // Reusable Venue conformance suite. Registers tests only when venueConformance() is called; no top-level side effects.
 import { describe, test, expect } from 'bun:test';
-import type { Venue, VenueCapabilityName } from '../../src/venue';
+import type { Venue, VenueCapabilityName, VenueOrderRequest } from '../../src/venue';
 import { INSTRUMENT_MAX_AGE_MS, atomsToDecimal } from '../../src/venue-precision';
 
 const NAMES: VenueCapabilityName[] = ['instruments', 'marketData', 'funding', 'fees', 'paperFill', 'execution'];
@@ -28,9 +28,75 @@ export type VenueFixtures = {
   funding?: { run: (venue: Venue) => Promise<unknown>; expected: () => Promise<unknown> };
   /** Paper fill model through the venue versus the recorded expectation. */
   fill?: { run: (venue: Venue) => unknown; expected: unknown };
-  /** Added by plan 02-09 when execution clients attach. */
-  execution?: never;
+  /** Execution-attached venue over a scripted fetch and a fake signer; required whenever the venue's execution client is attached. */
+  execution?: ExecutionFixture;
 };
+
+/** Scripted execution harness. `events` is shared: the harness logs `http:<METHOD> <path>`, the suite's hooks log `record:<hash>`. */
+export type ExecutionFixture = {
+  scripted: (replies: unknown[]) => { venue: Venue; http: { url: string; method: string }[]; signerNonces: number[]; events: string[] };
+  /** A valid in-scope opening order for this venue, without hooks. */
+  order: Omit<VenueOrderRequest, 'assertCurrentLease' | 'recordSignedTransaction'>;
+  /** Venue-specific reply bodies for the outcomes the client must map. */
+  replies: { accepted: (txHash: string) => unknown; rejected: unknown; unknown: unknown; notFound: unknown };
+  /** The hash the fake signer produces for the n-th signature, counting from 1. */
+  signedHash: (n: number) => string;
+  /** The exact lookup URL for a signed hash. */
+  lookupUrl: (txHash: string) => string;
+  /** Patch that moves the order outside the venue's market scope. */
+  outOfScope: Partial<VenueOrderRequest>;
+};
+
+function executionChecks(fixture: ExecutionFixture) {
+  const run = (replies: unknown[]) => {
+    const harness = fixture.scripted(replies);
+    const client = harness.venue.capability('execution');
+    const submit = (patch: Partial<VenueOrderRequest> = {}) => client.submitIoc({ ...fixture.order,
+      assertCurrentLease: () => {}, recordSignedTransaction: (txHash: string) => { harness.events.push(`record:${txHash}`); }, ...patch });
+    return { ...harness, client, submit };
+  };
+  const nonce = fixture.order.nonce;
+
+  test('execution: accepted, rejected and unknown outcomes are explicit', async () => {
+    const h = run([fixture.replies.accepted(fixture.signedHash(1)), fixture.replies.rejected, fixture.replies.unknown]);
+    expect(await h.submit({ clientId: 'conformance-1', nonce })).toEqual({ status: 'accepted', txHash: fixture.signedHash(1) });
+    expect(await h.submit({ clientId: 'conformance-2', nonce: nonce + 1 })).toMatchObject({ status: 'rejected' });
+    const unknown = await h.submit({ clientId: 'conformance-3', nonce: nonce + 2 });
+    expect(unknown).toMatchObject({ status: 'unknown', txHash: fixture.signedHash(3) });
+    expect(typeof (unknown as { reason: unknown }).reason).toBe('string');
+  }, T);
+
+  test('execution: after an unknown, the next HTTP call is the lookup by signed hash and no send precedes it', async () => {
+    const h = run([fixture.replies.unknown, fixture.replies.notFound]);
+    const first = await h.submit({ clientId: 'conformance-u', nonce });
+    expect(first.status).toBe('unknown');
+    const sent = h.http.length;
+    expect((await h.submit({ clientId: 'conformance-u', nonce })).status).toBe('unknown');
+    expect(h.http.length).toBe(sent + 1);
+    expect(h.http[sent]).toMatchObject({ method: 'GET', url: fixture.lookupUrl(fixture.signedHash(1)) });
+    expect(h.signerNonces).toEqual([nonce]);
+  }, T);
+
+  test('execution: the signer sees exactly the requested nonces', async () => {
+    const h = run([fixture.replies.accepted(fixture.signedHash(1)), fixture.replies.accepted(fixture.signedHash(2))]);
+    await h.submit({ clientId: 'conformance-n1', nonce: 7 });
+    await h.submit({ clientId: 'conformance-n2', nonce: 123_456 });
+    expect(h.signerNonces).toEqual([7, 123_456]);
+  }, T);
+
+  test('execution: recordSignedTransaction happens before the send', async () => {
+    const h = run([fixture.replies.accepted(fixture.signedHash(1))]);
+    await h.submit({ clientId: 'conformance-r', nonce });
+    const record = h.events.indexOf(`record:${fixture.signedHash(1)}`), send = h.events.findIndex(e => e.startsWith('http:POST'));
+    expect(record).toBeGreaterThanOrEqual(0); expect(send).toBeGreaterThan(record);
+  }, T);
+
+  test('execution: a market outside the venue scope is refused before signing or sending', async () => {
+    const h = run([]);
+    await expect(h.submit({ clientId: 'conformance-x', nonce, ...fixture.outOfScope })).rejects.toThrow();
+    expect(h.http).toEqual([]); expect(h.signerNonces).toEqual([]);
+  }, T);
+}
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 
@@ -175,5 +241,16 @@ export function venueConformance(label: string, make: () => Venue, fixtures: Ven
       if (!fixtures.fill) throw new Error('declared paperFill needs a fill fixture');
       expect(fixtures.fill.run(venue)).toEqual(fixtures.fill.expected);
     }, T);
+
+    // Registered at collection time from the fixture, so a venue without an attached client keeps the 'not attached' check above.
+    if (fixtures.execution) {
+      const execution = fixtures.execution;
+      test('execution: the scripted venue declares execution and returns a client', () => {
+        const venue = execution.scripted([]).venue;
+        expect(venue.capabilities.execution).toBe(true);
+        expect(typeof venue.capability('execution').submitIoc).toBe('function');
+      }, T);
+      executionChecks(execution);
+    }
   });
 }

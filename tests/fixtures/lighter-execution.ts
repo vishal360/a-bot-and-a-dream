@@ -32,6 +32,8 @@ export function testnetInstrument(row: Record<string, unknown> = TESTNET_BTC_ROW
 export type HarnessOptions = {
   replies?: Reply[]; hashes?: string[]; instruments?: Record<string, LighterInstrument>; now?: () => number;
   unresolved?: () => readonly UnresolvedSignedTransaction[]; accountIndex?: number; keyIndex?: number;
+  /** Base venue REST request; defaults to one that records the URL and refuses. */
+  venueRequest?: typeof fetch;
 };
 
 /** Execution-attached testnet venue over a scripted fetch and a fake signer that records every nonce it is handed. */
@@ -62,7 +64,7 @@ export function executionHarness(options: HarnessOptions = {}) {
   }) as unknown as typeof fetch;
   const adapter: TestnetAdapterOptions = { sessionOptIn: true, environment: 'testnet', chainId: 300, privateKey: FAKE_KEY,
     keyIndex: options.keyIndex ?? 4, accountIndex: options.accountIndex ?? 7, signer, request, timeoutMs: 100 };
-  const base = createLighterTestnetVenue({ request: (async (input: unknown) => { venueRequests.push(String(input)); throw new Error('venue REST not scripted'); }) as unknown as typeof fetch });
+  const base = createLighterTestnetVenue({ request: options.venueRequest ?? (async (input: unknown) => { venueRequests.push(String(input)); throw new Error('venue REST not scripted'); }) as unknown as typeof fetch });
   const venue = attachLighterExecution(base, {
     adapter, instruments: options.instruments ?? { BTC: testnetInstrument() }, now: options.now ?? (() => EXEC_NOW), unresolved: options.unresolved ?? (() => []),
   });

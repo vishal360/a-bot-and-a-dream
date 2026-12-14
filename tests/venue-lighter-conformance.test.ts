@@ -16,6 +16,7 @@ import {
   LIGHTER_CAPABILITIES, assertPaperVenue, createLighterMainnetVenue, createLighterTestnetVenue, createLighterVenue, lighterPaperVenue,
 } from '../src/venue-lighter';
 import { venueConformance } from './fixtures/venue-conformance';
+import { executionHarness, lookupUrl, reply, type Reply } from './fixtures/lighter-execution';
 
 const T = 30_000;
 const NOW = Date.parse('2026-12-09T13:31:01Z');
@@ -158,6 +159,26 @@ venueConformance('LighterVenue mainnet REST-depth', () => lighterPaperVenue({ re
 
 venueConformance('LighterVenue testnet', () => createLighterTestnetVenue({ request: testnetRequest }), {
   metadataBody: JSON.parse(RECORDED_BYTES.toString('utf8')), marketId: 4096, badPairs: BAD_PAIRS, makeFor: makeFor(testnetRequest), requests: testnetRequests, fees: FEES,
+});
+
+/** The recorded testnet BTC row parsed through the venue's own instruments capability at a fixed now. */
+function recordedTestnetInstruments() {
+  const parsed = createLighterTestnetVenue({ request: noRequest }).capability('instruments')
+    .parse(JSON.parse(RECORDED_BYTES.toString('utf8')), { marketId: 4096, now: NOW, fetchedAt: NOW });
+  if (!parsed.ok) throw new Error(parsed.detail);
+  return { BTC: parsed.instrument };
+}
+const scriptedExecution = (replies: unknown[]) => executionHarness({ replies: replies as Reply[], instruments: recordedTestnetInstruments(), now: () => NOW, venueRequest: testnetRequest });
+
+venueConformance('LighterVenue testnet with execution', () => scriptedExecution([]).venue, {
+  metadataBody: JSON.parse(RECORDED_BYTES.toString('utf8')), marketId: 4096, badPairs: BAD_PAIRS, makeFor: makeFor(testnetRequest), requests: testnetRequests, fees: FEES,
+  execution: {
+    scripted: scriptedExecution,
+    order: { clientId: 'conformance', symbol: 'BTC', side: 'buy', quantity: '0.00100', worstPrice: '100000.0', reduceOnly: false, orderType: 'limit', nonce: 40 },
+    replies: { accepted: reply.accepted, rejected: reply.rejected, unknown: 'timeout', notFound: reply.notFound },
+    signedHash: n => `0xsignedhash${String(n).padStart(2, '0')}`,
+    lookupUrl, outOfScope: { symbol: 'ETH' },
+  },
 });
 
 describe('LighterVenue specifics', () => {
