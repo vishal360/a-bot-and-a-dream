@@ -8,6 +8,7 @@ import type { PublicTrade } from './lighter-trades';
 import { leverageLimit } from './paper';
 import type { PromotionGate } from './promotion';
 import { setPaperAutomationEnabled } from './paper-automation-authorization';
+import { atomsToDecimal, budgetQuantityAtoms, precisionFromMarket, roundOrder, scaleQuantityAtoms } from './venue-precision';
 
 type PaperStatus = Omit<ReturnType<import('./paper').Paper['status']>, 'analytics'> & {
   analytics: ReturnType<import('./paper').Paper['summary']>;
@@ -43,7 +44,6 @@ const money = (v: unknown, key: string, min: number, max: number) => {
   if (typeof v !== 'number' || !Number.isFinite(v) || v < min || v > max) throw new Error(`Invalid ${key}: expected ${min}–${max}`);
   return v;
 };
-const floorTo = (value: number, decimals: number) => Math.floor(value * 10 ** decimals) / 10 ** decimals;
 
 /** Multi-bot paper automation on the single shared paper authority. Bots propose; the
  *  executor disposes: every order goes through the same reservations, risk limits and
@@ -192,6 +192,9 @@ export class FleetManager {
     const now = this.clock.wall(), wall = new Date(now).toISOString();
     const market = snapshot.markets.find((m: any) => m.symbol === bot.symbol);
     if (!market) return this.skip(bot, 'market-metadata', 'Market metadata unavailable');
+    const precisionVerdict = precisionFromMarket(market);
+    if (!precisionVerdict.ok) return this.skip(bot, 'market-metadata', 'Market metadata unavailable');
+    const precision = precisionVerdict.precision;
     // A loss stop denies new entries, but must leave an already-running bot able
     // to propose protective reductions while there is a valid net position.
     const position = snapshot.analytics.positions.find((p: any) => p.symbol === `${bot.symbol}-USD`) ?? null;
@@ -273,8 +276,8 @@ export class FleetManager {
     const side = proposal.action === 'open' ? proposal.side : (position!.quantity > 0 ? 'sell' : 'buy');
     const bestPrice = side === 'buy' ? quote.asks[0]?.price : quote.bids[0]?.price;
     if (!Number.isFinite(bestPrice) || bestPrice <= 0) return blocked('executable-price', 'No validated executable price');
-    const sizeDecimals = market.supported_size_decimals as number;
-    let quantity: number;
+    const sizeDecimals = precision.sizeDecimals;
+    let atoms: bigint;
     const riskChecks = [
       { check: 'feed-guard', pass: proposal.action === 'close' || this.guard.verdict(this.nowMono).allowed,
         detail: proposal.action === 'close' ? 'Entry check does not apply to reductions' : undefined },
@@ -282,20 +285,24 @@ export class FleetManager {
       { check: 'daily-loss', pass: proposal.action === 'close' || !dailyLoss, detail: `${dayRealized.toFixed(2)} / -${bot.maxDailyLossUsd} USD; reductions exempt` },
       { check: 'equity-brake', pass: proposal.action === 'close' || !brake.tripped, detail: brake.detail }
     ];
+    // Exact integer flooring from venue metadata (CONTEXT "Fleet rounding"): may be one atom above the old float floor, never above the budget.
     if (proposal.action === 'open') {
       const budget = Math.min(bot.maxNotionalPerOrder, Math.max(0, bot.maxOpenNotional - (botPnl?.openNotionalUsd ?? 0)));
       if (budget < 10) return blocked('notional-budget', 'Per-bot notional budget exhausted', { checks: riskChecks });
-      quantity = floorTo(budget / bestPrice, sizeDecimals);
+      try { atoms = budgetQuantityAtoms(budget, bestPrice, sizeDecimals); }
+      catch { return blocked('executable-price', 'No validated executable price'); }
     } else {
-      quantity = floorTo(Math.abs(position!.quantity) * proposal.fraction, sizeDecimals);
-      if (!Number.isFinite(quantity) || quantity > Math.abs(position!.quantity)) return blocked('reduction-quantity', 'Invalid reduction quantity', { checks: riskChecks });
+      try { atoms = scaleQuantityAtoms(Math.abs(position!.quantity), proposal.fraction, sizeDecimals); }
+      catch { return blocked('reduction-quantity', 'Invalid reduction quantity', { checks: riskChecks }); }
+      if (Number(atomsToDecimal(atoms, sizeDecimals)) > Math.abs(position!.quantity)) return blocked('reduction-quantity', 'Invalid reduction quantity', { checks: riskChecks });
     }
-    if (!Number.isFinite(quantity) || quantity <= 0 || quantity < Number(market.min_base_amount)) {
+    const rounded = roundOrder({ side, quantity: atomsToDecimal(atoms, sizeDecimals), referencePrice: bestPrice }, precision);
+    if (!rounded.ok) {
+      if (rounded.reason === 'minimum-notional') return blocked('minimum-notional', `Order value below venue minimum $${market.min_quote_amount}`, { checks: riskChecks });
+      if (rounded.reason === 'invalid-price') return blocked('executable-price', 'No validated executable price');
       return blocked('minimum-quantity', `Quantity below venue minimum ${market.min_base_amount} ${bot.symbol}`, { checks: riskChecks });
     }
-    if (quantity * bestPrice < Number(market.min_quote_amount)) {
-      return blocked('minimum-notional', `Order value below venue minimum $${market.min_quote_amount}`, { checks: riskChecks });
-    }
+    const quantity = Number(rounded.quantity);
     const leverage = Math.max(1, Math.min(bot.leverage, leverageLimit(market)));
     const orderId = crypto.randomUUID();
     bot.stats.orders++; this.save();
