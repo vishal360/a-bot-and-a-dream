@@ -4,13 +4,13 @@ milestone: v1.0
 milestone_name: milestone
 status: executing
 stopped_at: Phase 1 hosted verification
-last_updated: "2026-12-14T13:57:17.778Z"
-last_activity: 2026-12-14 -- Phase 2 execution started
+last_updated: "2026-12-14T14:05:19.410Z"
+last_activity: 2026-12-14
 progress:
   total_phases: 18
   completed_phases: 1
   total_plans: 36
-  completed_plans: 24
+  completed_plans: 25
   percent: 6
 ---
 
@@ -26,11 +26,11 @@ See: .planning/PROJECT.md (updated 2026-12-13)
 ## Current Position
 
 Phase: 2 (Venue Contract and Lighter Adapter) — EXECUTING
-Plan: 1 of 12
-Status: Executing Phase 2
-Last activity: 2026-12-14 -- Phase 2 execution started
+Plan: 2 of 12
+Status: Ready to execute
+Last activity: 2026-12-14
 
-Progress: [░░░░░░░░░░] 0% of Phase 2
+Progress: [█░░░░░░░░░] 8% of Phase 2 (1 of 12 plans)
 
 ## Performance Metrics
 
@@ -54,6 +54,7 @@ The original sixteen estimates are retained below. Cleanup work and overlapping 
 | Phase 01 P16 | 2min | 0 tasks | 1 files |
 | Phase 01 P12 | 15min | 2 tasks | 2 files |
 | Phase 01 P13 | about 25 min | 2 tasks | 1 files |
+| Phase 02 P01 | 10 min | 2 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -101,6 +102,8 @@ Recent decisions affecting current work:
 - [Phase 01]: Phase 01: main requires secret-scan, suites (ubuntu-latest) and suites (windows-latest) (app 15368); strict false so a solo operator is never forced to rebase
 - [Phase 01]: Phase 01: branch protection keeps enforce_admins false per the operator; admins can push directly and override a blocked merge; force pushes and deletion of main are blocked
 - [Phase 01]: Phase 01: null-calibration is not a required check because its path filter would leave it pending forever on unrelated PRs
+- [Phase 02]: VENUE-03 golden pinned at 8811329 from unmodified src/paper.ts (recordedAtCommit 642bbab); rest abf79ad0..2963, restart 54cd01ab..d332, stream 2d40c11e..ab60; digest is sha256 of canonicalJson bytes; only state.ingestionHash excluded
+- [Phase 02]: Golden canonical dump orders state rows by key (INSERT OR REPLACE moves rowids); other tables by rowid
 
 ### Pending Todos
 
@@ -125,6 +128,6 @@ Items acknowledged and carried forward from previous milestone close:
 
 ## Session Continuity
 
-Last session: 2026-12-13T10:51:29Z
+Last session: 2026-12-14T14:05:10.466Z
 Stopped at: Phase 1 hosted verification
-Resume file: .planning/phases/01-stabilize-and-calibrate/01-VERIFICATION.md
+Resume file: None
