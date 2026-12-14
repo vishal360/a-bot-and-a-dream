@@ -171,3 +171,131 @@ describe('isolated testnet WASM transport', () => {
     expect(f.calls.length).toBe(2);
   });
 });
+
+const signedHash = '0xsignedhash01';
+/** Fake signer variant that also returns the signed transaction hash, as the official signer result does. */
+function hashed(reply: unknown = { code: 200, tx_hash: signedHash }, txHash: unknown = signedHash) {
+  const f = fixture(reply);
+  f.signer.SignCreateOrder = (...args) => { f.calls.push({ fn: 'order', args }); return { txType: 14, txInfo: '{"signed":"fake"}', txHash }; };
+  f.signer.SignCancelOrder = (...args) => { f.calls.push({ fn: 'cancel', args }); return { txType: 15, txInfo: '{"cancel":"fake"}', txHash }; };
+  return f;
+}
+
+describe('signed transaction hash hook', () => {
+  test('beforeSend receives the signed hash before sendTx for create and cancel', async () => {
+    for (const cancel of [false, true]) {
+      const f = hashed(), a = f.adapter(), seen: { hash: string; sentBefore: number }[] = [];
+      const hook = (hash: string) => { seen.push({ hash, sentBefore: f.http.length }); };
+      const result = cancel ? await a.cancelOrder(4096, 2, 3, undefined, hook) : await a.submitIoc(order(), undefined, hook);
+      expect(result).toEqual({ status: 'accepted', txHash: signedHash });
+      expect(seen).toEqual([{ hash: signedHash, sentBefore: 0 }]);
+      expect(f.http.map(h => h.url)).toEqual([LIGHTER_TESTNET_ORIGIN + '/api/v1/sendTx']);
+      expect(JSON.stringify(f.http)).not.toContain(fakeKey);
+    }
+  });
+  test('hook order is fence, sign, hook, fence before fetch', async () => {
+    const f = hashed(), a = f.adapter(), events: string[] = [];
+    const original = f.signer.SignCreateOrder;
+    f.signer.SignCreateOrder = (...args: any[]) => { events.push('sign'); return (original as any)(...args); };
+    expect((await a.submitIoc(order(), () => { events.push('fence'); }, () => { events.push('hook'); })).status).toBe('accepted');
+    expect(events).toEqual(['fence', 'sign', 'hook', 'fence']);
+  });
+  test('missing or malformed signed hash refuses to send when the hook is present', async () => {
+    for (const txHash of [undefined, null, '', 'bad hash', 'x'.repeat(257), 12, {}, '0x/../a']) {
+      const f = hashed(undefined, txHash); let called = false;
+      await expect(f.adapter().submitIoc(order(), undefined, () => { called = true; })).rejects.toThrow('Testnet transaction signing failed');
+      expect(called).toBe(false); expect(f.http).toEqual([]);
+    }
+  });
+  test('a throwing hook sends nothing and does not leak its error', async () => {
+    for (const cancel of [false, true]) {
+      const f = hashed(), a = f.adapter(), hook = () => { throw new Error(fakeKey); };
+      const pending = cancel ? a.cancelOrder(4096, 2, 3, undefined, hook) : a.submitIoc(order(), undefined, hook);
+      await expect(pending).rejects.toThrow('Testnet transaction signing failed');
+      await pending.catch(e => expect(String(e)).not.toContain(fakeKey));
+      expect(f.http).toEqual([]);
+    }
+  });
+  test('accepted response with a different tx_hash is unknown', async () => {
+    for (const reply of [{ code: 200, tx_hash: '0xotherhash' }, { code: 200, tx_hash: signedHash.toUpperCase() }]) {
+      const f = hashed(reply);
+      expect(await f.adapter().submitIoc(order(), undefined, () => {})).toEqual({ status: 'unknown', reason: 'Transaction outcome unknown; reconcile before any further action' });
+    }
+    expect(await hashed({ code: 21111 }).adapter().submitIoc(order(), undefined, () => {})).toEqual({ status: 'rejected', reason: 'Venue rejected transaction' });
+  });
+  test('without the hook a differing signer hash keeps the existing behavior', async () => {
+    expect(await hashed({ code: 200, tx_hash: '0xfakehash' }).adapter().submitIoc(order())).toEqual({ status: 'accepted', txHash: '0xfakehash' });
+    expect(await hashed({ code: 200, tx_hash: '0xfakehash' }, undefined).adapter().submitIoc(order())).toEqual({ status: 'accepted', txHash: '0xfakehash' });
+  });
+});
+
+describe('transaction lookup by hash', () => {
+  const lookup = (respond: () => Response | Promise<Response>, timeoutMs?: number) => {
+    const f = fixture(); let count = 0;
+    f.options.request = (async (url: RequestInfo | URL, init?: RequestInit) => { count++; f.http.push({ url: String(url), init }); return respond(); }) as unknown as typeof fetch;
+    if (timeoutMs !== undefined) f.options.timeoutMs = timeoutMs;
+    return { f, adapter: f.adapter(), count: () => count };
+  };
+  const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
+  test('found requires HTTP 200, code 200, exact hash and an integer status', async () => {
+    const l = lookup(() => json({ code: 200, hash: signedHash, status: 7, nonce: 42 }));
+    expect(await l.adapter.lookupTransaction(signedHash)).toEqual({ state: 'found', txHash: signedHash, status: 7 });
+    expect(l.f.http.map(h => h.url)).toEqual(['https://api.testnet.lighter.xyz/api/v1/tx?by=hash&value=0xsignedhash01']);
+    const init = l.f.http[0].init;
+    expect(init?.method).toBeUndefined(); expect(init?.redirect).toBe('error'); expect(init?.credentials).toBe('omit'); expect(init?.body).toBeUndefined();
+    expect(JSON.stringify(l.f.http)).not.toContain(fakeKey);
+    expect(l.f.calls.map(c => c.fn)).toEqual(['client']);
+    expect(await lookup(() => json({ code: 200, hash: signedHash, status: 0 })).adapter.lookupTransaction(signedHash)).toEqual({ state: 'found', txHash: signedHash, status: 0 });
+  });
+  test('HTTP 400 with a non-200 integer code is not-found', async () => {
+    for (const code of [21500, 400, 1]) {
+      expect(await lookup(() => json({ code, message: 'not found' }, 400)).adapter.lookupTransaction(signedHash)).toEqual({ state: 'not-found', txHash: signedHash });
+    }
+  });
+  test('everything else is unreadable and never throws', async () => {
+    const cases: (() => Response | Promise<Response>)[] = [
+      () => json({ code: 200, hash: '0xotherhash', status: 1 }),
+      () => json({ code: 200, hash: signedHash }),
+      () => json({ code: 200, hash: signedHash, status: 1.5 }),
+      () => json({ code: 200, hash: signedHash, status: '1' }),
+      () => json({ code: 200, hash: signedHash, status: 2 ** 63 }),
+      () => json({ code: 21500, hash: signedHash, status: 1 }),
+      () => json({ code: 200, message: 'x' }, 400),
+      () => json({ code: '21500' }, 400),
+      () => json([1], 400),
+      () => json({ code: 21500 }, 404),
+      () => json({ code: 21500 }, 500),
+      () => json({ code: 200, hash: signedHash, status: 1 }, 201),
+      () => new Response('not json'),
+      () => new Response('not json', { status: 400 }),
+      () => new Response(new Uint8Array([0xff, 0xfe])),
+      () => new Response(new ReadableStream<Uint8Array>({ pull(c) { c.enqueue(new Uint8Array(1024 * 1024)); } })),
+      () => { throw new Error(fakeKey); },
+    ];
+    for (const respond of cases) {
+      const l = lookup(respond), result = await l.adapter.lookupTransaction(signedHash);
+      expect(result).toEqual({ state: 'unreadable', txHash: signedHash }); expect(l.count()).toBe(1);
+    }
+  });
+  test('timeout is unreadable without retry, even when fetch ignores abort', async () => {
+    const f = fixture(); let count = 0; f.options.timeoutMs = 100;
+    f.options.request = (() => { count++; return new Promise<Response>(() => {}); }) as unknown as typeof fetch;
+    expect(await f.adapter().lookupTransaction(signedHash)).toEqual({ state: 'unreadable', txHash: signedHash }); expect(count).toBe(1);
+  });
+  test('invalid hash throws before any fetch', async () => {
+    for (const bad of ['', 'a b', 'x'.repeat(257), '0x&value=1', '../tx', 12, null, undefined]) {
+      const l = lookup(() => json({ code: 200 }));
+      await expect(l.adapter.lookupTransaction(bad as any)).rejects.toThrow('Invalid transaction hash');
+      expect(l.count()).toBe(0);
+    }
+  });
+  test('lookup does not take the submission busy flag', async () => {
+    const f = fixture(); let release!: (r: Response) => void;
+    f.options.request = ((url: RequestInfo | URL) => String(url).includes('/api/v1/sendTx')
+      ? new Promise<Response>(resolve => { release = resolve; })
+      : Promise.resolve(new Response(JSON.stringify({ code: 200, hash: signedHash, status: 3 })))) as unknown as typeof fetch;
+    const a = f.adapter(), pending = a.submitIoc(order());
+    expect(await a.lookupTransaction(signedHash)).toEqual({ state: 'found', txHash: signedHash, status: 3 });
+    release(new Response('{"code":200,"tx_hash":"fake"}')); expect((await pending).status).toBe('accepted');
+  });
+});
