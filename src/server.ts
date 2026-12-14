@@ -61,7 +61,8 @@ const journal = new DecisionJournal(store);
 // Durable data engine: continuously export terminal captures to data/archive before the
 // evidence ring evicts them (docs/DATA_ENGINE.md). Recording itself keeps rolling via
 // capture roll in lighter-stream.ts, so a capacity-limited capture never ends recording.
-const archive = feed.evidence ? new DataEngine(store, feed.evidence, { root: 'data/archive', keepBytes: 8 * 1024 * 1024 * 1024 }) : null;
+// Index hashing is deferred to bounded background batches so startup does not block on it.
+const archive = feed.evidence ? new DataEngine(store, feed.evidence, { root: 'data/archive', keepBytes: 8 * 1024 * 1024 * 1024, deferIndexVerification: true }) : null;
 archive?.start();
 const strategyRegistry = new StrategyRegistry();
 for (const strategy of [...builtinStrategies, ...researchStrategies]) strategyRegistry.register(strategy);

@@ -216,6 +216,24 @@ exact-window check remains a failure. [Measured diagnosis](BTC_DATA_VERDICT.md#c
 - `keepDays` (default 30) — captures older than this are deleted, oldest first.
 - `keepBytes` (default 2 GiB) — when the archive exceeds this, oldest captures
   are pruned until it fits. Files and index lines are removed together.
+- A capture is deleted only after full local verification plus a receipt from
+  an operator-injected `independentCopyVerifier` that read back an independent
+  copy. **No verifier is configured by default, including in `src/server.ts`,
+  so the archive is never pruned and keeps growing past `keepBytes`.** In that
+  state retention decides from the index alone (no file reads), `/api/archive`
+  reports `retentionBlocked: true` and, over the cap, `diskPressure: true`, and
+  one `DATA_ARCHIVE_FAILURE` "retention blocked" audit row is written when the
+  blocked state starts and again only after the local total moves by 1 GiB. The
+  operator must either configure offsite verification or move old archives
+  (file, `.manifest.json` sidecar and index line) off the machine manually.
+- Startup: the server passes `deferIndexVerification: true`. The constructor
+  parses `index.jsonl` and checks paths but hashes nothing; after `start()` the
+  engine verifies pending records in bounded batches (25 records or 64 MiB per
+  timer turn) so HTTP stays responsive. Pending records are never re-exported
+  and never deleted, retention does not run until none are pending, and a
+  record that fails verification is refused exactly like the synchronous path
+  ("index line unreadable and skipped"). Progress is in `/api/archive` as
+  `indexVerification: { pending, verified, refused }`.
 - `data/archive/` is covered by the existing `data/*` gitignore rule — archives
   are runtime data, never committed.
 

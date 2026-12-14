@@ -21,7 +21,12 @@ import { assertSafePath, atomicWrite, createManifest, digestFile, verifyBackup, 
 import { LighterEvidence } from './lighter-evidence';
 import type { Store } from './store';
 
-export type DataEngineOptions = { root?: string; keepDays?: number; keepBytes?: number; pollMs?: number; independentCopyVerifier?: IndependentCopyVerifier };
+export type DataEngineOptions = {
+  root?: string; keepDays?: number; keepBytes?: number; pollMs?: number; independentCopyVerifier?: IndependentCopyVerifier;
+  /** Parse the index at construction but hash archive files later, in bounded batches after start().
+   *  Pending records are treated as archived (never re-exported) and are never eligible for deletion. */
+  deferIndexVerification?: boolean;
+};
 export type ArchiveRecord = {
   captureId: string; file: string; sha256: string; fileSha256?: string; integrity?: string; markets: string[]; startedMs: number;
   endedMs: number | null; state: string; frames: number; sourceBytes: number; archiveBytes: number; archivedAt: string;
@@ -29,6 +34,10 @@ export type ArchiveRecord = {
 
 const indexName = 'index.jsonl';
 const blockedReportStepBytes = 1024 * 1024 * 1024;
+const verifyBatchBytes = 64 * 1024 * 1024;
+const verifyBatchRecords = 25;
+
+type PendingIndexLine = { line: string; record: ArchiveRecord };
 
 export class DataEngine {
   private root: string;
@@ -39,6 +48,11 @@ export class DataEngine {
   private index = new Map<string, ArchiveRecord>();
   private refusedIndexLines: string[] = [];
   private refusedCaptureIds = new Set<string>();
+  /** Index lines parsed but not yet hashed (deferIndexVerification). Kept in persistIndex. */
+  private pendingIndex: PendingIndexLine[] = [];
+  private pendingCaptureIds = new Map<string, number>();
+  private verifiedIndexLines = 0;
+  private verifyTimer: ReturnType<typeof setTimeout> | null = null;
   private failures: string[] = [];
   private lastArchivedAt: string | null = null;
   private busy = false;
@@ -66,6 +80,9 @@ export class DataEngine {
     this.index.clear();
     this.refusedIndexLines = [];
     this.refusedCaptureIds.clear();
+    this.pendingIndex = [];
+    this.pendingCaptureIds.clear();
+    this.verifiedIndexLines = 0;
     assertSafePath(this.indexFile(), this.root);
     if (!existsSync(this.indexFile())) return;
     for (const line of readFileSync(this.indexFile(), 'utf8').split(/\r?\n/).filter(Boolean)) {
@@ -75,21 +92,62 @@ export class DataEngine {
         if (!record || typeof record.captureId !== 'string' || typeof record.file !== 'string' || typeof record.sha256 !== 'string') throw new Error('bad record');
         captureId = record.captureId;
         assertSafePath(record.file, this.root);
-        const verified = verifyBackup(record.file);
-        if (verified.kind !== 'archive' || record.archiveBytes !== verified.bytes || record.fileSha256 !== verified.sha256) throw new Error('archive index integrity mismatch');
-        this.index.set(record.captureId, record);
+        if (this.options.deferIndexVerification) {
+          this.pendingIndex.push({ line, record });
+          this.pendingCaptureIds.set(captureId, (this.pendingCaptureIds.get(captureId) ?? 0) + 1);
+          continue;
+        }
+        this.verifyIndexRecord(record);
       } catch {
-        this.refusedIndexLines.push(line);
-        if (captureId !== undefined) this.refusedCaptureIds.add(captureId);
-        this.failures.push('index line unreadable and skipped');
+        this.refuseIndexLine(line, captureId);
       }
     }
+  }
+
+  /** Full integrity check of one indexed archive file; throws on any mismatch. */
+  private verifyIndexRecord(record: ArchiveRecord) {
+    const verified = verifyBackup(record.file);
+    if (verified.kind !== 'archive' || record.archiveBytes !== verified.bytes || record.fileSha256 !== verified.sha256) throw new Error('archive index integrity mismatch');
+    this.index.set(record.captureId, record);
+    this.verifiedIndexLines++;
+  }
+
+  private refuseIndexLine(line: string, captureId: string | undefined) {
+    this.refusedIndexLines.push(line);
+    if (captureId !== undefined) this.refusedCaptureIds.add(captureId);
+    this.failures.push('index line unreadable and skipped');
+  }
+
+  /** Verifies a bounded batch of pending index lines, then yields before the next batch. */
+  private verifyPendingBatch() {
+    this.verifyTimer = null;
+    let bytes = 0;
+    try {
+      for (let n = 0; n < verifyBatchRecords && bytes < verifyBatchBytes && this.pendingIndex.length; n++) {
+        const { line, record } = this.pendingIndex.shift()!;
+        const left = (this.pendingCaptureIds.get(record.captureId) ?? 1) - 1;
+        if (left > 0) this.pendingCaptureIds.set(record.captureId, left); else this.pendingCaptureIds.delete(record.captureId);
+        bytes += Number.isSafeInteger(record.archiveBytes) && record.archiveBytes > 0 ? record.archiveBytes : 0;
+        try {
+          assertSafePath(record.file, this.root);
+          this.verifyIndexRecord(record);
+        } catch {
+          this.refuseIndexLine(line, record.captureId);
+        }
+      }
+      this.report();
+    } finally { this.scheduleIndexVerification(); }
+  }
+
+  private scheduleIndexVerification() {
+    if (!this.timer || this.verifyTimer || !this.pendingIndex.length) return;
+    this.verifyTimer = setTimeout(() => this.verifyPendingBatch(), 0);
   }
 
   private persistIndex() {
     assertSafePath(this.indexFile(), this.root);
     const lines = [...this.index.values()].map(record => JSON.stringify(record));
-    atomicWrite(this.indexFile(), [...lines, ...this.refusedIndexLines].join('\n') + '\n');
+    atomicWrite(this.indexFile(), [...lines, ...this.pendingIndex.map(pending => pending.line), ...this.refusedIndexLines].join('\n') + '\n');
   }
 
   start() {
@@ -97,17 +155,24 @@ export class DataEngine {
     this.timer = setInterval(() => {
       try { this.tick(); } catch (error) { this.fail(`tick failed: ${(error as Error).message}`); }
     }, this.pollMs);
+    this.scheduleIndexVerification();
   }
 
-  stop() { if (this.timer) clearInterval(this.timer); this.timer = null; }
+  stop() {
+    if (this.timer) clearInterval(this.timer);
+    this.timer = null;
+    if (this.verifyTimer) clearTimeout(this.verifyTimer);
+    this.verifyTimer = null;
+  }
 
-  /** One archive cycle: export every unarchived terminal capture, then enforce retention. */
+  /** One archive cycle: export every unarchived terminal capture, then enforce retention.
+   *  Retention waits until every indexed record has been verified. */
   tick(): { archived: string[]; pruned: string[] } {
     if (this.busy) return { archived: [], pruned: [] };
     this.busy = true;
     try {
       const archived = this.archiveNew();
-      const pruned = this.enforceRetention();
+      const pruned = this.pendingIndex.length ? [] : this.enforceRetention();
       if (archived.length) this.lastArchivedAt = new Date().toISOString();
       return { archived, pruned };
     } finally { this.busy = false; }
@@ -116,7 +181,7 @@ export class DataEngine {
   private archiveNew(): string[] {
     const archived: string[] = [];
     for (const manifest of this.evidence.list()) {
-      if (manifest.state === 'capturing' || this.index.has(manifest.id) || this.refusedCaptureIds.has(manifest.id)) continue;
+      if (manifest.state === 'capturing' || this.index.has(manifest.id) || this.pendingCaptureIds.has(manifest.id) || this.refusedCaptureIds.has(manifest.id)) continue;
       try {
         const capture = this.evidence.export(manifest.id);
         const recompute = new Bun.CryptoHasher('sha256').update(JSON.stringify({ manifest: capture.manifest, frames: capture.frames })).digest('hex');
@@ -228,6 +293,7 @@ export class DataEngine {
       retentionBlocked: this.retentionBlocked, diskPressure: this.diskPressure, remoteVerified: false, encryption: 'not-implemented',
       root: this.root, captures: this.index.size, bytesOnDisk, keepDays: this.keepDays, keepBytes: this.keepBytes,
       lastArchivedAt: this.lastArchivedAt, failures: this.failures.slice(-5),
+      indexVerification: { pending: this.pendingIndex.length, verified: this.verifiedIndexLines, refused: this.refusedIndexLines.length },
       ring: this.evidence.list().map(m => ({ id: m.id, state: m.state, frames: m.frames, markets: m.markets.map(x => x.symbol) })),
     };
   }
