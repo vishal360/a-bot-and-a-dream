@@ -35,7 +35,11 @@ export type LighterExecutionVenue = Venue & {
   readonly executionBinding: Readonly<{ accountIndex: number; keyIndex: number; instruments: () => ExecutionInstruments }>;
 };
 
+/** Only for a lookup that returned `not-found`; unreachable while LIGHTER_TX_NOT_FOUND_CODES is empty. */
 export const GATE_NOT_FOUND = 'Unknown outcome unresolved; lookup did not find the transaction';
+/** Presence is not established: these two never claim the transaction is absent. */
+export const GATE_NOT_LOOKED_UP = 'Unknown outcome unresolved; transaction not looked up yet by this client';
+export const GATE_UNREADABLE = 'Unknown outcome unresolved; lookup unreadable, transaction presence unknown';
 export const GATE_FOUND = 'Transaction found; nonce consumed; reconcile through ExecutionCoordinator evidence';
 export const GATE_NO_HASH = 'Unknown outcome has no signed hash; reconcile through ExecutionCoordinator evidence';
 export const GATE_OWN = 'Order has an unresolved unknown outcome and is never resent';
@@ -102,11 +106,17 @@ function executionClient(adapter: LighterTestnetAdapter, options: LighterExecuti
     for (const clientId of [...found.keys()]) if (gate.get(clientId)?.txHash !== found.get(clientId)) found.delete(clientId);
     for (const [clientId, lookup] of [...looked]) if (gate.get(clientId)?.txHash !== lookup.txHash) looked.delete(clientId);
   };
-  /** Reason an unresolved set blocks an opening: a missing hash first, then an unfound hash, then found-but-unreconciled. */
+  /** Reason one unresolved entry blocks, from the cached lookup state only; never claims absence without a not-found lookup. */
+  const entryReason = (clientId: string, entry: GateEntry) => {
+    if (entry.txHash === null) return GATE_NO_HASH;
+    if (found.has(clientId)) return GATE_FOUND;
+    const state = looked.get(clientId)?.state;
+    return state === undefined ? GATE_NOT_LOOKED_UP : state === 'not-found' ? GATE_NOT_FOUND : GATE_UNREADABLE;
+  };
+  /** Reason an unresolved set blocks an opening: the least-established entry wins, found-but-unreconciled last. */
   const blockedReason = () => {
-    const entries = [...gate];
-    if (entries.some(([, e]) => e.txHash === null)) return GATE_NO_HASH;
-    return entries.some(([clientId]) => !found.has(clientId)) ? GATE_NOT_FOUND : GATE_FOUND;
+    const reasons = new Set<string>([...gate].map(([clientId, entry]) => entryReason(clientId, entry)));
+    return [GATE_NO_HASH, GATE_NOT_LOOKED_UP, GATE_UNREADABLE, GATE_NOT_FOUND].find(reason => reasons.has(reason)) ?? GATE_FOUND;
   };
   /** Every deterministic local refusal, at the instant `at`; no I/O and no throw. */
   const check = (request: VenueOrderCheck, at: number): Checked => {
@@ -151,7 +161,7 @@ function executionClient(adapter: LighterTestnetAdapter, options: LighterExecuti
         const foundHash = found.get(request.clientId);
         if (foundHash !== undefined) return { status: 'unknown', reason: GATE_FOUND, txHash: foundHash };
         const own = gate.get(request.clientId);
-        if (own) return own.txHash === null ? { status: 'unknown', reason: GATE_NO_HASH } : { status: 'unknown', reason: GATE_NOT_FOUND, txHash: own.txHash };
+        if (own) return own.txHash === null ? { status: 'unknown', reason: GATE_NO_HASH } : { status: 'unknown', reason: entryReason(request.clientId, own), txHash: own.txHash };
         // Same checks as validate(); through the coordinator they already passed before the nonce claim.
         const verdict = check(request, request.dispatchAt ?? options.now());
         if (!verdict.ok) throw new Error(verdict.reason);

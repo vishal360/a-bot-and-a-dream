@@ -7,7 +7,7 @@ import { Database } from 'bun:sqlite';
 import { ExecutionCoordinator, type AccountBinding } from '../src/execution-coordinator';
 import { createLighterTestnetVenue, lighterPaperVenue } from '../src/venue-lighter';
 import { INSTRUMENT_MAX_AGE_MS } from '../src/venue-precision';
-import { attachLighterExecution, CLIENT_BUSY, createLighterVenueSigningAdapter, GATE_FOUND, GATE_NO_HASH, GATE_LOOKUP_PENDING, GATE_NOT_FOUND, GATE_OWN, type LighterExecutionVenue } from '../src/venue-lighter-execution';
+import { attachLighterExecution, CLIENT_BUSY, createLighterVenueSigningAdapter, GATE_FOUND, GATE_NO_HASH, GATE_LOOKUP_PENDING, GATE_NOT_FOUND, GATE_NOT_LOOKED_UP, GATE_OWN, GATE_UNREADABLE, type LighterExecutionVenue } from '../src/venue-lighter-execution';
 import { EXEC_NOW, FAKE_KEY, TESTNET_BTC_ROW, executionHarness, lookupUrl, reply, testnetInstrument, type HarnessOptions, type Reply } from './fixtures/lighter-execution';
 
 const T = 30_000;
@@ -140,10 +140,11 @@ describe('unknown outcome gate', () => {
     const h = executionHarness({ replies: ['timeout', reply.notFound, 'non-json', reply.found('0xsignedhash01')] });
     expect((await h.submit()).status).toBe('unknown');
     expect(h.durable).toEqual([{ clientId: 'A', signedTxHash: '0xsignedhash01', reduceOnly: false }]);
-    expect(await h.submit()).toEqual({ status: 'unknown', reason: GATE_NOT_FOUND, txHash: '0xsignedhash01' });
+    expect(await h.submit()).toEqual({ status: 'unknown', reason: GATE_NOT_LOOKED_UP, txHash: '0xsignedhash01' });
     expect(h.http).toHaveLength(1); // a resubmit does no network I/O at all
     expect(await h.client.reconcileUnknowns()).toEqual([{ clientId: 'A', txHash: '0xsignedhash01', state: 'unreadable' }]);
     expect(h.http[1]).toMatchObject({ method: 'GET', url: lookupUrl('0xsignedhash01') });
+    expect(await h.submit()).toEqual({ status: 'unknown', reason: GATE_UNREADABLE, txHash: '0xsignedhash01' });
     expect(await h.client.reconcileUnknowns()).toEqual([{ clientId: 'A', txHash: '0xsignedhash01', state: 'unreadable' }]);
     expect(await h.client.reconcileUnknowns()).toEqual([{ clientId: 'A', txHash: '0xsignedhash01', state: 'found' }]);
     expect(await h.submit()).toEqual({ status: 'unknown', reason: GATE_FOUND, txHash: '0xsignedhash01' });
@@ -157,7 +158,7 @@ describe('unknown outcome gate', () => {
   test('an unresolved unknown blocks openings; a reduction waits for one lookup, then goes through', async () => {
     const h = executionHarness({ replies: ['timeout', reply.notFound, reply.accepted('0xsignedhash02')] });
     await h.submit();
-    await expect(h.submit({ clientId: 'B', nonce: 41 })).rejects.toThrow(GATE_NOT_FOUND);
+    await expect(h.submit({ clientId: 'B', nonce: 41 })).rejects.toThrow(GATE_NOT_LOOKED_UP);
     const reduction = { clientId: 'B', nonce: 41, side: 'sell' as const, reduceOnly: true, worstPrice: '99000.0' };
     await expect(h.submit(reduction)).rejects.toThrow(GATE_LOOKUP_PENDING);
     expect(h.http.map(r => r.method)).toEqual(['POST']); expect(h.signerNonces).toEqual([40]);
@@ -185,7 +186,7 @@ describe('unknown outcome gate', () => {
     const h = executionHarness({ replies: ['timeout', reply.notFound, reply.accepted('0xsignedhash02')] });
     await h.submit();
     await h.client.reconcileUnknowns();
-    await expect(h.submit({ clientId: 'B', nonce: 41 })).rejects.toThrow(GATE_NOT_FOUND);
+    await expect(h.submit({ clientId: 'B', nonce: 41 })).rejects.toThrow(GATE_UNREADABLE);
     h.durable.splice(0); // reconciled to rejected or canceled; its hash will never be indexed
     expect(h.client.validate({ clientId: 'B', symbol: 'BTC', side: 'buy', quantity: '0.00100', worstPrice: '100000.0', reduceOnly: false, orderType: 'limit' })).toEqual({ ok: true });
     expect((await h.submit({ clientId: 'B', nonce: 41 })).status).toBe('accepted');
@@ -200,6 +201,33 @@ describe('unknown outcome gate', () => {
     expect(h.http).toEqual([]); expect(h.signerCalls).toEqual([]);
     expect((await h.client.submitIoc(h.order({ clientId: 'B', nonce: 41, side: 'sell', reduceOnly: true }))).status).toBe('accepted');
     expect(h.http.map(r => r.method)).toEqual(['POST']);
+  }, T);
+
+  test('gate reasons follow the cached lookup state and never claim absence without a not-found lookup', async () => {
+    const rows = [{ clientId: 'U', signedTxHash: '0xsignedhash09', reduceOnly: false }];
+    const h = executionHarness({ replies: ['timeout', reply.notFound, reply.found('0xsignedhash09'), reply.notFound], unresolved: () => rows });
+    const { assertCurrentLease, recordSignedTransaction, nonce, ...opening } = h.order({ clientId: 'B', nonce: 41 });
+    const reasons: string[] = [];
+    const expectReason = async (reason: string) => {
+      const verdict = h.client.validate(opening), own = await h.client.submitIoc(h.order({ clientId: 'U', nonce: 40 }));
+      expect(verdict).toEqual({ ok: false, reason }); expect(own).toEqual({ status: 'unknown', reason, txHash: '0xsignedhash09' });
+      reasons.push(reason);
+    };
+    await expectReason(GATE_NOT_LOOKED_UP);
+    await h.client.reconcileUnknowns(); // the lookup times out and throws
+    await expectReason(GATE_UNREADABLE);
+    await h.client.reconcileUnknowns(); // HTTP 400: no not-found code is pinned
+    await expectReason(GATE_UNREADABLE);
+    await h.client.reconcileUnknowns();
+    await expectReason(GATE_FOUND);
+    // The least-established entry names the reason: a second order nobody has looked up outranks the found one.
+    rows.push({ clientId: 'V', signedTxHash: '0xsignedhash10', reduceOnly: true });
+    expect(h.client.validate(opening)).toEqual({ ok: false, reason: GATE_NOT_LOOKED_UP });
+    await h.client.reconcileUnknowns(); // V reads unreadable; U is cached found and not looked up again
+    expect(h.client.validate(opening)).toEqual({ ok: false, reason: GATE_UNREADABLE });
+    expect(reasons).not.toContain(GATE_NOT_FOUND);
+    expect(h.http.map(r => r.url)).toEqual([lookupUrl('0xsignedhash09'), lookupUrl('0xsignedhash09'), lookupUrl('0xsignedhash09'), lookupUrl('0xsignedhash10')]);
+    expect(h.signerCalls).toEqual([]);
   }, T);
 
   test('submitIoc never looks anything up inside the lease, and a reconcile cannot overlap a submit', async () => {
@@ -298,7 +326,7 @@ describe('coordinator signing adapter', () => {
   test('validate reports every local refusal as a verdict without I/O', async () => {
     const h = executionHarness({ replies: [reply.notFound], unresolved: () => [{ clientId: 'U', signedTxHash: '0xsignedhash09', reduceOnly: false }] });
     const check = ({ assertCurrentLease, recordSignedTransaction, nonce, ...rest }: ReturnType<typeof h.order>) => rest;
-    expect(h.client.validate(check(h.order()))).toEqual({ ok: false, reason: GATE_NOT_FOUND });
+    expect(h.client.validate(check(h.order()))).toEqual({ ok: false, reason: GATE_NOT_LOOKED_UP });
     expect(h.client.validate(check(h.order({ clientId: 'U', side: 'sell', reduceOnly: true })))).toEqual({ ok: false, reason: GATE_OWN });
     expect(h.client.validate(check(h.order({ side: 'sell', reduceOnly: true })))).toEqual({ ok: false, reason: GATE_LOOKUP_PENDING });
     expect(h.http).toEqual([]);
@@ -326,7 +354,7 @@ describe('coordinator signing adapter', () => {
     expect(await c.submit('A')).toMatchObject({ state: 'unknown', nonce: 40, signedTxHash: '0xsignedhash01' });
     expect(c.unresolvedSignedTransactions()).toEqual([{ clientId: 'A', signedTxHash: '0xsignedhash01', reduceOnly: false }]);
     expect((await c.submit('A')).state).toBe('unknown');
-    expect(await h.client.submitIoc(h.order({ nonce: 40 }))).toEqual({ status: 'unknown', reason: GATE_NOT_FOUND, txHash: '0xsignedhash01' });
+    expect(await h.client.submitIoc(h.order({ nonce: 40 }))).toEqual({ status: 'unknown', reason: GATE_NOT_LOOKED_UP, txHash: '0xsignedhash01' });
     expect(h.http).toHaveLength(1);
     h.replies.push(reply.notFound);
     expect(await h.client.reconcileUnknowns()).toEqual([{ clientId: 'A', txHash: '0xsignedhash01', state: 'unreadable' }]);
@@ -387,8 +415,8 @@ describe('coordinator signing adapter', () => {
     expect(second.h.http).toEqual([]);
     await second.h.client.reconcileUnknowns();
     expect(second.h.http).toEqual([{ method: 'GET', url: lookupUrl('0xsignedhash01'), body: '' }]);
-    await expect(second.h.client.submitIoc(second.h.order({ clientId: 'B', nonce: 41 }))).rejects.toThrow(GATE_NOT_FOUND);
-    expect(await second.h.client.submitIoc(second.h.order({ nonce: 40 }))).toEqual({ status: 'unknown', reason: GATE_NOT_FOUND, txHash: '0xsignedhash01' });
+    await expect(second.h.client.submitIoc(second.h.order({ clientId: 'B', nonce: 41 }))).rejects.toThrow(GATE_UNREADABLE);
+    expect(await second.h.client.submitIoc(second.h.order({ nonce: 40 }))).toEqual({ status: 'unknown', reason: GATE_UNREADABLE, txHash: '0xsignedhash01' });
     expect(second.h.http).toHaveLength(1);
     expect(second.h.signerCalls).toEqual([]);
   }, T);
@@ -408,7 +436,7 @@ describe('coordinator signing adapter', () => {
     expect(second.h.http.map(r => r.method)).toEqual(['GET', 'POST']);
     second.close();
     const third = coordinated(file, [reply.notFound]);
-    await expect(third.h.client.submitIoc(third.h.order({ clientId: 'C', nonce: 42 }))).rejects.toThrow(GATE_NOT_FOUND);
+    await expect(third.h.client.submitIoc(third.h.order({ clientId: 'C', nonce: 42 }))).rejects.toThrow(GATE_NOT_LOOKED_UP);
     expect(third.h.http).toEqual([]);
     await third.h.client.reconcileUnknowns();
     expect(third.h.http).toEqual([{ method: 'GET', url: lookupUrl('0xsignedhash01'), body: '' }]);
