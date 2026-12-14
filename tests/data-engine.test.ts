@@ -167,6 +167,48 @@ test('age and byte pressure retains sole archive without independent verificatio
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
 
+const blockedAuditRows = (s: Store) => (s.db.query("SELECT COUNT(*) AS n FROM audit WHERE action = 'DATA_ARCHIVE_FAILURE' AND detail LIKE 'retention blocked%'").get() as { n: number }).n;
+
+test('without a verifier, blocked retention never reads archive files on later ticks', () => {
+  const root = join(tmpdir(), `abad-archive-${crypto.randomUUID()}`);
+  try {
+    const { evidence, engine, close } = fixture(root, { keepDays: 30, keepBytes: 4096 });
+    try {
+      evidence.begin('pressure', [market], 5000, false, clock);
+      for (let n = 1; n <= 40; n++) evidence.append('pressure', rawFrame(n, 'x'.repeat(200)), { wall: baseWall + n, mono: 100 + n }, []);
+      evidence.finish('pressure', 'test', baseWall + 100);
+      expect(engine.tick()).toEqual({ archived: ['pressure'], pruned: [] });
+      expect(engine.status().retentionBlocked).toBe(true);
+      // A 0-byte replacement would fail any hash check; retention must not look at it.
+      const [record] = readIndex(root);
+      writeFileSync(record.file, '');
+      for (let n = 0; n < 3; n++) expect(engine.tick().pruned).toEqual([]);
+      const status = engine.status();
+      expect(status.retentionBlocked).toBe(true);
+      expect(status.diskPressure).toBe(true);
+      expect(status.failures.some(f => f.startsWith('prune '))).toBe(false);
+      expect(existsSync(record.file)).toBe(true);
+      expect(existsSync(`${record.file}.manifest.json`)).toBe(true);
+    } finally { close(); }
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test('ten blocked retention ticks write exactly one retention-blocked audit row', () => {
+  const root = join(tmpdir(), `abad-archive-${crypto.randomUUID()}`);
+  try {
+    const { s, evidence, engine, close } = fixture(root, { keepDays: 30, keepBytes: 4096 });
+    try {
+      evidence.begin('spam', [market], 5000, false, clock);
+      for (let n = 1; n <= 40; n++) evidence.append('spam', rawFrame(n, 'x'.repeat(200)), { wall: baseWall + n, mono: 100 + n }, []);
+      evidence.finish('spam', 'test', baseWall + 100);
+      for (let n = 0; n < 10; n++) engine.tick();
+      expect(blockedAuditRows(s)).toBe(1);
+      expect(engine.status().retentionBlocked).toBe(true);
+      expect(engine.status().failures.some(f => f.startsWith('retention blocked'))).toBe(true);
+    } finally { close(); }
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
 test('forged traversal index record cannot delete any outside file', () => {
   const root = join(tmpdir(), `abad-archive-${crypto.randomUUID()}`);
   const archive = join(root, 'archive');
