@@ -7,7 +7,8 @@ import { LighterMarkets } from './lighter';
 import { ExecutionRisk } from './execution-risk';
 import { readiness } from './readiness';
 import { Paper } from './paper';
-import { LighterStream } from './lighter-stream';
+import { createLighterMainnetVenue } from './venue-lighter';
+import { LIGHTER_MAINNET, guardLighterHosts, guardVenueFetch } from './venue-identity';
 import { replayCapture } from './lighter-evidence';
 import { readFleetReleaseRecord } from './fleet-btc-deployment';
 import { btcFleetEvidenceBrief } from './fleet-evidence-brief';
@@ -44,14 +45,16 @@ mkdirSync('data', { recursive: true });
 const store = new Store('data/terminal.sqlite');
 // Fixed lab root (server cwd data/lab); requests only ever supply a validated workspace NAME.
 const workbenchActions = new WorkbenchActions(resolve('data/lab'));
-const operations = new Operations(store, new Vault('data/vault.key'));
+const operations = new Operations(store, new Vault('data/vault.key'), guardLighterHosts(LIGHTER_MAINNET, fetch));
 const executionRisk = new ExecutionRisk(store);
-const feed = new LighterStream(store, { marketStats: true, tradeEvidence: true, onUpdate: () => {
+// All Lighter access goes through the mainnet venue; the old testnet host is refused, so the testnet market panel reports disconnected (Phase 2 decision).
+const venue = createLighterMainnetVenue({ store, request: fetch, stream: { marketStats: true, tradeEvidence: true, onUpdate: () => {
   paper.onFeedUpdate();
   updates.request();
   void paper.monitor().then(() => updates.request()).catch(() => {});
-} });
-const paper = new Paper(store, fetch, feed);
+} } });
+const feed = venue.marketData;
+const paper = new Paper(store, venue);
 const updates = new PaperUpdates(() => paper.status());
 const journal = new DecisionJournal(store);
 // Durable data engine: continuously export terminal captures to data/archive before the
@@ -79,7 +82,7 @@ archive?.start();
 feed.start();
 void paper.refreshWatched().catch(() => {});
 setInterval(() => { void paper.refreshWatched().catch(() => {}); }, 1000);
-const markets = new LighterMarkets();
+const markets = new LighterMarkets(guardVenueFetch(LIGHTER_MAINNET, fetch));
 void markets.refresh();
 setInterval(() => void markets.refresh(), 10000);
 // Synthetic fills remain a legacy demo only; never advance them as market data.
