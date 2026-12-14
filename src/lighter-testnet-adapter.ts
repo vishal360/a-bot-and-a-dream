@@ -39,6 +39,11 @@ export type TestnetAdapterOptions = {
   signer: LighterTestnetWasm; request: typeof fetch; timeoutMs?: number;
 };
 const TX_HASH = /^[a-zA-Z0-9_-]{1,256}$/;
+/**
+ * HTTP 400 integer codes that prove a hash is unknown to the venue. Lighter does not document them, so the set stays
+ * empty until the operator-run testnet phase records a real not-found response; until then every 400 is unreadable.
+ */
+export const LIGHTER_TX_NOT_FOUND_CODES: ReadonlySet<number> = Object.freeze(new Set<number>());
 const validHash = (v: unknown): v is string => typeof v === 'string' && TX_HASH.test(v);
 const record = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 const integer = (v: unknown, max = Number.MAX_SAFE_INTEGER): v is number => typeof v === 'number' && Number.isSafeInteger(v) && v >= 0 && v <= max;
@@ -176,7 +181,7 @@ export class LighterTestnetAdapter {
     try {
       const { httpStatus, body } = await this.#read(`/api/v1/tx?by=hash&value=${encodeURIComponent(txHash)}`, {}, undefined, { acceptHttpStatus: s => s === 400 });
       if (httpStatus === 200 && body.code === 200 && body.hash === txHash && Number.isSafeInteger(body.status)) return { state: 'found', txHash, status: body.status as number };
-      if (httpStatus === 400 && Number.isSafeInteger(body.code) && body.code !== 200) return { state: 'not-found', txHash };
+      if (httpStatus === 400 && typeof body.code === 'number' && LIGHTER_TX_NOT_FOUND_CODES.has(body.code)) return { state: 'not-found', txHash };
     } catch {}
     return { state: 'unreadable', txHash };
   }

@@ -119,7 +119,7 @@ describe('unknown outcome gate', () => {
     expect(h.durable).toEqual([{ clientId: 'A', signedTxHash: '0xsignedhash01', reduceOnly: false }]);
     expect(await h.submit()).toEqual({ status: 'unknown', reason: GATE_NOT_FOUND, txHash: '0xsignedhash01' });
     expect(h.http).toHaveLength(1); // a resubmit does no network I/O at all
-    expect(await h.client.reconcileUnknowns()).toEqual([{ clientId: 'A', txHash: '0xsignedhash01', state: 'not-found' }]);
+    expect(await h.client.reconcileUnknowns()).toEqual([{ clientId: 'A', txHash: '0xsignedhash01', state: 'unreadable' }]);
     expect(h.http[1]).toMatchObject({ method: 'GET', url: lookupUrl('0xsignedhash01') });
     expect(await h.client.reconcileUnknowns()).toEqual([{ clientId: 'A', txHash: '0xsignedhash01', state: 'unreadable' }]);
     expect(await h.client.reconcileUnknowns()).toEqual([{ clientId: 'A', txHash: '0xsignedhash01', state: 'found' }]);
@@ -304,7 +304,7 @@ describe('coordinator signing adapter', () => {
     expect(await h.client.submitIoc(h.order({ nonce: 40 }))).toEqual({ status: 'unknown', reason: GATE_NOT_FOUND, txHash: '0xsignedhash01' });
     expect(h.http).toHaveLength(1);
     h.replies.push(reply.notFound);
-    expect(await h.client.reconcileUnknowns()).toEqual([{ clientId: 'A', txHash: '0xsignedhash01', state: 'not-found' }]);
+    expect(await h.client.reconcileUnknowns()).toEqual([{ clientId: 'A', txHash: '0xsignedhash01', state: 'unreadable' }]);
     expect(h.http.map(r => [r.method, r.url])).toEqual([['POST', SEND], ['GET', lookupUrl('0xsignedhash01')]]);
     noKey(h);
   }, T);

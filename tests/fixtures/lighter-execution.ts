@@ -16,6 +16,7 @@ export const reply = {
   accepted: (hash: string): Reply => ({ body: { code: 200, tx_hash: hash } }),
   rejected: { body: { code: 21111, message: 'fixture: rejected before application' } } as Reply,
   found: (hash: string): Reply => ({ body: { code: 200, hash, status: 2 } }),
+  /** A 400 lookup reply; it reads as `unreadable` while LIGHTER_TX_NOT_FOUND_CODES is empty. */
   notFound: { status: 400, body: { code: 21500, message: 'fixture: transaction not found' } } as Reply,
   missingHash: { body: { code: 200 } } as Reply,
 };

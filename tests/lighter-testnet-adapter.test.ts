@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { LighterTestnetAdapter, LIGHTER_TESTNET_ORIGIN, type LighterTestnetWasm, type TestnetAdapterOptions } from '../src/lighter-testnet-adapter';
+import { LighterTestnetAdapter, LIGHTER_TESTNET_ORIGIN, LIGHTER_TX_NOT_FOUND_CODES, type LighterTestnetWasm, type TestnetAdapterOptions } from '../src/lighter-testnet-adapter';
 
 const fakeKey = 'FAKE_TEST_KEY_NEVER_REAL';
 const market = { market_id: 4096, size_decimals: 5, price_decimals: 1 };
@@ -247,9 +247,10 @@ describe('transaction lookup by hash', () => {
     expect(l.f.calls.map(c => c.fn)).toEqual(['client']);
     expect(await lookup(() => json({ code: 200, hash: signedHash, status: 0 })).adapter.lookupTransaction(signedHash)).toEqual({ state: 'found', txHash: signedHash, status: 0 });
   });
-  test('HTTP 400 with a non-200 integer code is not-found', async () => {
-    for (const code of [21500, 400, 1]) {
-      expect(await lookup(() => json({ code, message: 'not found' }, 400)).adapter.lookupTransaction(signedHash)).toEqual({ state: 'not-found', txHash: signedHash });
+  test('HTTP 400 is unreadable, never not-found, until a not-found code is pinned from recorded testnet evidence', async () => {
+    expect(LIGHTER_TX_NOT_FOUND_CODES.size).toBe(0);
+    for (const code of [21500, 400, 429, 1]) {
+      expect(await lookup(() => json({ code, message: 'not found' }, 400)).adapter.lookupTransaction(signedHash)).toEqual({ state: 'unreadable', txHash: signedHash });
     }
   });
   test('everything else is unreadable and never throws', async () => {
