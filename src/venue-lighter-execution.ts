@@ -1,0 +1,177 @@
+/**
+ * Optional testnet execution only; never imported by src/server.ts (closure test) and never reads credentials.
+ * Nonces come only from ExecutionCoordinator: this module passes the allocated nonce through and never chooses one.
+ *
+ * An `unknown` outcome is never retried. Every later submit first looks up each unresolved signed hash; the order stays
+ * blocked until a lookup finds its transaction, and openings stay blocked while any unknown is unresolved.
+ */
+import { assertTestnetMarketBinding, LighterTestnetAdapter, LIGHTER_TESTNET_CHAIN_ID, LIGHTER_TESTNET_ORIGIN, type TestnetAdapterOptions, type TestnetMarket } from './lighter-testnet-adapter';
+import type { AccountBinding, VenueSigningAdapter } from './execution-coordinator';
+import type { ExecutionOutcome, TransactionLookup, Venue, VenueCapabilityMap, VenueCapabilityName, VenueExecutionClient, VenueOrderRequest } from './venue';
+import { ceilAtoms, floorAtoms, INSTRUMENT_MAX_AGE_MS, roundOrder, type LighterInstrument } from './venue-precision';
+
+/** Durable unresolved order as ExecutionCoordinator reports it; a null hash means signing never completed. */
+export type UnresolvedSignedTransaction = Readonly<{ clientId: string; signedTxHash: string | null; reduceOnly: boolean }>;
+
+export type LighterExecutionOptions = {
+  adapter: TestnetAdapterOptions;
+  /** Instruments by symbol, parsed through the venue; signing decimals must match the supported decimals at submit time. */
+  instruments: Readonly<Record<string, LighterInstrument>>;
+  now: () => number;
+  /** Durable gate seed, bound to ExecutionCoordinator.unresolvedSignedTransactions() in production; read on every submit. */
+  unresolved: () => readonly UnresolvedSignedTransaction[];
+};
+
+/** A venue with an execution client attached; `executionBinding` lets the coordinator signing adapter check its account. */
+export type LighterExecutionVenue = Venue & {
+  readonly executionBinding: Readonly<{ accountIndex: number; keyIndex: number; instruments: Readonly<Record<string, LighterInstrument>> }>;
+};
+
+export const GATE_NOT_FOUND = 'Unknown outcome unresolved; lookup did not find the transaction';
+export const GATE_FOUND = 'Transaction found; nonce consumed; reconcile through ExecutionCoordinator evidence';
+export const GATE_NO_HASH = 'Unknown outcome has no signed hash; reconcile through ExecutionCoordinator evidence';
+
+const SYMBOL = /^[A-Z0-9-]{1,32}$/;
+type GateEntry = { txHash: string | null; reduceOnly: boolean };
+
+function signingMarket(instrument: LighterInstrument): TestnetMarket {
+  return Object.freeze({ market_id: instrument.marketId, size_decimals: instrument.signing.sizeDecimals, price_decimals: instrument.signing.priceDecimals });
+}
+/** True when the decimal string carries no digits beyond `decimals`; coordinator-reserved orders are never resized. */
+function exactAt(value: string, decimals: number) { return floorAtoms(value, decimals) === ceilAtoms(value, decimals); }
+
+function executionClient(adapter: LighterTestnetAdapter, options: LighterExecutionOptions,
+  instruments: Readonly<Record<string, LighterInstrument>>): VenueExecutionClient {
+  const gate = new Map<string, GateEntry>();
+  /** clientId -> signed hash of transactions this instance saw found; the durable order stays unknown until reconciled. */
+  const found = new Map<string, string>();
+  let busy = false;
+  const seed = () => {
+    const rows = options.unresolved();
+    if (!Array.isArray(rows)) throw new Error('Unresolved transaction reader failed');
+    for (const row of rows) {
+      if (!row || typeof row.clientId !== 'string' || !row.clientId || typeof row.reduceOnly !== 'boolean'
+        || (row.signedTxHash !== null && typeof row.signedTxHash !== 'string')) throw new Error('Invalid unresolved transaction');
+      if (found.has(row.clientId)) continue;
+      const entry = gate.get(row.clientId);
+      if (!entry) gate.set(row.clientId, { txHash: row.signedTxHash, reduceOnly: row.reduceOnly });
+      else if (entry.txHash === null && row.signedTxHash !== null) entry.txHash = row.signedTxHash;
+    }
+  };
+  return Object.freeze({
+    async submitIoc(request: VenueOrderRequest): Promise<ExecutionOutcome> {
+      if (typeof request?.recordSignedTransaction !== 'function') throw new Error('Signed transaction hook required');
+      if (typeof request.assertCurrentLease !== 'function') throw new Error('Lease assertion required');
+      if (typeof request.clientId !== 'string' || !request.clientId) throw new Error('Invalid client ID');
+      if (busy) throw new Error('Concurrent execution client call forbidden');
+      busy = true;
+      try {
+        // Gate first: a restart or an earlier unknown always costs a lookup before anything can be signed.
+        seed();
+        for (const [clientId, entry] of [...gate]) {
+          if (entry.txHash === null) continue;
+          const lookup = await adapter.lookupTransaction(entry.txHash);
+          if (lookup.state === 'found') { gate.delete(clientId); found.set(clientId, entry.txHash); }
+        }
+        const foundHash = found.get(request.clientId);
+        if (foundHash !== undefined) return { status: 'unknown', reason: GATE_FOUND, txHash: foundHash };
+        const own = gate.get(request.clientId);
+        if (own) return own.txHash === null ? { status: 'unknown', reason: GATE_NO_HASH } : { status: 'unknown', reason: GATE_NOT_FOUND, txHash: own.txHash };
+        // Mirrors the coordinator: an unresolved unknown blocks openings, not reductions.
+        if (!request.reduceOnly && gate.size) throw new Error([...gate.values()].some(e => e.txHash === null) ? GATE_NO_HASH : GATE_NOT_FOUND);
+
+        const instrument = Object.hasOwn(instruments, request.symbol) ? instruments[request.symbol] : undefined;
+        if (!instrument) throw new Error('Market outside the execution scope');
+        const now = options.now();
+        if (!Number.isFinite(now) || now < instrument.fetchedAt || now - instrument.fetchedAt > INSTRUMENT_MAX_AGE_MS) throw new Error('Instrument metadata stale');
+        if (!instrument.signingMatchesSupported) throw new Error('Instrument signing decimals differ from supported decimals');
+        const { sizeDecimals, priceDecimals } = instrument.precision;
+        const rounded = roundOrder({ side: request.side, quantity: request.quantity, limitPrice: request.worstPrice, referencePrice: request.worstPrice }, instrument.precision);
+        if (!rounded.ok) throw new Error(`Order refused: ${rounded.reason}: ${rounded.detail}`);
+        if (rounded.limitPrice === undefined || !exactAt(request.quantity, sizeDecimals) || !exactAt(request.worstPrice, priceDecimals)) throw new Error('Order violates venue precision');
+
+        let signed: string | undefined;
+        const result = await adapter.submitIoc({
+          market: signingMarket(instrument), clientOrderIndex: request.nonce, nonce: request.nonce,
+          quantity: rounded.quantity, worstPrice: rounded.limitPrice, side: request.side, reduceOnly: request.reduceOnly, orderType: request.orderType,
+        }, request.assertCurrentLease, txHash => { request.recordSignedTransaction(txHash); signed = txHash; });
+        if (result.status === 'accepted') return { status: 'accepted', txHash: result.txHash };
+        if (result.status === 'rejected') return { status: 'rejected', reason: result.reason };
+        gate.set(request.clientId, { txHash: signed ?? null, reduceOnly: request.reduceOnly });
+        return signed === undefined ? { status: 'unknown', reason: result.reason } : { status: 'unknown', reason: result.reason, txHash: signed };
+      } finally { busy = false; }
+    },
+    lookupTransaction(txHash: string): Promise<TransactionLookup> { return adapter.lookupTransaction(txHash); },
+  });
+}
+
+/**
+ * Attaches the testnet execution client. Refused unless the venue declares execution and carries the adapter's pinned
+ * origin and chain, so mainnet (execution: false) can never gain a client. Every other capability delegates unchanged.
+ */
+export function attachLighterExecution(venue: Venue, options: LighterExecutionOptions): LighterExecutionVenue {
+  const label = `${String(venue?.identity?.restBase)}#${String(venue?.identity?.chainId)}`;
+  if (venue?.capabilities?.execution !== true) throw new Error(`Venue capability execution not declared for ${label}`);
+  if (venue.identity.restBase !== LIGHTER_TESTNET_ORIGIN || venue.identity.chainId !== LIGHTER_TESTNET_CHAIN_ID) throw new Error('Execution requires the Lighter testnet identity');
+  let attached = true;
+  try { venue.capability('execution'); } catch { attached = false; }
+  if (attached) throw new Error('Execution client already attached');
+  if (!options || typeof options.now !== 'function' || typeof options.unresolved !== 'function') throw new Error('Execution clock and unresolved reader required');
+  if (!options.instruments || typeof options.instruments !== 'object') throw new Error('Execution instruments required');
+  const instruments = Object.freeze(Object.fromEntries(Object.entries(options.instruments).map(([symbol, instrument]) => {
+    if (!SYMBOL.test(symbol) || instrument?.symbol !== symbol) throw new Error('Invalid execution market symbol');
+    assertTestnetMarketBinding(symbol, signingMarket(instrument));
+    return [symbol, instrument];
+  })));
+  const adapter = new LighterTestnetAdapter(options.adapter);
+  const client = executionClient(adapter, options, instruments);
+  return Object.freeze({
+    identity: venue.identity, capabilities: venue.capabilities, rest: venue.rest,
+    executionBinding: Object.freeze({ accountIndex: options.adapter.accountIndex, keyIndex: options.adapter.keyIndex, instruments }),
+    capability<K extends VenueCapabilityName>(name: K): VenueCapabilityMap[K] {
+      return (name === 'execution' ? client : venue.capability(name)) as VenueCapabilityMap[K];
+    },
+  });
+}
+
+function decimal(integer: number, places: number) {
+  if (!Number.isSafeInteger(integer) || integer <= 0 || !Number.isInteger(places) || places < 0 || places > 8) throw new Error('Invalid scaled execution integer');
+  const text = String(integer).padStart(places + 1, '0');
+  return places ? `${text.slice(0, -places)}.${text.slice(-places)}` : text;
+}
+
+/**
+ * ExecutionCoordinator signing adapter over an attached venue. OMS quantity is base atoms and price is venue price atoms
+ * at the signing decimals, as in the testnet bridge. Rejected and unknown outcomes throw, so the coordinator keeps the
+ * order 'unknown' with its reservation (existing fail-closed behavior); acceptance is not a fill.
+ */
+export function createLighterVenueSigningAdapter(binding: AccountBinding, venue: LighterExecutionVenue): VenueSigningAdapter {
+  const execution = venue?.executionBinding;
+  if (!execution) throw new Error('Execution client not attached');
+  if (binding.environment !== 'testnet' || binding.chainId !== '300'
+    || binding.accountId !== String(execution.accountIndex) || binding.apiKeyId !== String(execution.keyIndex)) throw new Error('Testnet signing adapter account/key/chain binding mismatch');
+  binding = Object.freeze({ ...binding });
+  const moneyScales = new Set(Object.values(execution.instruments).map(m => m.signing.sizeDecimals + m.signing.priceDecimals));
+  if (moneyScales.size > 1) throw new Error('Mixed market product scales require reviewed normalization; signing adapter refused');
+  const client = venue.capability('execution');
+  return {
+    async send(request) {
+      const { order, assertCurrentLease, recordSignedTransaction } = request;
+      for (const key of ['environment', 'chainId', 'accountId', 'apiKeyId', 'generation'] as const)
+        if (order.binding[key] !== binding[key]) throw new Error('Order signing adapter binding mismatch');
+      const instrument = Object.hasOwn(execution.instruments, order.symbol) ? execution.instruments[order.symbol] : undefined;
+      if (!instrument || request.nonce > 2 ** 48 - 1) throw new Error('Unknown market or client index overflow');
+      if (request.nonce !== order.nonce) throw new Error('Send nonce differs from the durable order nonce');
+      if (typeof recordSignedTransaction !== 'function') throw new Error('Signed transaction hook required');
+      assertCurrentLease();
+      const outcome = await client.submitIoc({
+        clientId: order.clientId, symbol: order.symbol, side: order.side,
+        quantity: decimal(order.quantity, instrument.signing.sizeDecimals), worstPrice: decimal(order.worstPrice, instrument.signing.priceDecimals),
+        reduceOnly: order.reduceOnly, orderType: 'limit', nonce: request.nonce, assertCurrentLease, recordSignedTransaction,
+      });
+      if (outcome.status === 'accepted') return { accepted: true, transactionId: outcome.txHash };
+      if (outcome.status === 'rejected') throw new Error('Venue rejected transaction');
+      throw new Error('Transaction outcome unknown; reconcile before any further action');
+    },
+  };
+}

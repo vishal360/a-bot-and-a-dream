@@ -180,6 +180,19 @@ export class ExecutionCoordinator {
     const account = accountKey(this.binding);
     return this.orders().filter(order => accountKey(order.binding) === account);
   }
+  /**
+   * Read-only gate seed for an execution client: every bound-account order in 'unknown', plus 'submitting' orders whose
+   * lease is gone or expired (submit() already treats those as unknown). SELECT queries only; no state or nonce changes.
+   */
+  unresolvedSignedTransactions(): { clientId: string; signedTxHash: string | null; reduceOnly: boolean }[] {
+    const now = this.now();
+    return this.accountOrders().filter(order => {
+      if (order.state === 'unknown') return true;
+      if (order.state !== 'submitting') return false;
+      const lease = this.db.query('SELECT owner, fence, expires FROM oms_leases WHERE key_id=?').get(keyId(order.binding)) as { owner: string | null; fence: number; expires: number } | null;
+      return !lease || lease.owner !== order.leaseOwner || lease.fence !== order.fence || lease.expires <= now;
+    }).map(order => ({ clientId: order.clientId, signedTxHash: order.signedTxHash ?? null, reduceOnly: order.reduceOnly }));
+  }
   private matching(b: AccountBinding) { if (bindingKey(b) !== bindingKey(this.binding)) throw new Error('Account/chain/generation binding mismatch'); }
   private validateSnapshot(s: TrustedAccountSnapshot) {
     this.matching(s);
