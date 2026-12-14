@@ -73,12 +73,15 @@ function executionChecks(fixture: ExecutionFixture) {
     expect(typeof (unknown as { reason: unknown }).reason).toBe('string');
   }, T);
 
-  test('execution: after an unknown, the next HTTP call is the lookup by signed hash and no send precedes it', async () => {
+  test('execution: after an unknown, a resubmit sends nothing and the next HTTP call is the lookup by signed hash', async () => {
     const h = run([fixture.replies.unknown, fixture.replies.notFound]);
     const first = await h.submit({ clientId: 'conformance-u', nonce });
     expect(first.status).toBe('unknown');
     const sent = h.http.length;
     expect((await h.submit({ clientId: 'conformance-u', nonce })).status).toBe('unknown');
+    expect(h.http.length).toBe(sent);
+    const report = await h.client.reconcileUnknowns();
+    expect(report).toEqual([expect.objectContaining({ clientId: 'conformance-u', txHash: fixture.signedHash(1) })]);
     expect(h.http.length).toBe(sent + 1);
     expect(h.http[sent]).toMatchObject({ method: 'GET', url: fixture.lookupUrl(fixture.signedHash(1)) });
     expect(h.signerNonces).toEqual([nonce]);

@@ -2,16 +2,17 @@
  * Optional testnet execution only; never imported by src/server.ts (closure test) and never reads credentials.
  * Nonces come only from ExecutionCoordinator: this module passes the allocated nonce through and never chooses one.
  *
- * An `unknown` outcome is never retried. Every later submit first looks up each unresolved signed hash. The gate is
- * rebuilt from the durable reader on every call: the order is never resent, and openings stay blocked while the
- * coordinator reports any unresolved order, found or not. A lookup result is only a cache for reporting.
+ * An `unknown` outcome is never retried. `reconcileUnknowns` looks up each unresolved signed hash, and every submit is
+ * refused until each one has been looked up once; the lookups run before ExecutionCoordinator.submit(), never inside
+ * its lease. The gate is rebuilt from the durable reader on every call: the order is never resent, and openings stay
+ * blocked while the coordinator reports any unresolved order, found or not. Lookup results are only a cache.
  *
  * Every deterministic local refusal lives in `validate`, which the coordinator signing adapter runs as `preflight`
  * before ExecutionCoordinator claims a nonce. A refusal therefore never leaves an `unknown` order or a nonce claim.
  */
 import { assertTestnetMarketBinding, LighterTestnetAdapter, LIGHTER_TESTNET_CHAIN_ID, LIGHTER_TESTNET_ORIGIN, type TestnetAdapterOptions, type TestnetMarket } from './lighter-testnet-adapter';
 import type { AccountBinding, ExecutionIntent, VenueSigningAdapter } from './execution-coordinator';
-import type { ExecutionOutcome, ExecutionVerdict, TransactionLookup, Venue, VenueCapabilityMap, VenueCapabilityName, VenueExecutionClient, VenueOrderCheck, VenueOrderRequest } from './venue';
+import type { ExecutionOutcome, ExecutionVerdict, TransactionLookup, UnknownGateReport, Venue, VenueCapabilityMap, VenueCapabilityName, VenueExecutionClient, VenueOrderCheck, VenueOrderRequest } from './venue';
 import { ceilAtoms, floorAtoms, INSTRUMENT_MAX_AGE_MS, roundOrder, type LighterInstrument } from './venue-precision';
 
 /** Durable unresolved order as ExecutionCoordinator reports it; a null hash means signing never completed. */
@@ -38,6 +39,7 @@ export const GATE_NOT_FOUND = 'Unknown outcome unresolved; lookup did not find t
 export const GATE_FOUND = 'Transaction found; nonce consumed; reconcile through ExecutionCoordinator evidence';
 export const GATE_NO_HASH = 'Unknown outcome has no signed hash; reconcile through ExecutionCoordinator evidence';
 export const GATE_OWN = 'Order has an unresolved unknown outcome and is never resent';
+export const GATE_LOOKUP_PENDING = 'Unresolved signed transaction not looked up yet; run reconcileUnknowns before any submit';
 
 const SYMBOL = /^[A-Z0-9-]{1,32}$/;
 type GateEntry = { txHash: string | null; reduceOnly: boolean };
@@ -69,6 +71,8 @@ function executionClient(adapter: LighterTestnetAdapter, options: LighterExecuti
   const gate = new Map<string, GateEntry>();
   /** clientId -> signed hash this instance saw found; a lookup cache only, pruned with the gate. The order stays unknown. */
   const found = new Map<string, string>();
+  /** clientId -> last lookup result this instance obtained for the current hash; pruned with the gate. */
+  const looked = new Map<string, TransactionLookup>();
   let busy = false;
   const seed = () => {
     const rows = options.unresolved();
@@ -83,6 +87,7 @@ function executionClient(adapter: LighterTestnetAdapter, options: LighterExecuti
     gate.clear();
     for (const [clientId, entry] of live) gate.set(clientId, entry);
     for (const clientId of [...found.keys()]) if (gate.get(clientId)?.txHash !== found.get(clientId)) found.delete(clientId);
+    for (const [clientId, lookup] of [...looked]) if (gate.get(clientId)?.txHash !== lookup.txHash) looked.delete(clientId);
   };
   /** Reason an unresolved set blocks an opening: a missing hash first, then an unfound hash, then found-but-unreconciled. */
   const blockedReason = () => {
@@ -99,6 +104,7 @@ function executionClient(adapter: LighterTestnetAdapter, options: LighterExecuti
       if (gate.has(request.clientId)) return { ok: false, reason: GATE_OWN };
       // Mirrors the coordinator: an unresolved unknown blocks openings, not reductions, until it is reconciled.
       if (!request.reduceOnly && gate.size) return { ok: false, reason: blockedReason() };
+      if ([...gate].some(([clientId, entry]) => entry.txHash !== null && !looked.has(clientId))) return { ok: false, reason: GATE_LOOKUP_PENDING };
       const current = instruments();
       const instrument = Object.hasOwn(current, request.symbol) ? current[request.symbol] : undefined;
       if (!instrument) return { ok: false, reason: 'Market outside the execution scope' };
@@ -124,13 +130,8 @@ function executionClient(adapter: LighterTestnetAdapter, options: LighterExecuti
       if (busy) throw new Error('Concurrent execution client call forbidden');
       busy = true;
       try {
-        // Gate first: a restart or an earlier unknown always costs a lookup before anything can be signed.
+        // Gate first, from durable state and cached lookups only: no network I/O runs inside the coordinator lease.
         seed();
-        for (const [clientId, entry] of [...gate]) {
-          if (entry.txHash === null || found.has(clientId)) continue;
-          const lookup = await adapter.lookupTransaction(entry.txHash);
-          if (lookup.state === 'found') found.set(clientId, entry.txHash);
-        }
         const foundHash = found.get(request.clientId);
         if (foundHash !== undefined) return { status: 'unknown', reason: GATE_FOUND, txHash: foundHash };
         const own = gate.get(request.clientId);
@@ -148,6 +149,26 @@ function executionClient(adapter: LighterTestnetAdapter, options: LighterExecuti
         if (result.status === 'rejected') return { status: 'rejected', reason: result.reason };
         // The coordinator records the order 'unknown'; the next seed() reads it back from durable state.
         return signed === undefined ? { status: 'unknown', reason: result.reason } : { status: 'unknown', reason: result.reason, txHash: signed };
+      } finally { busy = false; }
+    },
+    async reconcileUnknowns(): Promise<UnknownGateReport> {
+      if (busy) throw new Error('Concurrent execution client call forbidden');
+      busy = true;
+      try {
+        seed();
+        const report: UnknownGateReport[number][] = [];
+        for (const [clientId, entry] of [...gate]) {
+          if (entry.txHash === null) { report.push(Object.freeze({ clientId, txHash: null, state: 'no-hash' })); continue; }
+          // A found transaction is cached and never looked up again; anything else is looked up afresh.
+          let lookup = found.has(clientId) ? looked.get(clientId) : undefined;
+          if (lookup?.state !== 'found') {
+            try { lookup = await adapter.lookupTransaction(entry.txHash); } catch { lookup = { state: 'unreadable', txHash: entry.txHash }; }
+            looked.set(clientId, lookup);
+            if (lookup.state === 'found') found.set(clientId, entry.txHash);
+          }
+          report.push(Object.freeze({ clientId, txHash: entry.txHash, state: lookup.state }));
+        }
+        return Object.freeze(report);
       } finally { busy = false; }
     },
     lookupTransaction(txHash: string): Promise<TransactionLookup> { return adapter.lookupTransaction(txHash); },

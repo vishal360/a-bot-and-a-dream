@@ -84,6 +84,9 @@ export type VenueOrderCheck = Omit<VenueOrderRequest, 'nonce' | 'assertCurrentLe
 /** Local pre-flight verdict; a refusal carries the reason the send would have thrown. */
 export type ExecutionVerdict = { ok: true } | { ok: false; reason: string };
 
+/** Lookup state of every order the coordinator reports unresolved; `no-hash` orders cannot be looked up. */
+export type UnknownGateReport = ReadonlyArray<Readonly<{ clientId: string; txHash: string | null; state: TransactionLookup['state'] | 'no-hash' }>>;
+
 /** Execution client for a venue network; declared structurally so the server closure never reaches execution code. */
 export type VenueExecutionClient = {
   /**
@@ -91,6 +94,12 @@ export type VenueExecutionClient = {
    * I/O. Callers run it before ExecutionCoordinator claims a nonce, so a refusable order never holds one.
    */
   validate(request: VenueOrderCheck, at?: number): ExecutionVerdict;
+  /**
+   * Looks up every unresolved signed hash. The runner calls it before ExecutionCoordinator.submit(), outside any lease;
+   * validate() refuses every order until each unresolved hash has been looked up once by this client instance.
+   */
+  reconcileUnknowns(): Promise<UnknownGateReport>;
+  /** Signs and sends one IOC. No lookup or other network I/O precedes the send, so the coordinator lease only covers it. */
   submitIoc(request: VenueOrderRequest): Promise<ExecutionOutcome>;
   lookupTransaction(txHash: string): Promise<TransactionLookup>;
 };
