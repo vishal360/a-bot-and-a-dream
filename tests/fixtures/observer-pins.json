@@ -1,0 +1,92 @@
+[
+  {
+    "file": "package.json",
+    "bytes": 736,
+    "sha256": "a9e74d24dab41cab8581b7060faf346ae839db1eec180a9cd8b52966928fcba6"
+  },
+  {
+    "file": "bun.lock",
+    "bytes": 19132,
+    "sha256": "0b765b692adf31c7c9a6cc77bb15da22709bdb7a5f6444a5689eaae94c7ff3cf"
+  },
+  {
+    "file": "scripts/accept-lighter.ts",
+    "bytes": 11725,
+    "sha256": "7befd4fb6bbfec4b17799d31d5feea18dae87ace2863d8652c85fe4e01fcbaae"
+  },
+  {
+    "file": "scripts/lighter-acceptance-clock.ts",
+    "bytes": 17336,
+    "sha256": "2b9e0fc07a7308c00604acccc903d8494cf5a78064e6894c1c51765cf98f7150"
+  },
+  {
+    "file": "scripts/lighter-acceptance-evidence.ts",
+    "bytes": 2525,
+    "sha256": "e0d1156e91d9e31125b16b6dda115b05e6e525174aa8718e10cca8f501cb6c6f"
+  },
+  {
+    "file": "scripts/lighter-acceptance-observation.ts",
+    "bytes": 1462,
+    "sha256": "c8790dc8cc936e2f6a50aaa318cb1272c1c1f4b60921902b689c133775991cbf"
+  },
+  {
+    "file": "scripts/lighter-acceptance-progress.ts",
+    "bytes": 2564,
+    "sha256": "81ffaf9cfcb62326a47222610ab8d05e1d291e0c7feac4140d54d35f9f252f53"
+  },
+  {
+    "file": "src/path-safety.ts",
+    "bytes": 2517,
+    "sha256": "3f8506f781e7bac55f079b22098499995aae970af80bf764e92a20911b4219ed"
+  },
+  {
+    "file": "src/lighter.ts",
+    "bytes": 2000,
+    "sha256": "9944e57991c239d67ce2db92e63dea32c40b0ba958788346a9330270b0f34ecf"
+  },
+  {
+    "file": "src/lighter-stream.ts",
+    "bytes": 17641,
+    "sha256": "4179ff176bc2523c4d498bb794e0c8dba62fe1e2c0cfa9a6e5a16e0d35b4a1fe"
+  },
+  {
+    "file": "src/lighter-book.ts",
+    "bytes": 6049,
+    "sha256": "6ba2a99c032450faf64c5cc0d6e8f55d7b4b6836845528e0453eb2942db60cd3"
+  },
+  {
+    "file": "src/lighter-stats.ts",
+    "bytes": 2407,
+    "sha256": "2d75683f6ad8a2de463a976c4cd7d38c37330625a3cd184f7ef3875027c36bc0"
+  },
+  {
+    "file": "src/lighter-trades.ts",
+    "bytes": 3151,
+    "sha256": "46e4a57887b177d70d8253f36f6672d720f09534a788081391c28bc95a719fe6"
+  },
+  {
+    "file": "src/lighter-evidence.ts",
+    "bytes": 17221,
+    "sha256": "96417d3672c398aae2dee954b43b7df9d24946b0f1c185521daac0342cb22ab2"
+  },
+  {
+    "file": "src/lighter-acceptance.ts",
+    "bytes": 5367,
+    "sha256": "b22d5d790d46f54efa0ac7901523426124b9090d70122a0a50853147e0b8e0fa"
+  },
+  {
+    "file": "src/paper-math.ts",
+    "bytes": 3143,
+    "sha256": "4827bd2f9f5e7ff8822b31c20f6deafd63fa1ae5f43189ad812e4e40e5407241"
+  },
+  {
+    "file": "src/store.ts",
+    "bytes": 4249,
+    "sha256": "2e1c2922f2d2a47c0783361981164167943d0d81b084944bf0d9b42ea271021a"
+  },
+  {
+    "file": "src/domain.ts",
+    "bytes": 6146,
+    "sha256": "ef85b7d5a05e763cd1d623fbb3d0ec03169295c37492b4b22e6df84539f16910"
+  }
+]
