@@ -48,7 +48,8 @@ const workbenchActions = new WorkbenchActions(resolve('data/lab'));
 const operations = new Operations(store, new Vault('data/vault.key'), guardLighterHosts(LIGHTER_MAINNET, fetch));
 const executionRisk = new ExecutionRisk(store);
 // All Lighter access goes through the mainnet venue; the old testnet host is refused, so the testnet market panel reports disconnected (Phase 2 decision).
-const venue = createLighterMainnetVenue({ store, request: fetch, stream: { marketStats: true, tradeEvidence: true, onUpdate: () => {
+// Paper's REST reads get the same origin pin and redirect 'error' as LighterMarkets; the golden runs on its own fixture request.
+const venue = createLighterMainnetVenue({ store, request: guardVenueFetch(LIGHTER_MAINNET, fetch), stream: { marketStats: true, tradeEvidence: true, onUpdate: () => {
   paper.onFeedUpdate();
   updates.request();
   void paper.monitor().then(() => updates.request()).catch(() => {});

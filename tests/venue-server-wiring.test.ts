@@ -2,7 +2,8 @@
 // Static wiring proof: the server builds one Lighter mainnet venue and guards the pinned consumers by injection.
 import { test, expect } from 'bun:test';
 import { readFileSync } from 'node:fs';
-import { LIGHTER_MAINNET, guardLighterHosts } from '../src/venue-identity';
+import { LIGHTER_MAINNET, guardLighterHosts, guardVenueFetch } from '../src/venue-identity';
+import { lighterPaperVenue } from '../src/venue-lighter';
 
 const server = readFileSync(new URL('../src/server.ts', import.meta.url), 'utf8');
 const count = (needle: string) => server.split(needle).length - 1;
@@ -13,6 +14,22 @@ test('server builds exactly one mainnet venue and hands it to Paper', () => {
   expect(count('new Paper(')).toBe(1);
   expect(count('new LighterStream(')).toBe(0);
   expect(server).not.toContain("from './lighter-stream'");
+});
+
+test('the Paper venue request is the guarded fetch, which refuses redirects and other origins', async () => {
+  expect(server).toMatch(/createLighterMainnetVenue\(\{ store, request: guardVenueFetch\(LIGHTER_MAINNET, fetch\), stream:/);
+  const seen: { url: string; redirect?: RequestRedirect }[] = [];
+  const fake = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    seen.push({ url: String(input), redirect: init?.redirect });
+    if (init?.redirect === 'error') throw new TypeError('redirect refused');
+    return new Response(null, { status: 302, headers: { location: 'https://evil.example/books' } });
+  }) as unknown as typeof fetch;
+  // Same venue REST path as the server's mainnet venue, without constructing a stream.
+  const venue = lighterPaperVenue({ request: guardVenueFetch(LIGHTER_MAINNET, fake) });
+  await expect(venue.rest.get('/api/v1/orderBookDetails?market_id=1')).rejects.toThrow('redirect refused');
+  expect(seen).toEqual([{ url: 'https://mainnet.zklighter.elliot.ai/api/v1/orderBookDetails?market_id=1', redirect: 'error' }]);
+  await expect(guardVenueFetch(LIGHTER_MAINNET, fake)('https://evil.example/books')).rejects.toThrow('Venue request origin refused');
+  expect(seen).toHaveLength(1);
 });
 
 test('market data consumers read the venue stream', () => {
