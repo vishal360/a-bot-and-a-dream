@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Completed 02-04-PLAN.md
-last_updated: "2026-12-14T14:21:31.248Z"
+stopped_at: Completed 02-05-PLAN.md
+last_updated: "2026-12-14T14:28:23.854Z"
 last_activity: 2026-12-14
 progress:
   total_phases: 18
   completed_phases: 1
   total_plans: 36
-  completed_plans: 28
+  completed_plans: 29
   percent: 6
 ---
 
@@ -26,11 +26,11 @@ See: .planning/PROJECT.md (updated 2026-12-13)
 ## Current Position
 
 Phase: 2 (Venue Contract and Lighter Adapter) — EXECUTING
-Plan: 5 of 12
+Plan: 6 of 12
 Status: Ready to execute
 Last activity: 2026-12-14
 
-Progress: [███░░░░░░░] 33% of Phase 2 (4 of 12 plans)
+Progress: [████░░░░░░] 42% of Phase 2 (5 of 12 plans)
 
 ## Performance Metrics
 
@@ -58,6 +58,7 @@ The original sixteen estimates are retained below. Cleanup work and overlapping 
 | Phase 02 P02 | 15 min | 2 tasks | 3 files |
 | Phase 02 P03 | 5 min | 2 tasks | 1 files |
 | Phase 02 P04 | 5 min | 2 tasks | 2 files |
+| Phase 02 P05 | 6 min | 2 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -112,6 +113,8 @@ Recent decisions affecting current work:
 - [Phase 02]: Nonce rule (d) execution set: src/lighter-testnet-adapter.ts, src/testnet-execution-bridge.ts, top-level src/venue-*.ts; nonce properties there must be pass-through identifiers
 - [Phase 02]: src/venue-precision.ts is BigInt-only; INSTRUMENT_MAX_AGE_MS = 120_000 mirrors Paper's metadata bound; scaleQuantityAtoms refuses fractions above 1 so reductions never grow
 - [Phase 02]: parseLighterInstrument treats any is_frozen other than undefined or false as frozen (market-inactive); VENUE-05 stays open until Fleet adopts the module in 02-07
+- [Phase 02]: 02-05 lookupTransaction: found needs HTTP 200, code 200, exact hash and a safe-integer status; HTTP 400 with a non-200 integer code is not-found; everything else is unreadable; status integers stay opaque
+- [Phase 02]: 02-05 recordSignedTransaction runs under assertLease, is idempotent for the same hash and refuses a different second hash; VENUE-04 stays open until 02-09 requires the hook
 
 ### Pending Todos
 
@@ -136,6 +139,6 @@ Items acknowledged and carried forward from previous milestone close:
 
 ## Session Continuity
 
-Last session: 2026-12-14T14:21:31.242Z
-Stopped at: Completed 02-04-PLAN.md
+Last session: 2026-12-14T14:28:23.848Z
+Stopped at: Completed 02-05-PLAN.md
 Resume file: None
