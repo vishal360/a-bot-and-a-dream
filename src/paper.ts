@@ -1,14 +1,12 @@
 import type { Store } from './store';
 import { type Fill, type Mark } from './ledger';
-import { lighterHosts } from './lighter';
 import { units } from './paper-math';
-import { matchIocWithFee } from './paper-fee-matching';
 import { feeBpsToPpm } from './fee-rate';
-import { LIGHTER_FEE_SCHEDULE, LIGHTER_REGULAR_IOC_TIERS } from './lighter-fee-schedule';
 import { paperBalance, markedMicros, paperAnalytics, positionEffect } from './paper-ledger';
-import { PaperFunding, readPaperEvents } from './paper-funding';
+import { readPaperEvents, type PaperFunding } from './paper-funding';
 import { paperMargin } from './paper-margin';
-import type { LighterStream } from './lighter-stream';
+import type { PaperVenue, VenueFees, VenueMarketData, VenuePaperFill } from './venue';
+import { assertPaperVenue, lighterPaperVenue } from './venue-lighter';
 import { PaperOrders, type PaperIntent } from './paper-orders';
 import { PaperRiskDays } from './paper-risk-days';
 import { initPaperLiquidityReleases, paperConsumption, recordPaperLiquidityReleases } from './paper-liquidity';
@@ -24,7 +22,7 @@ export function leverageLimit(market: any) {
 
 const account = 'paper-mainnet';
 type Level = { price: number; quantity: number };
-type StreamObservation = NonNullable<ReturnType<LighterStream['read']>> & { id: string; time: string; market: any; source: 'lighter-mainnet-ws' };
+type StreamObservation = NonNullable<ReturnType<VenueMarketData['read']>> & { id: string; time: string; market: any; source: 'lighter-mainnet-ws' };
 type BtcBookSelection = { observation: StreamObservation } | { error: string };
 type BtcBookWait = {
   id: string;
@@ -70,7 +68,23 @@ export class Paper {
   private lifecycle: PaperOrders;
   private riskDays: PaperRiskDays;
   private funding: PaperFunding;
-  constructor(private store: Store, private request: typeof fetch = fetch, private stream?: LighterStream) {
+  private readonly venue: PaperVenue;
+  private readonly stream?: VenueMarketData;
+  private readonly fees: VenueFees;
+  private readonly fill: VenuePaperFill;
+  /**
+   * `new Paper(store, request, stream?)` builds the Lighter mainnet venue internally (legacy call sites, golden parity);
+   * `new Paper(store, venue)` accepts only the mainnet Paper venue, and its stream must come from that venue.
+   */
+  constructor(private store: Store, venueOrRequest: PaperVenue | typeof fetch = fetch, stream?: VenueMarketData) {
+    if (typeof venueOrRequest === 'function') this.venue = lighterPaperVenue({ request: venueOrRequest, stream });
+    else {
+      if (stream !== undefined) throw new Error('Paper stream must come from the venue');
+      this.venue = assertPaperVenue(venueOrRequest);
+    }
+    this.stream = this.venue.capability('marketData') ?? undefined;
+    this.fees = this.venue.capability('fees');
+    this.fill = this.venue.capability('paperFill');
     store.db.exec('CREATE TABLE IF NOT EXISTS paper_orders (id TEXT PRIMARY KEY,payload TEXT NOT NULL); CREATE TABLE IF NOT EXISTS paper_observations (id TEXT PRIMARY KEY,payload TEXT NOT NULL)');
     store.db.exec('CREATE TABLE IF NOT EXISTS paper_liquidity (key TEXT PRIMARY KEY,consumed TEXT NOT NULL)');
     initPaperLiquidityReleases(store);
@@ -92,7 +106,7 @@ export class Paper {
       store.set('paperLiquidityVersion', 1);
     }).immediate();
     if (!store.get('paperSession')) store.set('paperSession', { capital: 10000, enabled: false, feeBps: 2, latencyMs: 300, createdAt: new Date().toISOString() });
-    this.funding = new PaperFunding(store);
+    this.funding = this.venue.capability('funding').paperLedger(store);
     this.lifecycle = new PaperOrders(store);
     this.riskDays = new PaperRiskDays(store);
   }
@@ -211,15 +225,15 @@ export class Paper {
     return this.status();
   }
   setFeeProfile(body: { tier?: unknown } | null) {
-    const tier = LIGHTER_REGULAR_IOC_TIERS.find(candidate => candidate.id === body?.tier);
+    const tier = this.fees.regularIocTiers.find(candidate => candidate.id === body?.tier);
     if (!tier) throw new Error('Choose a documented Lighter regular IOC fee profile');
     this.store.db.transaction(() => {
       const session = this.store.get('paperSession');
       if (session.enabled || this.busy || this.lifecycle.pending() || [...this.balance().inventory.values()].some(position => position.quantity !== 0n)) {
         throw new Error('Pause paper, clear pending orders and close paper positions before changing the fee profile');
       }
-      if (session.feeProfile?.id === tier.id && session.feeProfile?.scheduleVersion === LIGHTER_FEE_SCHEDULE.version && session.feeBps === tier.takerBps) return;
-      const feeProfile = { id: tier.id, scheduleVersion: LIGHTER_FEE_SCHEDULE.version, orderPath: LIGHTER_FEE_SCHEDULE.orderPath };
+      if (session.feeProfile?.id === tier.id && session.feeProfile?.scheduleVersion === this.fees.schedule.version && session.feeBps === tier.takerBps) return;
+      const feeProfile = { id: tier.id, scheduleVersion: this.fees.schedule.version, orderPath: this.fees.schedule.orderPath };
       this.store.set('paperSession', { ...session, feeBps: tier.takerBps, feeProfile });
       this.store.audit('PAPER_FEE_PROFILE', JSON.stringify({ ...feeProfile, oldFeeBps: session.feeBps, newFeeBps: tier.takerBps }));
     }).immediate();
@@ -379,7 +393,7 @@ export class Paper {
     } catch (error) { if (this.lifecycle.active()) this.store.set('paperLiquidation', { ...this.store.get('paperLiquidation'), error: (error as Error).message }); }
   }
   private async get(path: string) {
-    const start = Date.now(), response = await this.request(lighterHosts.mainnet + path, { signal: AbortSignal.timeout(4000) });
+    const start = Date.now(), response = await this.venue.rest.get(path, { signal: AbortSignal.timeout(4000) });
     if (!response.ok) throw new Error('Mainnet data unavailable');
     const body = await response.json();
     if (Date.now() - start > 4000) throw new Error('Depth request too slow');
@@ -460,7 +474,7 @@ export class Paper {
     if (!wait || wait.error) return;
     wait.control();
     if (wait.error) return;
-    let quote: ReturnType<LighterStream['read']> | undefined;
+    let quote: ReturnType<VenueMarketData['read']> | undefined;
     try { quote = this.stream?.read(1, wait.selected ? 1 : 5000); }
     catch (error) { this.stopBtcBookWait(wait, (error as Error).message); return; }
     if (!quote || quote.epoch !== wait.initial.epoch) {
@@ -711,7 +725,7 @@ export class Paper {
           return { price: level.price, quantity: remaining > 0n ? Number(remaining) / 1e8 : 0 };
         }).filter(level => level.quantity > 0).slice(0, btcPolicy?.maxDepthLevels);
         if (!levels.length) throw new Error('No unused Lighter liquidity; verified replenishment required');
-        const matched = matchIocWithFee(body.side, body.quantity, levels, decimals, observation.market.supported_price_decimals, session.feeBps);
+        const matched = this.fill.matchIocWithFee(body.side, body.quantity, levels, decimals, observation.market.supported_price_decimals, session.feeBps);
         const { filled, cost, fee } = matched;
         const allocation = this.store.get('allocationPct') ?? 0;
         if (!Number.isInteger(allocation) || allocation < 0 || allocation > 100) throw new Error('Invalid allocation policy');
