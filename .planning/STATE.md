@@ -142,9 +142,16 @@ Recent decisions affecting current work:
 
 Keep Phase 1 open. Review the outstanding items in 01-VERIFICATION.md. Pause after Phase 1 for operator feedback.
 
+### Quick Tasks Completed
+
+| # | Description | Date | Commit | Directory |
+|---|-------------|------|--------|-----------|
+| 261214-x15 | Fix dashboard freeze: archive retention re-hashed ~24 GB every 10 s once data/archive passed its 8 GiB cap; startup index check now runs in background batches | 2026-12-14 | 44a3697, da47ea2 | [261214-x15](./quick/261214-x15-fix-archive-retention-freeze/) |
+
 ### Blockers/Concerns
 
 - Phase 3: standalone research scripts (record-btc-archive, fetch-lighter-btc-candles, funding observers, testnet metadata check, verify-lighter-stream, feed drills) still read Lighter directly. Route them through the venue with VENUE-08; scripts/accept-lighter.ts is observer-pinned and stays as is.
+- Archive retention: data/archive is 8.6 GB, over its 8 GiB cap, and cannot be pruned until an offsite independent-copy verifier is configured or old archives are moved manually. Retention is reported as blocked; it no longer freezes the server (quick 261214-x15).
 - Phase 2 live check: confirm the dashboard against live mainnet data (02-HUMAN-UAT.md). The testnet markets panel and testnet account sync are refused by design until a venue-based testnet read exists.
 - The registered calibration supports no gate change. The operator accepted digest isolation for the frozen Worker. Unsigned local emergency stops passed both Edge projects. Follow plan 01-24 for the exact hosted verification records.
 - Phase 4: depth evidence only accumulates in real time and no 25-hour continuous qualified depth window exists. Start the recorder early.
