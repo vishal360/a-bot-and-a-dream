@@ -42,6 +42,16 @@ export const GATE_OWN = 'Order has an unresolved unknown outcome and is never re
 export const GATE_LOOKUP_PENDING = 'Unresolved signed transaction not looked up yet; run reconcileUnknowns before any submit';
 
 const SYMBOL = /^[A-Z0-9-]{1,32}$/;
+/** Phase 2 execution scope: BTC on testnet market 4096 only. Generalizing markets is Phase 3. */
+const EXECUTION_SCOPE = Object.freeze({ symbol: 'BTC', marketId: 4096 });
+const decimals = (n: unknown) => Number.isInteger(n) && (n as number) >= 0 && (n as number) <= 8;
+/** Re-checks the fields a hand-built instrument could omit, so a malformed one is refused before any order exists. */
+function wellFormed(instrument: LighterInstrument) {
+  const p = instrument.precision, q = p?.minQuote;
+  return !!p && decimals(p.sizeDecimals) && decimals(p.priceDecimals) && typeof p.minBaseAtoms === 'bigint' && p.minBaseAtoms > 0n
+    && !!q && typeof q.digits === 'bigint' && q.digits >= 0n && Number.isInteger(q.scale) && q.scale >= 0 && q.scale <= 18
+    && typeof instrument.signingMatchesSupported === 'boolean' && Number.isSafeInteger(instrument.fetchedAt);
+}
 type GateEntry = { txHash: string | null; reduceOnly: boolean };
 type Checked = { ok: true; instrument: LighterInstrument; quantity: string; worstPrice: string } | { ok: false; reason: string };
 
@@ -61,6 +71,8 @@ function instrumentReader(source: () => ExecutionInstruments): () => ExecutionIn
     return Object.freeze(Object.fromEntries(Object.entries(current).map(([symbol, instrument]) => {
       if (!SYMBOL.test(symbol) || instrument?.symbol !== symbol) throw new Error('Invalid execution market symbol');
       assertTestnetMarketBinding(symbol, signingMarket(instrument));
+      if (symbol !== EXECUTION_SCOPE.symbol || instrument.marketId !== EXECUTION_SCOPE.marketId) throw new Error('Execution scope is BTC on testnet market 4096 only');
+      if (!wellFormed(instrument)) throw new Error('Invalid execution instrument precision');
       return [symbol, instrument];
     })));
   };

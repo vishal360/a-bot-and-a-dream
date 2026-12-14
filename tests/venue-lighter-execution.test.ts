@@ -70,6 +70,28 @@ describe('attachLighterExecution', () => {
     expect(() => executionHarness({ instruments: { BTC: { ...btc, signing: { sizeDecimals: 4, priceDecimals: 2 } } } })).toThrow('Testnet BTC market binding mismatch');
     expect(() => executionHarness({ instruments: { ETH: btc } })).toThrow('Invalid execution market symbol');
   }, T);
+
+  test('execution scope is BTC on market 4096 only, and hand-built instruments must carry valid precision', () => {
+    const btc = testnetInstrument();
+    expect(() => executionHarness({ instruments: { ETH: { ...btc, symbol: 'ETH', marketId: 2048 } } })).toThrow('Execution scope is BTC on testnet market 4096 only');
+    expect(() => executionHarness({ instruments: { BTC: btc, SOL: { ...btc, symbol: 'SOL', marketId: 2049 } } })).toThrow('Execution scope is BTC');
+    const bad = (precision: object) => ({ BTC: { ...btc, precision: { ...btc.precision, ...precision } } as any });
+    for (const precision of [{ minQuote: undefined }, { minQuote: { digits: 10, scale: 0 } }, { minQuote: { digits: 1n, scale: 19 } }, { minBaseAtoms: 0n },
+      { minBaseAtoms: 20 }, { sizeDecimals: 9 }, { priceDecimals: -1 }, { sizeDecimals: 1.5 }])
+      expect(() => executionHarness({ instruments: bad(precision) })).toThrow('Invalid execution instrument precision');
+    expect(() => executionHarness({ instruments: { BTC: { ...btc, fetchedAt: Number.NaN } } })).toThrow('Invalid execution instrument precision');
+    expect(() => executionHarness({ instruments: { BTC: { ...btc, signingMatchesSupported: 'yes' as any } } })).toThrow('Invalid execution instrument precision');
+  }, T);
+
+  test('a later instrument read outside the scope refuses in validate, before any coordinator claim', async () => {
+    let instruments: Record<string, ReturnType<typeof testnetInstrument>> = { BTC: testnetInstrument() };
+    const { h, c } = coordinated(diskPath(), [], { instruments: () => instruments });
+    c.reconcileAccount(snapshot()); c.authorizeSession(binding); c.prepare(intent('A'));
+    instruments = { BTC: { ...testnetInstrument(), precision: { ...testnetInstrument().precision, minQuote: undefined as any } } };
+    await expect(c.submit('A')).rejects.toThrow('Execution pre-flight refused: Invalid execution instrument precision');
+    expect(c.get('A')).toMatchObject({ state: 'prepared', nonce: null });
+    expect(h.signerCalls).toEqual([]); expect(h.http).toEqual([]);
+  }, T);
 });
 
 describe('execution client outcomes and hooks', () => {
