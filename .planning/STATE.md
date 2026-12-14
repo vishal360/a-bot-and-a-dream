@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Completed 02-07-PLAN.md
-last_updated: "2026-12-14T14:49:59.000Z"
+stopped_at: Completed 02-08-PLAN.md
+last_updated: "2026-12-14T15:04:25.944Z"
 last_activity: 2026-12-14
 progress:
   total_phases: 18
   completed_phases: 1
   total_plans: 36
-  completed_plans: 31
+  completed_plans: 32
   percent: 6
 ---
 
@@ -26,11 +26,11 @@ See: .planning/PROJECT.md (updated 2026-12-13)
 ## Current Position
 
 Phase: 2 (Venue Contract and Lighter Adapter) — EXECUTING
-Plan: 8 of 12
+Plan: 9 of 12
 Status: Ready to execute
 Last activity: 2026-12-14
 
-Progress: [██████░░░░] 58% of Phase 2 (7 of 12 plans)
+Progress: [███████░░░] 67% of Phase 2 (8 of 12 plans)
 
 ## Performance Metrics
 
@@ -61,6 +61,7 @@ The original sixteen estimates are retained below. Cleanup work and overlapping 
 | Phase 02 P05 | 6 min | 2 tasks | 4 files |
 | Phase 02 P06 | 13 min | 2 tasks | 3 files |
 | Phase 02 P07 | 15 min | 2 tasks | 2 files |
+| Phase 02 P08 | 13 min | 2 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -121,6 +122,9 @@ Recent decisions affecting current work:
 - [Phase 02]: 02-06 src/venue.ts is types-only with structural execution shapes; only marketData may be null in VenueCapabilityMap (type-level test); VENUE-01 and VENUE-06 stay open until 02-08/02-10..02-12 implement and wire them
 - [Phase 02]: 02-07 Fleet sizes through src/venue-precision.ts (budgetQuantityAtoms, scaleQuantityAtoms, roundOrder); budget 57 at ask 100 now sizes 0.57 instead of 0.5699, never above budget; precision refusal skips as market-metadata; reason codes unchanged; VENUE-05 complete
 - [Phase 02]: 02-07 Fleet adds no metadata freshness check; Paper re-checks metadata age (120 s) before any order executes
+- [Phase 02]: 02-08 LighterVenue (src/venue-lighter.ts) composes pinned modules by reference; frozen capability maps (mainnet execution false, testnet marketData/funding/paperFill false); rest.get passes restBase + path and the caller's init unchanged
+- [Phase 02]: 02-08 committed the public testnet orderBookDetails body as tests/fixtures/lighter-testnet-orderbookdetails-8b090afd.body (public metadata, not a WebSocket capture; no CR/LF so .gitattributes unchanged)
+- [Phase 02]: 02-08 instruments.parse applies the Phase 2 market scope (mainnet 1, testnet 4096) before the row lookup; VENUE-02 complete, VENUE-09 stays open until 02-09 adds execution conformance
 
 ### Pending Todos
 
@@ -145,6 +149,6 @@ Items acknowledged and carried forward from previous milestone close:
 
 ## Session Continuity
 
-Last session: 2026-12-14T14:49:59.000Z
-Stopped at: Completed 02-07-PLAN.md
+Last session: 2026-12-14T15:04:25.937Z
+Stopped at: Completed 02-08-PLAN.md
 Resume file: None

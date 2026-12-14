@@ -148,7 +148,7 @@ Plans:
 - [x] 02-05-PLAN.md — (wave 1) Add the two additive hooks that make VENUE-04's unknown-outcome handling possible, per CONTEXT "Resolved after research": the coordinator records the 
 - [x] 02-06-PLAN.md — (wave 2) Define the `Venue` contract (VENUE-01) as a types-only module and the venue identity table with fetch guards (VENUE-06).
 - [x] 02-07-PLAN.md — (wave 2) Replace Fleet's float sizing (`floorTo`, `Number(min_base_amount)`, `quantity * bestPrice < Number(min_quote_amount)`) with the exact functions in `sr
-- [ ] 02-08-PLAN.md — (wave 3) Implement `LighterVenue` (VENUE-01, VENUE-02) as a composition of the existing modules, and the reusable conformance suite (VENUE-09) run against main
+- [x] 02-08-PLAN.md — (wave 3) Implement `LighterVenue` (VENUE-01, VENUE-02) as a composition of the existing modules, and the reusable conformance suite (VENUE-09) run against main
 - [ ] 02-09-PLAN.md — (wave 4) Build the optional testnet execution client for VENUE-04 in `src/venue-lighter-execution.ts`, outside the server closure, and add the execution sectio
 - [ ] 02-10-PLAN.md — (wave 4) Switch Paper to the `Venue` contract (VENUE-01) and prove byte-identical behavior against the golden pinned in plan 02-01 (VENUE-03, ROADMAP success c
 - [ ] 02-11-PLAN.md — (wave 5) Wire the server to the venue (CONTEXT: "src/server.ts constructs LighterVenue and passes it in"), and guard the two pinned Lighter consumers through c
@@ -425,7 +425,7 @@ Parallel opportunities (dependencies allow them): Phase 7 alongside Phases 5–6
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Stabilize and Calibrate | 24/24 | Complete | 2026-12-13 |
-| 2. Venue Contract and Lighter Adapter | 7/12 | In Progress|  |
+| 2. Venue Contract and Lighter Adapter | 8/12 | In Progress|  |
 | 3. Market-Agnostic Core | 0/TBD | Not started | - |
 | 4. Multi-Market Recording and Dataset Catalog | 0/TBD | Not started | - |
 | 5. Unified Multi-Market Risk Manager | 0/TBD | Not started | - |
