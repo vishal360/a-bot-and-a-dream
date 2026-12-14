@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Completed 02-08-PLAN.md
-last_updated: "2026-12-14T15:04:25.944Z"
+stopped_at: Completed 02-09-PLAN.md
+last_updated: "2026-12-14T15:17:49.889Z"
 last_activity: 2026-12-14
 progress:
   total_phases: 18
   completed_phases: 1
   total_plans: 36
-  completed_plans: 32
+  completed_plans: 33
   percent: 6
 ---
 
@@ -26,11 +26,11 @@ See: .planning/PROJECT.md (updated 2026-12-13)
 ## Current Position
 
 Phase: 2 (Venue Contract and Lighter Adapter) — EXECUTING
-Plan: 9 of 12
+Plan: 10 of 12
 Status: Ready to execute
 Last activity: 2026-12-14
 
-Progress: [███████░░░] 67% of Phase 2 (8 of 12 plans)
+Progress: [████████░░] 75% of Phase 2 (9 of 12 plans)
 
 ## Performance Metrics
 
@@ -62,6 +62,7 @@ The original sixteen estimates are retained below. Cleanup work and overlapping 
 | Phase 02 P06 | 13 min | 2 tasks | 3 files |
 | Phase 02 P07 | 15 min | 2 tasks | 2 files |
 | Phase 02 P08 | 13 min | 2 tasks | 4 files |
+| Phase 02 P09 | 15 min | 2 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -125,6 +126,8 @@ Recent decisions affecting current work:
 - [Phase 02]: 02-08 LighterVenue (src/venue-lighter.ts) composes pinned modules by reference; frozen capability maps (mainnet execution false, testnet marketData/funding/paperFill false); rest.get passes restBase + path and the caller's init unchanged
 - [Phase 02]: 02-08 committed the public testnet orderBookDetails body as tests/fixtures/lighter-testnet-orderbookdetails-8b090afd.body (public metadata, not a WebSocket capture; no CR/LF so .gitattributes unchanged)
 - [Phase 02]: 02-08 instruments.parse applies the Phase 2 market scope (mainnet 1, testnet 4096) before the row lookup; VENUE-02 complete, VENUE-09 stays open until 02-09 adds execution conformance
+- [Phase 02]: 02-09 src/venue-lighter-execution.ts attaches the testnet execution client; unknown outcomes force a lookup by signed hash before any submit, seeded from ExecutionCoordinator.unresolvedSignedTransactions() (read-only) so restarts look up first; openings blocked while unresolved, reductions allowed
+- [Phase 02]: 02-09 local refusals (gate-blocked opening, precision change, stale instrument, out-of-scope symbol, missing hook) throw before signing; orders are never resized; signing adapter takes (binding, venue) via LighterExecutionVenue.executionBinding; VENUE-04 and VENUE-09 complete
 
 ### Pending Todos
 
@@ -149,6 +152,6 @@ Items acknowledged and carried forward from previous milestone close:
 
 ## Session Continuity
 
-Last session: 2026-12-14T15:04:25.937Z
-Stopped at: Completed 02-08-PLAN.md
+Last session: 2026-12-14T15:20:00.000Z
+Stopped at: Completed 02-09-PLAN.md
 Resume file: None
