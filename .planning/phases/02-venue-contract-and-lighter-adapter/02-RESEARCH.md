@@ -414,15 +414,19 @@ async function lookupTransaction(txHash: string): Promise<{ state: 'found' | 'no
 | A5 | `EnrichedTx.status` integer meanings unknown; do not map to filled/rejected | Q4 | None if treated as opaque; the coordinator still needs order/fill evidence |
 | A6 | Not-found code for `/api/v1/tx` is an HTTP 400 `ResultCode` (exact code unknown) | Q4 | Classification must not depend on a specific code number |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
 1. **Which "recorded capture already in the repository" to use.**
    - What we know: no raw WS capture is tracked in git. The local candidate `data/archive/2026-11-11/1794429565672-68a45977-0520-46cb-95ef-36a9fbbc5bee.json` (354,713 B, sha `f50233ba...`, closed BTC root) fits. Its sibling manifest records the same sha.
    - What's unclear: whether the operator wants real mainnet capture bytes committed under `tests/fixtures/` (git-ignored evidence moving into the repo).
    - Recommendation: copy that file with its manifest into `tests/fixtures/lighter-btc-root-f50233ba.json` and pin its sha in the test (single-line JSON, so no `.gitattributes` change is needed). If the operator declines, use the scripted stream frames from `tests/paper-stream.test.ts` as the stream-mode arm and state that substitution in the plan.
+   - RESOLVED: Do not copy `data/archive` captures. Use the REST fixture on a frozen clock plus the scripted stream frames (02-CONTEXT.md "Resolved after research").
 2. **Testnet `LighterMarkets` display after refusing the old host.** The panel will show disconnected, because `src/lighter.ts` (pinned) cannot be changed to the new host. Recommendation: accept it and note it in the phase summary. A testnet display via the venue's own metadata read is Phase 3 or a feed release.
+   RESOLVED: Accept the disconnected panel and record it in the summary (02-CONTEXT.md).
 3. **Where the signed `txHash` is stored durably before `sendTx`.** Option A: add a coordinator hook `recordSignedTransaction(clientId, txHash)` called through `SendRequest` before dispatch (single durable store). Option B: a journal table owned by the execution module. Recommendation: A. The coordinator already owns order state, and the "durable before effect" convention favors it.
+   RESOLVED: Option A, the coordinator `recordSignedTransaction` hook (02-CONTEXT.md).
 4. **Tx status codes.** Undocumented. Recommendation: treat them as opaque in Phase 2, and record real testnet responses as fixtures in the operator-run testnet phase.
+   RESOLVED: Opaque in Phase 2; the order stays blocked (02-CONTEXT.md).
 
 ## Environment Availability
 
