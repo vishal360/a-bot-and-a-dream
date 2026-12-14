@@ -28,10 +28,13 @@ function parse(input: RequestInfo | URL): URL | null {
   try { return new URL(input instanceof Request ? input.url : String(input)); } catch { return null; }
 }
 
-/** A fully qualified trailing dot names the same host, so it is stripped before the family check. */
+/**
+ * Lighter family by registrable domain: lighter.xyz and elliot.ai (the mainnet host's parent), apex included. A fully
+ * qualified trailing dot names the same host, so it is stripped first.
+ */
 function isLighterHost(hostname: string) {
   const host = hostname.replace(/\.+$/, '');
-  return host === 'lighter.xyz' || host.endsWith('.lighter.xyz') || host.endsWith('.zklighter.elliot.ai');
+  return host === 'lighter.xyz' || host.endsWith('.lighter.xyz') || host === 'elliot.ai' || host.endsWith('.elliot.ai');
 }
 
 /**
@@ -49,15 +52,16 @@ export function guardVenueFetch(identity: LighterIdentity, request: typeof fetch
 
 /**
  * Fetch for server consumers that also call non-Lighter services (Operations reaches Alpaca and Binance through the
- * same request). Lighter-family hosts must match the identity's restBase exactly and get redirect 'error'; every
- * other parseable origin passes through with init unchanged. Unparseable input is refused.
+ * same request). Lighter-family hosts must match the identity's restBase exactly; every other parseable origin passes
+ * through. Every request gets redirect 'error', because the guard sees only the first URL and a redirect from any
+ * origin could otherwise reach a refused Lighter host. Operations makes plain GET API reads that do not rely on
+ * redirects. Unparseable input is refused.
  */
 export function guardLighterHosts(identity: LighterIdentity, request: typeof fetch): typeof fetch {
   const guarded = (input: RequestInfo | URL, init?: RequestInit) => {
     const url = parse(input);
     if (!url) return refused();
-    if (!isLighterHost(url.hostname)) return request(input, init);
-    if (url.origin !== identity.restBase) return refused();
+    if (isLighterHost(url.hostname) && url.origin !== identity.restBase) return refused();
     return request(input, { ...init, redirect: 'error' });
   };
   return Object.assign(guarded, { preconnect: (...args: Parameters<typeof fetch.preconnect>) => request.preconnect(...args) }) as typeof fetch;

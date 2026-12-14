@@ -69,7 +69,7 @@ describe('guardVenueFetch', () => {
 });
 
 describe('guardLighterHosts', () => {
-  test('passes non-Lighter origins unchanged and merges redirect error for the identity origin', async () => {
+  test('passes non-Lighter origins and the identity origin, merging redirect error into every init', async () => {
     const { calls, request } = recorder();
     const guarded = guardLighterHosts(LIGHTER_MAINNET, request);
     const alpacaInit = { headers: { 'APCA-API-KEY-ID': 'k' } };
@@ -77,11 +77,11 @@ describe('guardLighterHosts', () => {
     await guarded('https://paper-api.alpaca.markets/v2/account', alpacaInit);
     await guarded(`${MAINNET}/api/v1/orderBooks`, { method: 'GET' });
     expect(calls).toEqual([
-      { input: 'https://api.binance.com/api/v3/ping', init: undefined },
-      { input: 'https://paper-api.alpaca.markets/v2/account', init: alpacaInit },
+      { input: 'https://api.binance.com/api/v3/ping', init: { redirect: 'error' } },
+      { input: 'https://paper-api.alpaca.markets/v2/account', init: { ...alpacaInit, redirect: 'error' } },
       { input: `${MAINNET}/api/v1/orderBooks`, init: { method: 'GET', redirect: 'error' } },
     ]);
-    expect(calls[1].init).toBe(alpacaInit);
+    expect(alpacaInit).toEqual({ headers: { 'APCA-API-KEY-ID': 'k' } }); // caller init is copied, never mutated
     expect(typeof guarded.preconnect).toBe('function');
   });
 
@@ -90,7 +90,7 @@ describe('guardLighterHosts', () => {
     const guarded = guardLighterHosts(LIGHTER_MAINNET, request);
     for (const url of ['https://testnet.zklighter.elliot.ai/api', `${TESTNET}/api/v1/orderBooks`, 'https://lighter.xyz/', 'https://api.rh-testnet.lighter.xyz/api',
       'https://app.lighter.xyz/', 'http://mainnet.zklighter.elliot.ai/api', 'https://mainnet.zklighter.elliot.ai:8443/api', 'https://mainnet.zklighter.elliot.ai./api',
-      'https://API.TESTNET.LIGHTER.XYZ./api', 'not a url'])
+      'https://API.TESTNET.LIGHTER.XYZ./api', 'https://zklighter.elliot.ai/api', 'https://elliot.ai/', 'https://other.elliot.ai/api', 'https://ELLIOT.AI./', 'not a url'])
       await expect(guarded(url)).rejects.toThrow('Venue request origin refused');
     expect(calls).toEqual([]);
   });
