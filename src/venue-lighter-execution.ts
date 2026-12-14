@@ -40,6 +40,7 @@ export const GATE_FOUND = 'Transaction found; nonce consumed; reconcile through 
 export const GATE_NO_HASH = 'Unknown outcome has no signed hash; reconcile through ExecutionCoordinator evidence';
 export const GATE_OWN = 'Order has an unresolved unknown outcome and is never resent';
 export const GATE_LOOKUP_PENDING = 'Unresolved signed transaction not looked up yet; run reconcileUnknowns before any submit';
+export const CLIENT_BUSY = 'Execution client busy; reconcile or submit in progress';
 
 const SYMBOL = /^[A-Z0-9-]{1,32}$/;
 /** Phase 2 execution scope: BTC on testnet market 4096 only. Generalizing markets is Phase 3. */
@@ -131,6 +132,9 @@ function executionClient(adapter: LighterTestnetAdapter, options: LighterExecuti
   };
   return Object.freeze({
     validate(request: VenueOrderCheck, at: number = options.now()): ExecutionVerdict {
+      // submitIoc() would throw while busy; the coordinator pre-flight and send run in one synchronous turn, so refusing
+      // here keeps a reconcile or send in flight from turning the next send into a claimed nonce with no venue evidence.
+      if (busy) return { ok: false, reason: CLIENT_BUSY };
       const verdict = check(request, at);
       return verdict.ok ? { ok: true } : { ok: false, reason: verdict.reason };
     },

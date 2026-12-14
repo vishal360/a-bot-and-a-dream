@@ -3,10 +3,11 @@ import { afterEach, describe, expect, test } from 'bun:test';
 import { mkdtempSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { Database } from 'bun:sqlite';
 import { ExecutionCoordinator, type AccountBinding } from '../src/execution-coordinator';
 import { createLighterTestnetVenue, lighterPaperVenue } from '../src/venue-lighter';
 import { INSTRUMENT_MAX_AGE_MS } from '../src/venue-precision';
-import { attachLighterExecution, createLighterVenueSigningAdapter, GATE_FOUND, GATE_NO_HASH, GATE_LOOKUP_PENDING, GATE_NOT_FOUND, GATE_OWN, type LighterExecutionVenue } from '../src/venue-lighter-execution';
+import { attachLighterExecution, CLIENT_BUSY, createLighterVenueSigningAdapter, GATE_FOUND, GATE_NO_HASH, GATE_LOOKUP_PENDING, GATE_NOT_FOUND, GATE_OWN, type LighterExecutionVenue } from '../src/venue-lighter-execution';
 import { EXEC_NOW, FAKE_KEY, TESTNET_BTC_ROW, executionHarness, lookupUrl, reply, testnetInstrument, type HarnessOptions, type Reply } from './fixtures/lighter-execution';
 
 const T = 30_000;
@@ -207,6 +208,8 @@ describe('unknown outcome gate', () => {
     await expect(h.client.submitIoc(h.order({ side: 'sell', reduceOnly: true, assertCurrentLease: () => { leaseChecks.push('lease'); } }))).rejects.toThrow(GATE_LOOKUP_PENDING);
     expect(h.http).toEqual([]); expect(h.signerCalls).toEqual([]); expect(leaseChecks).toEqual([]);
     const pending = h.client.reconcileUnknowns();
+    const { assertCurrentLease, recordSignedTransaction, nonce, ...close } = h.order({ side: 'sell', reduceOnly: true });
+    expect(h.client.validate(close)).toEqual({ ok: false, reason: CLIENT_BUSY });
     await expect(h.client.submitIoc(h.order({ side: 'sell', reduceOnly: true }))).rejects.toThrow('Concurrent execution client call forbidden');
     expect(await pending).toEqual([{ clientId: 'U', txHash: '0xsignedhash09', state: 'unreadable' }]);
   }, T);
@@ -343,6 +346,32 @@ describe('coordinator signing adapter', () => {
     c.prepare(intent('R', { side: 'sell', reduceOnly: true }));
     expect(await c.submit('R')).toMatchObject({ state: 'acknowledged', nonce: 41, signedTxHash: '0xsignedhash02' });
     expect(h.http.map(r => r.method)).toEqual(['POST', 'GET', 'POST']);
+    expect(h.signerNonces).toEqual([40, 41]);
+  }, T);
+
+  test('a real coordinator: a reduce-only close that overlaps reconcileUnknowns claims nothing, then submits after it', async () => {
+    const file = diskPath();
+    const { h, c } = coordinated(file, ['timeout', reply.notFound, 'timeout', reply.accepted('0xsignedhash02')]);
+    const nonceRows = () => { const db = new Database(file, { readonly: true }); try { return db.query('SELECT nonce, client_id FROM oms_nonces ORDER BY nonce').all(); } finally { db.close(); } };
+    c.reconcileAccount(snapshot()); c.authorizeSession(binding); c.prepare(intent('A'));
+    expect(await c.submit('A')).toMatchObject({ state: 'unknown', nonce: 40 });
+    c.reconcileAccount(snapshot(41, 2)); // the venue consumed nonce 40
+    await h.client.reconcileUnknowns(); // U has been looked up once, so GATE_LOOKUP_PENDING no longer applies
+    c.prepare(intent('R', { side: 'sell', reduceOnly: true }));
+    const pending = h.client.reconcileUnknowns(); // in flight: awaiting the lookup of A
+    expect(() => c.prepare(intent('R2', { side: 'sell', reduceOnly: true }))).toThrow(`Execution pre-flight refused: ${CLIENT_BUSY}`);
+    expect(c.get('R2')).toBeNull();
+    await expect(c.submit('R')).rejects.toThrow(`Execution pre-flight refused: ${CLIENT_BUSY}`);
+    expect(c.get('R')).toMatchObject({ state: 'prepared', nonce: null });
+    expect(c.get('R')!.dispatchAttemptAt).toBeUndefined();
+    expect(c.unresolvedSignedTransactions()).toEqual([{ clientId: 'A', signedTxHash: '0xsignedhash01', reduceOnly: false }]);
+    expect(nonceRows()).toEqual([{ nonce: 40, client_id: 'A' }]);
+    expect(h.signerNonces).toEqual([40]);
+    expect(await pending).toEqual([{ clientId: 'A', txHash: '0xsignedhash01', state: 'unreadable' }]);
+    expect(await c.submit('R')).toMatchObject({ state: 'acknowledged', nonce: 41, signedTxHash: '0xsignedhash02' });
+    expect(nonceRows()).toEqual([{ nonce: 40, client_id: 'A' }, { nonce: 41, client_id: 'R' }]);
+    expect(c.unresolvedSignedTransactions()).toEqual([{ clientId: 'A', signedTxHash: '0xsignedhash01', reduceOnly: false }]);
+    expect(h.http.map(r => r.method)).toEqual(['POST', 'GET', 'GET', 'POST']);
     expect(h.signerNonces).toEqual([40, 41]);
   }, T);
 

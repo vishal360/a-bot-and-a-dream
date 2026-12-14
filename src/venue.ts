@@ -91,7 +91,8 @@ export type UnknownGateReport = ReadonlyArray<Readonly<{ clientId: string; txHas
 export type VenueExecutionClient = {
   /**
    * Every deterministic local refusal (scope, stale metadata, decimals, minimums, precision, unknown gate), with no
-   * I/O. Callers run it before ExecutionCoordinator claims a nonce, so a refusable order never holds one.
+   * I/O. Callers run it before ExecutionCoordinator claims a nonce, so a refusable order never holds one. It also
+   * refuses while a reconcileUnknowns() or submitIoc() call is in flight, because submitIoc() would refuse then.
    */
   validate(request: VenueOrderCheck, at?: number): ExecutionVerdict;
   /**
