@@ -34,7 +34,9 @@ export type VenueFixtures = {
 
 /** Scripted execution harness. `events` is shared: the harness logs `http:<METHOD> <path>`, the suite's hooks log `record:<hash>`. */
 export type ExecutionFixture = {
-  scripted: (replies: unknown[]) => { venue: Venue; http: { url: string; method: string }[]; signerNonces: number[]; events: string[] };
+  scripted: (replies: unknown[]) => { venue: Venue; http: { url: string; method: string }[]; signerNonces: number[]; events: string[];
+    /** The client's durable gate seed; the suite records each unknown here, standing in for the coordinator. */
+    durable: { clientId: string; signedTxHash: string | null; reduceOnly: boolean }[] };
   /** A valid in-scope opening order for this venue, without hooks. */
   order: Omit<VenueOrderRequest, 'assertCurrentLease' | 'recordSignedTransaction'>;
   /** Venue-specific reply bodies for the outcomes the client must map. */
@@ -51,8 +53,13 @@ function executionChecks(fixture: ExecutionFixture) {
   const run = (replies: unknown[]) => {
     const harness = fixture.scripted(replies);
     const client = harness.venue.capability('execution');
-    const submit = (patch: Partial<VenueOrderRequest> = {}) => client.submitIoc({ ...fixture.order,
-      assertCurrentLease: () => {}, recordSignedTransaction: (txHash: string) => { harness.events.push(`record:${txHash}`); }, ...patch });
+    const submit = async (patch: Partial<VenueOrderRequest> = {}) => {
+      const request = { ...fixture.order, assertCurrentLease: () => {}, recordSignedTransaction: (txHash: string) => { harness.events.push(`record:${txHash}`); }, ...patch };
+      const outcome = await client.submitIoc(request);
+      if (outcome.status === 'unknown' && !harness.durable.some(row => row.clientId === request.clientId))
+        harness.durable.push({ clientId: request.clientId, signedTxHash: outcome.txHash ?? null, reduceOnly: request.reduceOnly });
+      return outcome;
+    };
     return { ...harness, client, submit };
   };
   const nonce = fixture.order.nonce;

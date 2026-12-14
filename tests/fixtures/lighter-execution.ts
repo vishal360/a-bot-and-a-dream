@@ -33,6 +33,7 @@ export type HarnessOptions = {
   replies?: Reply[]; hashes?: string[]; now?: () => number;
   /** A fixed record, or a live getter the test can swap (the client re-reads it on every validate and submit). */
   instruments?: Record<string, LighterInstrument> | (() => Record<string, LighterInstrument>);
+  /** Durable gate seed; defaults to the harness `durable` list, which `submit` fills the way the coordinator would. */
   unresolved?: () => readonly UnresolvedSignedTransaction[]; accountIndex?: number; keyIndex?: number;
   /** Base venue REST request; defaults to one that records the URL and refuses. */
   venueRequest?: typeof fetch;
@@ -43,6 +44,8 @@ export function executionHarness(options: HarnessOptions = {}) {
   const replies = [...(options.replies ?? [])], hashes = [...(options.hashes ?? [])];
   const http: { url: string; method: string; body: string }[] = [], events: string[] = [], signerCalls: unknown[][] = [], signerNonces: number[] = [];
   const venueRequests: string[] = [];
+  /** Stand-in for ExecutionCoordinator durable state: unknown orders until a test reconciles them by removing the row. */
+  const durable: UnresolvedSignedTransaction[] = [];
   let signed = 0;
   const signer: LighterTestnetWasm = {
     CreateClient: () => ({}),
@@ -68,11 +71,19 @@ export function executionHarness(options: HarnessOptions = {}) {
     keyIndex: options.keyIndex ?? 4, accountIndex: options.accountIndex ?? 7, signer, request, timeoutMs: 100 };
   const base = createLighterTestnetVenue({ request: options.venueRequest ?? (async (input: unknown) => { venueRequests.push(String(input)); throw new Error('venue REST not scripted'); }) as unknown as typeof fetch });
   const venue = attachLighterExecution(base, {
-    adapter, instruments: typeof options.instruments === 'function' ? options.instruments : (fixed => () => fixed)(options.instruments ?? { BTC: testnetInstrument() }), now: options.now ?? (() => EXEC_NOW), unresolved: options.unresolved ?? (() => []),
+    adapter, instruments: typeof options.instruments === 'function' ? options.instruments : (fixed => () => fixed)(options.instruments ?? { BTC: testnetInstrument() }), now: options.now ?? (() => EXEC_NOW), unresolved: options.unresolved ?? (() => durable),
   });
   const order = (patch: Partial<VenueOrderRequest> = {}): VenueOrderRequest => ({
     clientId: 'A', symbol: 'BTC', side: 'buy', quantity: '0.00100', worstPrice: '100000.0', reduceOnly: false, orderType: 'limit', nonce: 40,
     assertCurrentLease: () => {}, recordSignedTransaction: hash => { events.push(`record:${hash}`); }, ...patch,
   });
-  return { venue, client: venue.capability('execution'), base, adapter, replies, http, events, signerCalls, signerNonces, venueRequests, order };
+  const client = venue.capability('execution');
+  /** Direct client submit that records an `unknown` outcome in `durable`, as the coordinator does after send throws. */
+  const submit = async (patch: Partial<VenueOrderRequest> = {}) => {
+    const request = order(patch), outcome = await client.submitIoc(request);
+    if (outcome.status === 'unknown' && !durable.some(row => row.clientId === request.clientId))
+      durable.push({ clientId: request.clientId, signedTxHash: outcome.txHash ?? null, reduceOnly: request.reduceOnly });
+    return outcome;
+  };
+  return { venue, client, base, adapter, replies, http, events, signerCalls, signerNonces, venueRequests, durable, order, submit };
 }

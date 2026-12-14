@@ -2,8 +2,9 @@
  * Optional testnet execution only; never imported by src/server.ts (closure test) and never reads credentials.
  * Nonces come only from ExecutionCoordinator: this module passes the allocated nonce through and never chooses one.
  *
- * An `unknown` outcome is never retried. Every later submit first looks up each unresolved signed hash; the order stays
- * blocked until a lookup finds its transaction, and openings stay blocked while any unknown is unresolved.
+ * An `unknown` outcome is never retried. Every later submit first looks up each unresolved signed hash. The gate is
+ * rebuilt from the durable reader on every call: the order is never resent, and openings stay blocked while the
+ * coordinator reports any unresolved order, found or not. A lookup result is only a cache for reporting.
  *
  * Every deterministic local refusal lives in `validate`, which the coordinator signing adapter runs as `preflight`
  * before ExecutionCoordinator claims a nonce. A refusal therefore never leaves an `unknown` order or a nonce claim.
@@ -64,21 +65,30 @@ function instrumentReader(source: () => ExecutionInstruments): () => ExecutionIn
 }
 
 function executionClient(adapter: LighterTestnetAdapter, options: LighterExecutionOptions, instruments: () => ExecutionInstruments): VenueExecutionClient {
+  /** Mirror of the durable unresolved set, rebuilt by seed(); never holds an entry the coordinator no longer reports. */
   const gate = new Map<string, GateEntry>();
-  /** clientId -> signed hash of transactions this instance saw found; the durable order stays unknown until reconciled. */
+  /** clientId -> signed hash this instance saw found; a lookup cache only, pruned with the gate. The order stays unknown. */
   const found = new Map<string, string>();
   let busy = false;
   const seed = () => {
     const rows = options.unresolved();
     if (!Array.isArray(rows)) throw new Error('Unresolved transaction reader failed');
+    const live = new Map<string, GateEntry>();
     for (const row of rows) {
       if (!row || typeof row.clientId !== 'string' || !row.clientId || typeof row.reduceOnly !== 'boolean'
         || (row.signedTxHash !== null && typeof row.signedTxHash !== 'string')) throw new Error('Invalid unresolved transaction');
-      if (found.has(row.clientId)) continue;
-      const entry = gate.get(row.clientId);
-      if (!entry) gate.set(row.clientId, { txHash: row.signedTxHash, reduceOnly: row.reduceOnly });
-      else if (entry.txHash === null && row.signedTxHash !== null) entry.txHash = row.signedTxHash;
+      const prior = live.get(row.clientId);
+      live.set(row.clientId, { txHash: row.signedTxHash ?? prior?.txHash ?? null, reduceOnly: row.reduceOnly });
     }
+    gate.clear();
+    for (const [clientId, entry] of live) gate.set(clientId, entry);
+    for (const clientId of [...found.keys()]) if (gate.get(clientId)?.txHash !== found.get(clientId)) found.delete(clientId);
+  };
+  /** Reason an unresolved set blocks an opening: a missing hash first, then an unfound hash, then found-but-unreconciled. */
+  const blockedReason = () => {
+    const entries = [...gate];
+    if (entries.some(([, e]) => e.txHash === null)) return GATE_NO_HASH;
+    return entries.some(([clientId]) => !found.has(clientId)) ? GATE_NOT_FOUND : GATE_FOUND;
   };
   /** Every deterministic local refusal, at the instant `at`; no I/O and no throw. */
   const check = (request: VenueOrderCheck, at: number): Checked => {
@@ -86,9 +96,9 @@ function executionClient(adapter: LighterTestnetAdapter, options: LighterExecuti
       if (!request || typeof request.clientId !== 'string' || !request.clientId || typeof request.symbol !== 'string'
         || typeof request.quantity !== 'string' || typeof request.worstPrice !== 'string' || typeof request.reduceOnly !== 'boolean') return { ok: false, reason: 'Invalid execution order' };
       seed();
-      if (found.has(request.clientId) || gate.has(request.clientId)) return { ok: false, reason: GATE_OWN };
-      // Mirrors the coordinator: an unresolved unknown blocks openings, not reductions.
-      if (!request.reduceOnly && gate.size) return { ok: false, reason: [...gate.values()].some(e => e.txHash === null) ? GATE_NO_HASH : GATE_NOT_FOUND };
+      if (gate.has(request.clientId)) return { ok: false, reason: GATE_OWN };
+      // Mirrors the coordinator: an unresolved unknown blocks openings, not reductions, until it is reconciled.
+      if (!request.reduceOnly && gate.size) return { ok: false, reason: blockedReason() };
       const current = instruments();
       const instrument = Object.hasOwn(current, request.symbol) ? current[request.symbol] : undefined;
       if (!instrument) return { ok: false, reason: 'Market outside the execution scope' };
@@ -117,9 +127,9 @@ function executionClient(adapter: LighterTestnetAdapter, options: LighterExecuti
         // Gate first: a restart or an earlier unknown always costs a lookup before anything can be signed.
         seed();
         for (const [clientId, entry] of [...gate]) {
-          if (entry.txHash === null) continue;
+          if (entry.txHash === null || found.has(clientId)) continue;
           const lookup = await adapter.lookupTransaction(entry.txHash);
-          if (lookup.state === 'found') { gate.delete(clientId); found.set(clientId, entry.txHash); }
+          if (lookup.state === 'found') found.set(clientId, entry.txHash);
         }
         const foundHash = found.get(request.clientId);
         if (foundHash !== undefined) return { status: 'unknown', reason: GATE_FOUND, txHash: foundHash };
@@ -136,7 +146,7 @@ function executionClient(adapter: LighterTestnetAdapter, options: LighterExecuti
         }, request.assertCurrentLease, txHash => { request.recordSignedTransaction(txHash); signed = txHash; });
         if (result.status === 'accepted') return { status: 'accepted', txHash: result.txHash };
         if (result.status === 'rejected') return { status: 'rejected', reason: result.reason };
-        gate.set(request.clientId, { txHash: signed ?? null, reduceOnly: request.reduceOnly });
+        // The coordinator records the order 'unknown'; the next seed() reads it back from durable state.
         return signed === undefined ? { status: 'unknown', reason: result.reason } : { status: 'unknown', reason: result.reason, txHash: signed };
       } finally { busy = false; }
     },
