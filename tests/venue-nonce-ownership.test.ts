@@ -1,7 +1,12 @@
 // Isolation: reads repository sources only; self-tests scan synthetic in-memory sources with fake file names.
 // VENUE-04: only ExecutionCoordinator allocates, increments or invents nonces.
 import { describe, test, expect } from 'bun:test';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
+
+const root = fileURLToPath(new URL('../', import.meta.url));
 
 type Rule = 'a' | 'b' | 'c' | 'd';
 type Finding = { file: string; line: number; rule: Rule; text: string };
@@ -137,3 +142,36 @@ describe('nonce scanner self-tests', () => {
     expect(scanSource('src/fake.ts', 'const a = 1;\nlet nonce = 0;\nnonce++;')).toEqual([{ file: 'src/fake.ts', line: 3, rule: 'b', text: 'nonce++' }]);
   });
 });
+
+/** Repo-relative forward-slash paths of every .ts/.tsx file under `dir`, skipping excluded subtrees. */
+function walk(dir: string, exclude: readonly string[] = []): string[] {
+  const out: string[] = [];
+  for (const entry of readdirSync(join(root, dir), { withFileTypes: true })) {
+    const rel = `${dir}/${entry.name}`;
+    if (entry.isDirectory()) { if (!exclude.includes(rel)) out.push(...walk(rel, exclude)); }
+    else if (entry.isFile() && /\.tsx?$/.test(entry.name)) out.push(rel);
+  }
+  return out;
+}
+
+test('only ExecutionCoordinator allocates nonces', () => {
+  const files = [...walk('src', ['src/web']), ...walk('scripts')].sort();
+  for (const required of [COORDINATOR, NEXT_NONCE_READER, 'src/testnet-execution-bridge.ts']) expect(files).toContain(required);
+  expect(files.some(file => file.startsWith('src/web/'))).toBe(false);
+  expect(files.length).toBeGreaterThan(150);
+
+  const findings = files.flatMap(file => scanSource(file, readFileSync(join(root, file), 'utf8')));
+  const violations = findings.filter(finding => !allowed(finding));
+  const format = (list: Finding[]) => list.map(f => `${f.file}:${f.line} (${f.rule}) ${f.text}`).join('\n');
+  if (violations.length) throw new Error(`Nonce allocated or invented outside ${COORDINATOR}:\n${format(violations)}`);
+  expect(violations).toEqual([]);
+
+  for (const [file, entry] of Object.entries(ALLOWLIST)) {
+    expect(entry.reason.trim().length).toBeGreaterThan(0);
+    if (!findings.some(finding => finding.file === file && finding.rule === entry.rule)) throw new Error(`Stale allowlist entry: ${file} rule (${entry.rule})`);
+  }
+
+  const coordinator = scanSource(COORDINATOR, readFileSync(join(root, COORDINATOR), 'utf8'), { ignoreCoordinatorExemption: true });
+  expect(coordinator.filter(finding => finding.rule === 'a').length).toBeGreaterThan(0);
+  console.log(`nonce scan: ${files.length} files; allowlisted:\n${format(findings.filter(allowed))}`);
+}, 30_000);
