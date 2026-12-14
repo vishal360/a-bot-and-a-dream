@@ -27,7 +27,7 @@ See: .planning/PROJECT.md (updated 2026-12-13)
 
 Phase: 2 (Venue Contract and Lighter Adapter) — EXECUTING
 Plan: 12 of 12
-Status: All plans complete; awaiting phase verification
+Status: Phase 2 executed and verified (12/12 plans; Verify terminal 49337253264 green on attempt 1 at 2cb8062). One live dashboard check is pending in 02-HUMAN-UAT.md; Phase 3 has not started.
 Last activity: 2026-12-14
 
 Progress: [██████████] 100% of Phase 2 (12 of 12 plans)
@@ -144,6 +144,8 @@ Keep Phase 1 open. Review the outstanding items in 01-VERIFICATION.md. Pause aft
 
 ### Blockers/Concerns
 
+- Phase 3: standalone research scripts (record-btc-archive, fetch-lighter-btc-candles, funding observers, testnet metadata check, verify-lighter-stream, feed drills) still read Lighter directly. Route them through the venue with VENUE-08; scripts/accept-lighter.ts is observer-pinned and stays as is.
+- Phase 2 live check: confirm the dashboard against live mainnet data (02-HUMAN-UAT.md). The testnet markets panel and testnet account sync are refused by design until a venue-based testnet read exists.
 - The registered calibration supports no gate change. The operator accepted digest isolation for the frozen Worker. Unsigned local emergency stops passed both Edge projects. Follow plan 01-24 for the exact hosted verification records.
 - Phase 4: depth evidence only accumulates in real time and no 25-hour continuous qualified depth window exists. Start the recorder early.
 - Phase 11: the order-book family may not have enough qualified continuous depth within the milestone. Lighter spot and collateral rules for funding carry are unverified.
