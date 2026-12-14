@@ -3,6 +3,8 @@
 import { describe, test, expect } from 'bun:test';
 import { lighterHosts } from '../src/lighter';
 import { LIGHTER_TESTNET_ORIGIN, LIGHTER_TESTNET_CHAIN_ID } from '../src/lighter-testnet-adapter';
+import { readFileSync } from 'node:fs';
+import type { VenueCapabilityMap, VenueCapabilityName } from '../src/venue';
 import { LIGHTER_MAINNET, LIGHTER_TESTNET, LIGHTER_DOCS_REVIEWED_AT, assertLighterIdentity, guardVenueFetch, guardLighterHosts } from '../src/venue-identity';
 
 const MAINNET = 'https://mainnet.zklighter.elliot.ai', TESTNET = 'https://api.testnet.lighter.xyz';
@@ -100,5 +102,27 @@ describe('guardLighterHosts', () => {
     await guarded(`${TESTNET}/api/v1/orderBooks`);
     await guarded('https://api.binance.com/api/v3/ping');
     expect(calls.map(call => call.input)).toEqual([`${TESTNET}/api/v1/orderBooks`, 'https://api.binance.com/api/v3/ping']);
+  });
+});
+
+// VENUE-01: only marketData may be null (REST-depth mode); this fails typecheck if the capability map drifts.
+type NullableCapabilities = { [K in VenueCapabilityName]: null extends VenueCapabilityMap[K] ? K : never }[VenueCapabilityName];
+type Exact<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
+const onlyMarketDataNullable: Exact<NullableCapabilities, 'marketData'> = true;
+const mapCoversEveryName: Exact<keyof VenueCapabilityMap, VenueCapabilityName> = true;
+
+describe('venue contract', () => {
+  test('capability map nullability is pinned at the type level', () => {
+    expect(onlyMarketDataNullable).toBe(true);
+    expect(mapCoversEveryName).toBe(true);
+  });
+
+  test('src/venue.ts has only type imports and no execution-module specifiers', () => {
+    const text = readFileSync(new URL('../src/venue.ts', import.meta.url), 'utf8');
+    const imports = text.split(/\r?\n/).filter(line => line.startsWith('import '));
+    expect(imports.length).toBeGreaterThan(0);
+    expect(imports.filter(line => !line.startsWith('import type '))).toEqual([]);
+    expect(text).not.toMatch(/execution-coordinator|testnet-execution-bridge|lighter-testnet-adapter|venue-lighter-execution/);
+    expect(text).not.toMatch(/\bimport\s*\(|\brequire\s*\(/);
   });
 });
