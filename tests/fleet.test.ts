@@ -44,6 +44,8 @@ function harness(options: { paper?: any; feed?: any; fills?: any[] } = {}) {
     evaluate: () => ({ action: 'open', side: 'buy', rationale: 'stub open' }) });
   registry.register({ id: 'always-close', name: 'Always close', description: 'test stub', params: [],
     evaluate: () => ({ action: 'close', fraction: 1, rationale: 'stub close' }) });
+  registry.register({ id: 'half-close', name: 'Half close', description: 'test stub', params: [],
+    evaluate: () => ({ action: 'close', fraction: 0.5, rationale: 'stub half close' }) });
   const guard = new FeedHealthGuard(store, { ...feedPolicyDefaults, healthyResumeMs: 1000, fractionWindowMs: 60000 });
   let mono = 0, wall = Date.parse('2026-10-27T10:00:00Z');
   const fleet = new FleetManager(store, paper, feed, journal, registry, guard, {}, { mono: () => mono, wall: () => wall });
@@ -253,6 +255,70 @@ test('fleet notional and deletion follow remaining cost basis after manual or bo
   fleet.delete({ id: 'fleet-hold' });
   expect(fleet.status().bots).toHaveLength(0);
   store.db.close();
+});
+
+// Sizing goes through src/venue-precision.ts: exact integer flooring from venue metadata (CONTEXT "Fleet rounding").
+const book = (bid: number, ask: number) => () => ({ bids: [{ price: bid, quantity: 10 }], asks: [{ price: ask, quantity: 10 }],
+  receivedAt: new Date().toISOString(), stats: { mark: (bid + ask) / 2, index: bid, fundingRate: 0.001, last: bid } });
+const skips = (journal: DecisionJournal, botId: string) => journal.list({ botId, limit: 50 }).filter((r: any) => r.decision === 'skip')
+  .map((r: any) => ({ check: r.risk_checks.at(-1).check, rationale: r.rationale }));
+async function openOnce(options: { bid?: number; ask: number; maxNotionalPerOrder: number; markets?: any[] }) {
+  const h = harness(options.markets ? { paper: { markets: options.markets } } : {});
+  h.feed.read = book(options.bid ?? options.ask - 1, options.ask);
+  h.fleet.create({ slug: 'size', strategyId: 'always-open', symbol: 'BTC', maxNotionalPerOrder: options.maxNotionalPerOrder, maxOpenNotional: 2000 });
+  h.fleet.startBot({ id: 'fleet-size' });
+  h.fleet.enable({ confirm: 'ENABLE PAPER AUTOMATION' });
+  for (let i = 0; i < 3; i++) { h.advance(1000); await h.fleet.tick(); }
+  return { ...h, skips: skips(h.journal, 'fleet-size') };
+}
+
+test('exact sizing: budget 57 at ask 100 with 4 size decimals sizes 0.57 (float floor gave 0.5699), never above the budget', async () => {
+  expect(Math.floor(57 / 100 * 10 ** 4) / 10 ** 4).toBe(0.5699); // the old float path
+  const { submitted, journal } = await openOnce({ ask: 100, maxNotionalPerOrder: 57 });
+  expect(submitted).toHaveLength(1);
+  expect(submitted[0]).toMatchObject({ side: 'buy', quantity: 0.57 });
+  expect(submitted[0].quantity * 100).toBeLessThanOrEqual(57);
+  const submit = journal.list({ botId: 'fleet-size' }).find((r: any) => r.decision === 'submit')!;
+  expect(submit.risk_checks.at(-1)).toMatchObject({ check: 'notional-budget', pass: true, detail: '57.00 USD' });
+});
+
+test('exact sizing keeps the quantities of ordinary budgets', async () => {
+  const { submitted } = await openOnce({ ask: 101, maxNotionalPerOrder: 1000 });
+  expect(submitted.map(o => o.quantity)).toEqual([9.9009]); // floor(1000 / 101) at 4 decimals, as before
+});
+
+test('orders below the venue minimum base amount are blocked, never enlarged', async () => {
+  const { submitted, skips: rows } = await openOnce({ ask: 20000, maxNotionalPerOrder: 10 });
+  expect(submitted).toHaveLength(0);
+  expect(rows).toContainEqual({ check: 'minimum-quantity', rationale: 'Quantity below venue minimum 0.001 BTC' });
+});
+
+test('orders below the venue minimum quote amount are blocked, never enlarged', async () => {
+  const { submitted, skips: rows } = await openOnce({ ask: 101, maxNotionalPerOrder: 10 }); // 0.099 * 101 = 9.999
+  expect(submitted).toHaveLength(0);
+  expect(rows).toContainEqual({ check: 'minimum-notional', rationale: 'Order value below venue minimum $10' });
+});
+
+test('malformed size decimals refuse as missing market metadata and submit nothing', async () => {
+  for (const supported_size_decimals of ['x', 9] as const) {
+    const { submitted, skips: rows } = await openOnce({ ask: 101, maxNotionalPerOrder: 1000, markets: [{ ...marketMeta, supported_size_decimals }] });
+    expect(submitted).toHaveLength(0);
+    expect(rows.length).toBeGreaterThan(0);
+    expect(rows.every(row => row.check === 'market-metadata' && row.rationale === 'Market metadata unavailable')).toBe(true);
+  }
+});
+
+test('a half close floors to size decimals and never exceeds the position', async () => {
+  const position = { symbol: 'BTC-USD', quantity: 0.0301, average: 1000, leverage: 1, unrealized: 0, mark: 1000, stale: false };
+  const { fleet, submitted, advance, feed } = harness({ paper: { analytics: { equity: 10000, realized: 0, positions: [position], trades: [], bots: [] } } });
+  feed.read = book(1000, 1001);
+  fleet.create({ slug: 'half', strategyId: 'half-close', symbol: 'BTC' });
+  fleet.startBot({ id: 'fleet-half' });
+  fleet.enable({ confirm: 'ENABLE PAPER AUTOMATION' });
+  advance(1000); await fleet.tick();
+  expect(submitted).toHaveLength(1);
+  expect(submitted[0]).toMatchObject({ side: 'sell', quantity: 0.015 });
+  expect(submitted[0].quantity).toBeLessThanOrEqual(position.quantity);
 });
 
 test('journal queries are exposed through status for the dashboard', async () => {
