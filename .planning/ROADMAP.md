@@ -142,7 +142,7 @@ Plans:
 **Plans**: 12 plans in 6 waves
 
 - [x] 02-01-PLAN.md — (wave 1) Record the VENUE-03 parity golden from the current, unmodified Paper code: a sha256 over the canonical serialization of the Paper SQLite tables after 
-- [ ] 02-02-PLAN.md — (wave 1) Add the Wave 0 guards for pins and server isolation: a committed observer-pin manifest with its test (VENUE-02), and a transitive import-closure test 
+- [x] 02-02-PLAN.md — (wave 1) Add the Wave 0 guards for pins and server isolation: a committed observer-pin manifest with its test (VENUE-02), and a transitive import-closure test 
 - [ ] 02-03-PLAN.md — (wave 1) Write the VENUE-04 nonce-ownership guard: an AST test over `src/` (minus `src/web`) and `scripts/` proving that only `ExecutionCoordinator` allocates 
 - [ ] 02-04-PLAN.md — (wave 1) Build `src/venue-precision.ts`, the exact-integer rounding and metadata-validity module for VENUE-05, test-first. It is pure: no store, no fetch, no c
 - [ ] 02-05-PLAN.md — (wave 1) Add the two additive hooks that make VENUE-04's unknown-outcome handling possible, per CONTEXT "Resolved after research": the coordinator records the 
@@ -425,7 +425,7 @@ Parallel opportunities (dependencies allow them): Phase 7 alongside Phases 5–6
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Stabilize and Calibrate | 24/24 | Complete | 2026-12-13 |
-| 2. Venue Contract and Lighter Adapter | 1/12 | In Progress|  |
+| 2. Venue Contract and Lighter Adapter | 2/12 | In Progress|  |
 | 3. Market-Agnostic Core | 0/TBD | Not started | - |
 | 4. Multi-Market Recording and Dataset Catalog | 0/TBD | Not started | - |
 | 5. Unified Multi-Market Risk Manager | 0/TBD | Not started | - |
