@@ -36,6 +36,15 @@ All Lighter access goes through one `Venue` contract. `LighterVenue` is its firs
 - Orders below the venue's minimum base or quote amount are rejected with a reason and never enlarged.
 - Missing or stale metadata refuses the order (fail closed). Use integer or string-decimal math only, with no float rounding.
 
+### Resolved after research (2026-12-14, Claude's discretion per the operator's "don't ask" instruction)
+- **Replay inputs.** No raw WebSocket capture is tracked in git. Do not copy git-ignored `data/archive` captures into the repository. The parity golden uses the offline REST fixture (`BTC_FIXTURE_*`), replayed on a frozen clock by a new deterministic driver, plus the scripted stream frames already committed in `tests/paper-stream.test.ts` for the stream-mode arm. State this substitution in the plan and summary.
+- **Testnet host.** Pin `https://api.testnet.lighter.xyz` for chain 300 (docs.lighter.xyz). Refuse `testnet.zklighter.elliot.ai`, which is undocumented and already fails DNS. The testnet panel in the pinned `LighterMarkets` will show disconnected. Accept this and record it in the summary.
+- **Signed transaction hash.** Before `sendTx`, the coordinator records the signed `txHash` durably through a hook on the send request (for example `recordSignedTransaction`), so an `unknown` outcome always has a hash to look up. Do not keep a separate journal in the execution module.
+- **Transaction status codes.** Lighter does not document them. Treat statuses other than found or not found as opaque and keep the order blocked. Record real testnet responses in the operator-run testnet phase (17).
+- **Calibration pin set.** Do not edit any file in `research/stage_a_null_calibration_source_pins.json` (this includes `src/operations.ts`, `src/lighter-fee-schedule.ts`, `src/paper-fee-matching.ts`, `src/paper-funding.ts`, `src/paper-ledger.ts`, `src/paper-ioc-budget.ts` and `src/fee-rate.ts`), or any of the 18 observer files. Cover them through injection, for example a venue-guarded `fetch` passed to `LighterMarkets` and `Operations`.
+- **Observer pin manifest.** Commit `tests/fixtures/observer-pins.json`, generated with `hashAcceptanceSources` at the phase base, and test against it.
+- **Fleet rounding.** Exact integer flooring may size an order one atom larger than the old float floor. It never exceeds the budget. This is accepted under the no-float decision, and a dedicated Fleet test covers it.
+
 ### Claude's Discretion
 - File names, type names and the exact module split, within the boundaries above.
 
