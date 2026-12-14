@@ -6,8 +6,8 @@ import { join } from 'node:path';
 import { ExecutionCoordinator, type AccountBinding } from '../src/execution-coordinator';
 import { createLighterTestnetVenue, lighterPaperVenue } from '../src/venue-lighter';
 import { INSTRUMENT_MAX_AGE_MS } from '../src/venue-precision';
-import { attachLighterExecution, createLighterVenueSigningAdapter, GATE_FOUND, GATE_NO_HASH, GATE_NOT_FOUND, type LighterExecutionVenue } from '../src/venue-lighter-execution';
-import { EXEC_NOW, FAKE_KEY, TESTNET_BTC_ROW, executionHarness, lookupUrl, reply, testnetInstrument, type Reply } from './fixtures/lighter-execution';
+import { attachLighterExecution, createLighterVenueSigningAdapter, GATE_FOUND, GATE_NO_HASH, GATE_NOT_FOUND, GATE_OWN, type LighterExecutionVenue } from '../src/venue-lighter-execution';
+import { EXEC_NOW, FAKE_KEY, TESTNET_BTC_ROW, executionHarness, lookupUrl, reply, testnetInstrument, type HarnessOptions, type Reply } from './fixtures/lighter-execution';
 
 const T = 30_000;
 const UNKNOWN = 'Transaction outcome unknown; reconcile before any further action';
@@ -28,9 +28,9 @@ function diskPath() {
   return join(dir, 'oms.sqlite');
 }
 /** Coordinator over `file` using a fresh execution harness whose gate reads this coordinator's durable state. */
-function coordinated(file: string, replies: Reply[] = []) {
+function coordinated(file: string, replies: Reply[] = [], options: HarnessOptions = {}) {
   let coordinator: ExecutionCoordinator | undefined;
-  const h = executionHarness({ replies, unresolved: () => coordinator!.unresolvedSignedTransactions() });
+  const h = executionHarness({ ...options, replies, unresolved: () => coordinator!.unresolvedSignedTransactions() });
   coordinator = new ExecutionCoordinator(file, binding, limits, createLighterVenueSigningAdapter(binding, h.venue), () => EXEC_NOW);
   const c = coordinator;
   let closed = false;
@@ -53,7 +53,7 @@ describe('attachLighterExecution', () => {
   }, T);
 
   test('mainnet, forged identities and a second attachment are refused', () => {
-    const h = executionHarness(), options = { adapter: h.adapter, instruments: { BTC: testnetInstrument() }, now: () => EXEC_NOW, unresolved: () => [] };
+    const h = executionHarness(), options = { adapter: h.adapter, instruments: () => ({ BTC: testnetInstrument() }), now: () => EXEC_NOW, unresolved: () => [] };
     const mainnet = lighterPaperVenue({ request: noRequest });
     expect(() => attachLighterExecution(mainnet, options)).toThrow('Venue capability execution not declared for https://mainnet.zklighter.elliot.ai#304');
     const forged = { ...mainnet, capabilities: { ...mainnet.capabilities, execution: true } };
@@ -204,6 +204,50 @@ describe('coordinator signing adapter', () => {
     const sent = await adapter.send({ order, nonce: 55, fence: 1, leaseOwner: 'x', assertCurrentLease: () => {}, recordSignedTransaction: () => {} });
     expect(sent).toEqual({ accepted: true, transactionId: '0xsignedhash01' });
     expect(h.signerNonces).toEqual([55]);
+  }, T);
+
+  test('a real coordinator: stale metadata refuses at submit before the nonce claim; nothing is wedged', async () => {
+    let instruments = { BTC: testnetInstrument() };
+    const { h, c } = coordinated(diskPath(), [reply.accepted('0xsignedhash01')], { instruments: () => instruments });
+    c.reconcileAccount(snapshot()); c.authorizeSession(binding); c.prepare(intent('A'));
+    instruments = { BTC: testnetInstrument(TESTNET_BTC_ROW, EXEC_NOW - INSTRUMENT_MAX_AGE_MS - 1) };
+    await expect(c.submit('A')).rejects.toThrow('Execution pre-flight refused: Instrument metadata stale');
+    expect(c.get('A')).toMatchObject({ state: 'prepared', nonce: null });
+    expect(c.get('A')!.dispatchAttemptAt).toBeUndefined();
+    expect(c.unresolvedSignedTransactions()).toEqual([]);
+    expect(h.signerCalls).toEqual([]); expect(h.http).toEqual([]);
+    // No nonce row exists, so the never-dispatched proof holds and the reservation is released.
+    expect(c.cancelPrepared('A').state).toBe('canceled');
+    // A refreshed instrument read takes effect immediately; the same API key still submits with nonce 40.
+    instruments = { BTC: testnetInstrument() };
+    c.prepare(intent('R', { side: 'sell', reduceOnly: true }));
+    expect(await c.submit('R')).toMatchObject({ state: 'acknowledged', nonce: 40 });
+    expect(h.signerNonces).toEqual([40]);
+  }, T);
+
+  test('a real coordinator: a below-minimum order is refused at prepare; a reduce-only close then submits', async () => {
+    const { h, c } = coordinated(diskPath(), [reply.accepted('0xsignedhash01')]);
+    c.reconcileAccount(snapshot()); c.authorizeSession(binding);
+    expect(() => c.prepare(intent('A', { quantity: 10 }))).toThrow('Execution pre-flight refused: Order refused: minimum-quantity');
+    expect(() => c.prepare(intent('B', { quantity: 20, worstPrice: 10_000 }))).toThrow('minimum-notional');
+    expect(() => c.prepare(intent('C', { symbol: 'ETH' }))).toThrow('Market outside the execution scope');
+    expect(c.get('A')).toBeNull(); expect(c.get('B')).toBeNull(); expect(c.get('C')).toBeNull();
+    c.prepare(intent('R', { side: 'sell', reduceOnly: true }));
+    expect(await c.submit('R')).toMatchObject({ state: 'acknowledged', nonce: 40, signedTxHash: '0xsignedhash01' });
+    expect(c.unresolvedSignedTransactions()).toEqual([]);
+    expect(h.signerNonces).toEqual([40]);
+  }, T);
+
+  test('validate reports every local refusal as a verdict without I/O', () => {
+    const h = executionHarness({ unresolved: () => [{ clientId: 'U', signedTxHash: '0xsignedhash09', reduceOnly: false }] });
+    const check = ({ assertCurrentLease, recordSignedTransaction, nonce, ...rest }: ReturnType<typeof h.order>) => rest;
+    expect(h.client.validate(check(h.order()))).toEqual({ ok: false, reason: GATE_NOT_FOUND });
+    expect(h.client.validate(check(h.order({ clientId: 'U', side: 'sell', reduceOnly: true })))).toEqual({ ok: false, reason: GATE_OWN });
+    expect(h.client.validate(check(h.order({ side: 'sell', reduceOnly: true })))).toEqual({ ok: true });
+    expect(h.client.validate(check(h.order({ side: 'sell', reduceOnly: true })), EXEC_NOW + INSTRUMENT_MAX_AGE_MS + 1)).toEqual({ ok: false, reason: 'Instrument metadata stale' });
+    expect(h.client.validate(check(h.order({ side: 'sell', reduceOnly: true, quantity: '0.00010' }))).ok).toBe(false);
+    expect(h.client.validate(check(h.order({ side: 'bogus' as any, reduceOnly: true })))).toMatchObject({ ok: false });
+    expect(h.http).toEqual([]); expect(h.signerCalls).toEqual([]);
   }, T);
 
   test('a real coordinator: accepted acknowledges with the signed hash recorded before sendTx', async () => {

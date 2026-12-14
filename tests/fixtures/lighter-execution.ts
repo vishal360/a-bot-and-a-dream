@@ -30,7 +30,9 @@ export function testnetInstrument(row: Record<string, unknown> = TESTNET_BTC_ROW
 }
 
 export type HarnessOptions = {
-  replies?: Reply[]; hashes?: string[]; instruments?: Record<string, LighterInstrument>; now?: () => number;
+  replies?: Reply[]; hashes?: string[]; now?: () => number;
+  /** A fixed record, or a live getter the test can swap (the client re-reads it on every validate and submit). */
+  instruments?: Record<string, LighterInstrument> | (() => Record<string, LighterInstrument>);
   unresolved?: () => readonly UnresolvedSignedTransaction[]; accountIndex?: number; keyIndex?: number;
   /** Base venue REST request; defaults to one that records the URL and refuses. */
   venueRequest?: typeof fetch;
@@ -66,7 +68,7 @@ export function executionHarness(options: HarnessOptions = {}) {
     keyIndex: options.keyIndex ?? 4, accountIndex: options.accountIndex ?? 7, signer, request, timeoutMs: 100 };
   const base = createLighterTestnetVenue({ request: options.venueRequest ?? (async (input: unknown) => { venueRequests.push(String(input)); throw new Error('venue REST not scripted'); }) as unknown as typeof fetch });
   const venue = attachLighterExecution(base, {
-    adapter, instruments: options.instruments ?? { BTC: testnetInstrument() }, now: options.now ?? (() => EXEC_NOW), unresolved: options.unresolved ?? (() => []),
+    adapter, instruments: typeof options.instruments === 'function' ? options.instruments : (fixed => () => fixed)(options.instruments ?? { BTC: testnetInstrument() }), now: options.now ?? (() => EXEC_NOW), unresolved: options.unresolved ?? (() => []),
   });
   const order = (patch: Partial<VenueOrderRequest> = {}): VenueOrderRequest => ({
     clientId: 'A', symbol: 'BTC', side: 'buy', quantity: '0.00100', worstPrice: '100000.0', reduceOnly: false, orderType: 'limit', nonce: 40,

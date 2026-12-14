@@ -71,10 +71,26 @@ export type VenueOrderRequest = {
   assertCurrentLease: () => void;
   /** Durably records the signed transaction hash under the lease before the transaction is sent. */
   recordSignedTransaction: (txHash: string) => void;
+  /**
+   * Coordinator clock at the nonce claim, set only by the coordinator signing adapter. Metadata freshness is judged at
+   * this instant, so the pre-flight and the send cannot disagree; the client clock is used when absent.
+   */
+  dispatchAt?: number;
 };
+
+/** An order as the client checks it before the coordinator claims a nonce. */
+export type VenueOrderCheck = Omit<VenueOrderRequest, 'nonce' | 'assertCurrentLease' | 'recordSignedTransaction' | 'dispatchAt'>;
+
+/** Local pre-flight verdict; a refusal carries the reason the send would have thrown. */
+export type ExecutionVerdict = { ok: true } | { ok: false; reason: string };
 
 /** Execution client for a venue network; declared structurally so the server closure never reaches execution code. */
 export type VenueExecutionClient = {
+  /**
+   * Every deterministic local refusal (scope, stale metadata, decimals, minimums, precision, unknown gate), with no
+   * I/O. Callers run it before ExecutionCoordinator claims a nonce, so a refusable order never holds one.
+   */
+  validate(request: VenueOrderCheck, at?: number): ExecutionVerdict;
   submitIoc(request: VenueOrderRequest): Promise<ExecutionOutcome>;
   lookupTransaction(txHash: string): Promise<TransactionLookup>;
 };

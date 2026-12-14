@@ -49,6 +49,11 @@ export interface SendRequest {
   recordSignedTransaction?: (txHash: string) => void;
 }
 export interface VenueSigningAdapter {
+  /**
+   * Optional local pre-flight with no I/O, run by prepare() before any reservation and by submit() before the lease and
+   * nonce claim. A throw refuses the intent with nothing claimed, so a deterministic refusal never becomes 'unknown'.
+   */
+  preflight?(intent: Readonly<ExecutionIntent>, now: number): void;
   /** HTTP acceptance is NOT execution. Any error is ambiguous; no automatic resend. */
   send(request: SendRequest): Promise<{ accepted: true; transactionId: string }>;
 }
@@ -352,6 +357,7 @@ export class ExecutionCoordinator {
         const already = pending.filter(o => o.reduceOnly && o.symbol === intent.symbol).reduce((n,o) => n + o.quantity, 0);
         if (!position || (position > 0 ? intent.side !== 'sell' : intent.side !== 'buy') || intent.quantity + already > Math.abs(position)) throw new Error('reduceOnly exceeds position/pending reductions; no flip');
       }
+      this.adapter.preflight?.(intent, this.now());
       const o: DurableOrder = { ...intent, binding: { ...this.binding }, fingerprint: fingerprint(intent, this.binding), state: 'prepared', nonce: null, filledQuantity: 0, reservedNotional: notional, reservedMargin: intent.margin, snapshotSequence: s.sequence, haltRevision, createdAt: this.now(), updatedAt: this.now(), fence: null, leaseOwner: null };
       this.save(o); return o;
     });
@@ -401,6 +407,8 @@ export class ExecutionCoordinator {
       if (!order.reduceOnly) checkOpeningLimits(order.reservedNotional, order.reservedMargin, projectedGross(s, related, 0), s.equity, this.limits);
       const maxOpening = this.openingRateLimit();
       if (!order.reduceOnly && maxOpening !== null && openingAttempts(related, now) >= maxOpening) throw new Error('Account opening submission rate cap');
+      // Local refusals run here, before the lease and nonce claim; the order stays 'prepared' and cancelPrepared() works.
+      this.adapter.preflight?.(order, now);
       const fence = (lease?.fence ?? 0) + 1;
       this.db.query('INSERT INTO oms_leases VALUES (?,?,?,?) ON CONFLICT(key_id) DO UPDATE SET owner=excluded.owner,fence=excluded.fence,expires=excluded.expires').run(key, this.owner, fence, now + this.limits.leaseTtlMs);
       const high = this.db.query('SELECT nonce FROM oms_highwater WHERE key_id=?').get(key) as { nonce: number } | null;
