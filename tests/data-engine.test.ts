@@ -209,6 +209,59 @@ test('ten blocked retention ticks write exactly one retention-blocked audit row'
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
 
+async function settleIndexVerification(engine: DataEngine) {
+  for (let n = 0; n < 500 && engine.status().indexVerification.pending > 0; n++) await Bun.sleep(5);
+  expect(engine.status().indexVerification.pending).toBe(0);
+}
+
+test('deferred index verification does not hash at construction and refuses tampered records in the background', async () => {
+  const root = join(tmpdir(), `abad-archive-${crypto.randomUUID()}`);
+  const { s, evidence, engine, close } = fixture(root);
+  let deferred: DataEngine | null = null;
+  try {
+    for (const [id, offset] of [['def-a', 0], ['def-b', 1000], ['def-c', 2000]] as const) {
+      evidence.begin(id, [market], 5000, false, { wall: baseWall + offset, mono: 100 + offset });
+      for (let n = 1; n <= 40; n++) evidence.append(id, rawFrame(n, 'x'.repeat(200)), { wall: baseWall + offset + n, mono: 100 + offset + n }, []);
+      evidence.finish(id, 'fixture', baseWall + offset + 100);
+    }
+    expect(engine.tick().archived.sort()).toEqual(['def-a', 'def-b', 'def-c']);
+    const records = readIndex(root);
+    const tampered = records.find(r => r.captureId === 'def-b')!;
+    const garbage = Buffer.alloc(tampered.archiveBytes, 0x41);
+    writeFileSync(tampered.file, garbage);
+
+    const verifierCalls: string[] = [];
+    deferred = new DataEngine(s, evidence, { root, keepBytes: 4096, deferIndexVerification: true,
+      independentCopyVerifier: (file: string, m: any) => { verifierCalls.push(file); return { provider: 'injected-test-adapter', objectId: m.file, sha256: m.sha256, bytes: m.bytes, readbackVerified: true, independent: true }; } });
+    // Construction parsed the index but hashed nothing: the tampered record is still pending, not refused.
+    expect(deferred.status().indexVerification).toEqual({ pending: 3, verified: 0, refused: 0 });
+    expect(deferred.status().captures).toBe(0);
+
+    // Pending records are not re-exported, retention does not run, and persisting the index keeps them.
+    evidence.begin('def-new', [market], 5000, false, { wall: baseWall + 5000, mono: 6000 });
+    evidence.append('def-new', rawFrame(1), { wall: baseWall + 5001, mono: 6001 }, []);
+    evidence.finish('def-new', 'fixture', baseWall + 5002);
+    expect(deferred.tick()).toEqual({ archived: ['def-new'], pruned: [] });
+    expect(verifierCalls).toEqual([]);
+    expect(readIndex(root).map(r => r.captureId).sort()).toEqual(['def-a', 'def-b', 'def-c', 'def-new']);
+
+    deferred.start();
+    await settleIndexVerification(deferred);
+    expect(deferred.status().indexVerification).toEqual({ pending: 0, verified: 2, refused: 1 });
+    expect(deferred.status().captures).toBe(3);
+    expect(deferred.status().failures).toContain('index line unreadable and skipped');
+    expect(deferred.tick().archived).toEqual([]); // the refused capture is not re-exported over the tampered file
+
+    // Retention now runs on verified records only; the tampered record is never deleted.
+    deferred.tick();
+    expect(verifierCalls.length).toBeGreaterThan(0);
+    expect(verifierCalls).not.toContain(tampered.file);
+    expect(readFileSync(tampered.file)).toEqual(garbage);
+    expect(existsSync(`${tampered.file}.manifest.json`)).toBe(true);
+    expect(readIndex(root).some(r => r.captureId === 'def-b')).toBe(true);
+  } finally { deferred?.stop(); close(); rmSync(root, { recursive: true, force: true }); }
+});
+
 test('forged traversal index record cannot delete any outside file', () => {
   const root = join(tmpdir(), `abad-archive-${crypto.randomUUID()}`);
   const archive = join(root, 'archive');
