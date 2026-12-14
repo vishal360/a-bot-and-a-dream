@@ -20,12 +20,12 @@
 
 ### Venue Interface (VENUE)
 
-- [ ] **VENUE-01**: A `Venue` contract defines instrument metadata, market data, funding, fees, a Paper fill model and an optional execution client, each with a declared capability map.
+- [x] **VENUE-01**: A `Venue` contract defines instrument metadata, market data, funding, fees, a Paper fill model and an optional execution client, each with a declared capability map.
 - [x] **VENUE-02**: `LighterVenue` implements the contract by wrapping the existing `lighter-*.ts` modules. None of the 18 observer-pinned files changes.
 - [x] **VENUE-03**: A BTC Paper replay through the venue path produces ledger bytes identical to the current path. This proves no behavior change.
 - [x] **VENUE-04**: The execution client returns explicit outcome states: accepted, rejected or unknown. An `unknown` outcome forces a transaction lookup before any retry. Only `ExecutionCoordinator` allocates nonces.
 - [x] **VENUE-05**: Price and size precision, minimum quote amount and rounding are applied inside the adapter from venue metadata.
-- [ ] **VENUE-06**: Venue identity is `(restBase, chainId)`, so mainnet (304) and testnet (300) can never be confused.
+- [x] **VENUE-06**: Venue identity is `(restBase, chainId)`, so mainnet (304) and testnet (300) can never be confused.
 - [ ] **VENUE-07**: An `AccountRules` slot accepts venue or prop-firm rules (max daily loss, trailing drawdown, position limits) and the risk manager enforces them. This prepares for later Bybit or prop-firm adapters.
 - [ ] **VENUE-08**: Each module that hard-codes BTC or market 1 is classified as BTC evidence to keep or shared logic to generalize, and the shared logic is generalized. There are about 46 such modules.
 - [x] **VENUE-09**: A conformance test suite checks any `Venue` implementation against the contract using recorded fixtures.
@@ -225,12 +225,12 @@ Which phases cover which requirements. Updated during roadmap creation.
 | STAB-06 | Phase 1 | Complete |
 | STAB-07 | Phase 1 | Complete |
 | STAB-08 | Phase 1 | Complete |
-| VENUE-01 | Phase 2 | Pending |
+| VENUE-01 | Phase 2 | Complete |
 | VENUE-02 | Phase 2 | Complete |
 | VENUE-03 | Phase 2 | Complete |
 | VENUE-04 | Phase 2 | Complete |
 | VENUE-05 | Phase 2 | Complete |
-| VENUE-06 | Phase 2 | Pending |
+| VENUE-06 | Phase 2 | Complete |
 | VENUE-07 | Phase 5 | Pending |
 | VENUE-08 | Phase 3 | Pending |
 | VENUE-09 | Phase 2 | Complete |

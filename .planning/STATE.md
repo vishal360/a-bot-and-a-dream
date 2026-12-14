@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Completed 02-10-PLAN.md
-last_updated: "2026-12-14T15:29:49.382Z"
+stopped_at: Completed 02-11-PLAN.md
+last_updated: "2026-12-14T15:39:25.366Z"
 last_activity: 2026-12-14
 progress:
   total_phases: 18
   completed_phases: 1
   total_plans: 36
-  completed_plans: 34
+  completed_plans: 35
   percent: 6
 ---
 
@@ -26,11 +26,11 @@ See: .planning/PROJECT.md (updated 2026-12-13)
 ## Current Position
 
 Phase: 2 (Venue Contract and Lighter Adapter) — EXECUTING
-Plan: 11 of 12
+Plan: 12 of 12
 Status: Ready to execute
 Last activity: 2026-12-14
 
-Progress: [████████░░] 83% of Phase 2 (10 of 12 plans)
+Progress: [█████████░] 92% of Phase 2 (11 of 12 plans)
 
 ## Performance Metrics
 
@@ -64,6 +64,7 @@ The original sixteen estimates are retained below. Cleanup work and overlapping 
 | Phase 02 P08 | 13 min | 2 tasks | 4 files |
 | Phase 02 P09 | 15 min | 2 tasks | 7 files |
 | Phase 02 P10 | 25 min | 2 tasks | 3 files |
+| Phase 02 P11 | 20 min | 2 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -132,6 +133,8 @@ Recent decisions affecting current work:
 - [Phase 02]: 02-10 Paper takes a PaperVenue; legacy new Paper(store, request, stream?) builds lighterPaperVenue internally; new Paper(store, venue) requires assertPaperVenue and refuses a separate stream; venue resolved before any store write
 - [Phase 02]: 02-10 venue and legacy arms reproduce the golden byte for byte (rest abf79ad0..2963, restart 54cd01ab..d332, stream 2d40c11e..ab60); G 8811329 is an ancestor of first Paper edit P 4bf4613; VENUE-03 complete, VENUE-01 open until 02-11
 - [Phase 02]: 02-10 git-history ancestry test skips on shallow checkouts (root CI suites job is depth 1); it runs locally and in 02-12
+- [Phase 02]: 02-11 server builds one mainnet venue (createLighterMainnetVenue), new Paper(store, venue), feed = venue.marketData; LighterMarkets gets guardVenueFetch(LIGHTER_MAINNET, fetch), Operations gets guardLighterHosts(LIGHTER_MAINNET, fetch); pinned files unedited; VENUE-01 and VENUE-06 complete
+- [Phase 02]: 02-11 accepted: testnet market panel reports disconnected and Operations.syncLighter for network=testnet is refused (pinned operations.ts hard-codes the undocumented testnet.zklighter.elliot.ai); testnet display or account sync is Phase 3 or a feed release
 
 ### Pending Todos
 
@@ -156,6 +159,6 @@ Items acknowledged and carried forward from previous milestone close:
 
 ## Session Continuity
 
-Last session: 2026-12-14T15:29:49.376Z
-Stopped at: Completed 02-10-PLAN.md
+Last session: 2026-12-14T15:39:25.366Z
+Stopped at: Completed 02-11-PLAN.md
 Resume file: None
