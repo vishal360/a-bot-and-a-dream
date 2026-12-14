@@ -28,6 +28,7 @@ export type ArchiveRecord = {
 };
 
 const indexName = 'index.jsonl';
+const blockedReportStepBytes = 1024 * 1024 * 1024;
 
 export class DataEngine {
   private root: string;
@@ -43,6 +44,8 @@ export class DataEngine {
   private busy = false;
   private retentionBlocked = false;
   private diskPressure = false;
+  /** Local byte total at the last "retention blocked" audit; null while not blocked. */
+  private blockedReportedBytes: number | null = null;
 
   constructor(private store: Store, private evidence: LighterEvidence, private options: DataEngineOptions = {}) {
     this.root = resolve(options.root ?? 'data/archive');
@@ -166,6 +169,16 @@ export class DataEngine {
     const cutoff = Date.now() - this.keepDays * 86400000;
     let total = 0;
     for (const record of this.index.values()) total += record.archiveBytes;
+    if (!this.options.independentCopyVerifier) {
+      // No verifier means nothing can ever be deleted, so retention decides from the
+      // index alone and never reads (or hashes) archive files.
+      let eligible = false;
+      for (const record of this.index.values()) if (record.startedMs < cutoff || total > this.keepBytes) { eligible = true; break; }
+      this.retentionBlocked = eligible;
+      this.diskPressure = total > this.keepBytes;
+      this.reportRetentionBlocked(total);
+      return pruned;
+    }
     for (const record of [...this.index.values()].sort((a, b) => a.startedMs - b.startedMs)) {
       if (record.startedMs >= cutoff && total <= this.keepBytes) break;
       if (record.startedMs < cutoff || total > this.keepBytes) {
@@ -187,9 +200,18 @@ export class DataEngine {
       }
     }
     this.diskPressure = total > this.keepBytes;
-    if (this.retentionBlocked) this.fail(`retention blocked: no verified independent copy; local bytes=${total}, cap=${this.keepBytes}`);
+    this.reportRetentionBlocked(total);
     if (pruned.length) this.persistIndex();
     return pruned;
+  }
+
+  /** Audits "retention blocked" on entry into the blocked state, or when the blocked
+   *  byte total moved by at least 1 GiB since the last report; not on every tick. */
+  private reportRetentionBlocked(total: number) {
+    if (!this.retentionBlocked) { this.blockedReportedBytes = null; return; }
+    if (this.blockedReportedBytes !== null && Math.abs(total - this.blockedReportedBytes) < blockedReportStepBytes) return;
+    this.blockedReportedBytes = total;
+    this.fail(`retention blocked: no verified independent copy; local bytes=${total}, cap=${this.keepBytes}`);
   }
 
   private report() { while (this.failures.length > 10) this.failures.shift(); }
