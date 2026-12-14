@@ -174,7 +174,7 @@ describe('isolated testnet WASM transport', () => {
 
 const signedHash = '0xsignedhash01';
 /** Fake signer variant that also returns the signed transaction hash, as the official signer result does. */
-function hashed(reply: unknown = { code: 200, tx_hash: signedHash }, txHash: unknown = signedHash) {
+function hashed(reply: unknown = { code: 200, tx_hash: signedHash }, { txHash }: { txHash?: unknown } = { txHash: signedHash }) {
   const f = fixture(reply);
   f.signer.SignCreateOrder = (...args) => { f.calls.push({ fn: 'order', args }); return { txType: 14, txInfo: '{"signed":"fake"}', txHash }; };
   f.signer.SignCancelOrder = (...args) => { f.calls.push({ fn: 'cancel', args }); return { txType: 15, txInfo: '{"cancel":"fake"}', txHash }; };
@@ -202,7 +202,7 @@ describe('signed transaction hash hook', () => {
   });
   test('missing or malformed signed hash refuses to send when the hook is present', async () => {
     for (const txHash of [undefined, null, '', 'bad hash', 'x'.repeat(257), 12, {}, '0x/../a']) {
-      const f = hashed(undefined, txHash); let called = false;
+      const f = hashed(undefined, { txHash }); let called = false;
       await expect(f.adapter().submitIoc(order(), undefined, () => { called = true; })).rejects.toThrow('Testnet transaction signing failed');
       expect(called).toBe(false); expect(f.http).toEqual([]);
     }
@@ -225,7 +225,7 @@ describe('signed transaction hash hook', () => {
   });
   test('without the hook a differing signer hash keeps the existing behavior', async () => {
     expect(await hashed({ code: 200, tx_hash: '0xfakehash' }).adapter().submitIoc(order())).toEqual({ status: 'accepted', txHash: '0xfakehash' });
-    expect(await hashed({ code: 200, tx_hash: '0xfakehash' }, undefined).adapter().submitIoc(order())).toEqual({ status: 'accepted', txHash: '0xfakehash' });
+    expect(await hashed({ code: 200, tx_hash: '0xfakehash' }, {}).adapter().submitIoc(order())).toEqual({ status: 'accepted', txHash: '0xfakehash' });
   });
 });
 
