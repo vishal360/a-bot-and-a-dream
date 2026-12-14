@@ -36,6 +36,8 @@ export interface DurableOrder extends ExecutionIntent {
   /** Set with durable nonce ownership, before attempting any dispatch. */
   dispatchAttemptAt?: number;
   fence: number | null; leaseOwner: string | null; venueOrderId?: string; transactionId?: string; conflict?: string;
+  /** Signed venue transaction hash, recorded before dispatch so an unknown outcome can be looked up; never a fill or order ID. */
+  signedTxHash?: string;
   /** Restarted un-dispatched preparations may only be canceled locally. */
   localCancelOnly?: boolean;
 }
@@ -43,6 +45,8 @@ export interface SendRequest {
   order: Readonly<DurableOrder>; nonce: number; fence: number; leaseOwner: string;
   /** Signing adapter must recheck lease, authorization and risk before signing and dispatch. */
   assertCurrentLease: () => void;
+  /** Durable before effect: adapters that sign must call this before sending; it runs under the current lease. */
+  recordSignedTransaction?: (txHash: string) => void;
 }
 export interface VenueSigningAdapter {
   /** HTTP acceptance is NOT execution. Any error is ambiguous; no automatic resend. */
@@ -402,8 +406,17 @@ export class ExecutionCoordinator {
     const epoch = this.authorizationEpoch;
     try {
       const assertCurrentLease = () => this.assertDispatchAllowed(o, epoch);
+      const recordSignedTransaction = (txHash: string) => this.atomic(() => {
+        this.assertLease(o);
+        if (typeof txHash !== 'string' || !/^[a-zA-Z0-9_-]{1,256}$/.test(txHash)) throw new Error('Invalid signed transaction hash');
+        const current = this.get(o.clientId);
+        if (!current || current.state !== 'submitting' || current.fence !== o.fence || current.leaseOwner !== o.leaseOwner) throw new Error('Stale lease/fencing token');
+        if (current.signedTxHash !== undefined && current.signedTxHash !== txHash) throw new Error('Signed transaction hash already recorded');
+        current.signedTxHash = txHash; current.updatedAt = this.now(); this.save(current);
+        o.signedTxHash = txHash; o.updatedAt = current.updatedAt; // later saves of o must keep the recorded hash
+      });
       assertCurrentLease();
-      const response = await this.adapter.send({ order: structuredClone(o), nonce: o.nonce!, fence: o.fence!, leaseOwner: this.owner, assertCurrentLease });
+      const response = await this.adapter.send({ order: structuredClone(o), nonce: o.nonce!, fence: o.fence!, leaseOwner: this.owner, assertCurrentLease, recordSignedTransaction });
       this.atomic(() => {
         this.assertLease(o);
         if (response.accepted !== true || !response.transactionId?.trim()) throw new Error('Ambiguous adapter response');
