@@ -929,3 +929,61 @@ test.each([
   }
   expect(c.get('sending')?.state).toBe(shouldFence ? 'unknown' : 'acknowledged');
 });
+
+// Signed transaction hash hook: durable before effect, under the current lease, never touching nonce ownership.
+const signedHash = '0xsignedhash01';
+test('signed hash recorded before a failed send survives restart and leaves the order unknown', async () => {
+  const file = disk(); const a = setup({}, file); a.c.prepare(intent());
+  a.adapter.handler = async r => { r.recordSignedTransaction!(signedHash); expect(a.c.get('one')?.signedTxHash).toBe(signedHash); throw new Error('timeout after write'); };
+  expect(await a.c.submit('one')).toMatchObject({ state: 'unknown', nonce: 40, signedTxHash: signedHash });
+  a.c.close();
+  const b = new ExecutionCoordinator(file, binding, limits, new FakeAdapter(), () => 10000); closers.push(() => b.close());
+  expect(b.get('one')).toMatchObject({ state: 'unknown', signedTxHash: signedHash });
+  expect(b.get('one')?.transactionId).toBeUndefined();
+});
+
+test('signed hash and transaction ID both persist on acknowledgement', async () => {
+  const { c, adapter } = setup(); c.prepare(intent());
+  adapter.handler = async r => { r.recordSignedTransaction!(signedHash); r.recordSignedTransaction!(signedHash); return { accepted: true, transactionId: signedHash }; };
+  expect(await c.submit('one')).toMatchObject({ state: 'acknowledged', signedTxHash: signedHash, transactionId: signedHash });
+  expect(c.get('one')).toMatchObject({ state: 'acknowledged', signedTxHash: signedHash, transactionId: signedHash });
+  expect(() => adapter.calls[0].recordSignedTransaction!(signedHash)).toThrow('Stale');
+});
+
+test('the hook refuses invalid, conflicting and stale-lease hashes; a refusal makes the send unknown', async () => {
+  const refuse = async (call: (r: SendRequest, time: (n: number) => void) => void) => {
+    const s = setup(); s.c.prepare(intent()); const errors: string[] = [];
+    s.adapter.handler = async r => { try { call(r, s.time); } catch (e) { errors.push((e as Error).message); throw e; } return { accepted: true, transactionId: 'tx-one' }; };
+    const order = await s.c.submit('one');
+    return { order, errors, c: s.c };
+  };
+  for (const bad of ['', 'bad hash', 'x'.repeat(257), '0x/../a', 12, null]) {
+    const r = await refuse(req => req.recordSignedTransaction!(bad as any));
+    expect(r.errors).toEqual(['Invalid signed transaction hash']); expect(r.order.state).toBe('unknown'); expect(r.order.signedTxHash).toBeUndefined();
+  }
+  const conflict = await refuse(req => { req.recordSignedTransaction!(signedHash); req.recordSignedTransaction!('0xsignedhash02'); });
+  expect(conflict.errors).toEqual(['Signed transaction hash already recorded']);
+  expect(conflict.order).toMatchObject({ state: 'unknown', signedTxHash: signedHash });
+  const stale = await refuse((req, time) => { time(10101); req.recordSignedTransaction!(signedHash); });
+  expect(stale.errors).toEqual(['Stale lease/fencing token']); expect(stale.order.signedTxHash).toBeUndefined();
+  expect(stale.c.get('one')?.state).toBe('unknown');
+});
+
+test('nonce ownership rows are identical with and without the hook', async () => {
+  const rows = async (useHook: boolean) => {
+    const file = disk(); const s = setup({}, file); s.c.prepare(intent()); s.c.prepare(intent('two'));
+    if (useHook) s.adapter.handler = async r => { r.recordSignedTransaction!(`0xhash${r.order.clientId}`); return { accepted: true, transactionId: `tx-${r.order.clientId}` }; };
+    await s.c.submit('one'); await s.c.submit('two'); s.c.close();
+    const db = new Database(file, { readonly: true });
+    try { return { nonces: db.query('SELECT * FROM oms_nonces ORDER BY nonce').all(), high: db.query('SELECT * FROM oms_highwater').all() }; } finally { db.close(); }
+  };
+  const without = await rows(false), withHook = await rows(true);
+  expect(withHook).toEqual(without); expect(without.nonces).toHaveLength(2);
+});
+
+test('adapters that ignore the hook behave as before and record no signed hash', async () => {
+  const { c, adapter } = setup(); c.prepare(intent());
+  expect(await c.submit('one')).toMatchObject({ state: 'acknowledged', transactionId: 'tx-one' });
+  expect(typeof adapter.calls[0].recordSignedTransaction).toBe('function');
+  expect(c.get('one')?.signedTxHash).toBeUndefined();
+});
