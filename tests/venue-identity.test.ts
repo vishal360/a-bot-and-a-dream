@@ -25,9 +25,9 @@ describe('venue identity pairs', () => {
   });
 
   test('identity strings match the existing pinned hosts', () => {
-    expect(LIGHTER_MAINNET.restBase).toBe(lighterHosts.mainnet);
-    expect(LIGHTER_TESTNET.restBase).toBe(LIGHTER_TESTNET_ORIGIN);
-    expect(LIGHTER_TESTNET.chainId).toBe(LIGHTER_TESTNET_CHAIN_ID);
+    expect<string>(LIGHTER_MAINNET.restBase).toBe(lighterHosts.mainnet);
+    expect<string>(LIGHTER_TESTNET.restBase).toBe(LIGHTER_TESTNET_ORIGIN);
+    expect<number>(LIGHTER_TESTNET.chainId).toBe(LIGHTER_TESTNET_CHAIN_ID);
   });
 
   test('every mismatched or unreviewed pair throws', () => {
@@ -59,6 +59,7 @@ describe('guardVenueFetch', () => {
     const guarded = guardVenueFetch(LIGHTER_MAINNET, request);
     for (const url of ['https://testnet.zklighter.elliot.ai/api/v1/orderBooks', `${TESTNET}/api/v1/orderBooks`, 'https://example.com/', 'not a url', 'http://mainnet.zklighter.elliot.ai/api'])
       await expect(guarded(url)).rejects.toThrow('Venue request origin refused');
+    await expect(guarded(new Request('https://example.com/'))).rejects.toThrow('Venue request origin refused');
     const testnet = guardVenueFetch(LIGHTER_TESTNET, request);
     await expect(testnet(`${MAINNET}/api/v1/orderBooks`)).rejects.toThrow('Venue request origin refused');
     expect(calls).toEqual([]);
@@ -86,7 +87,8 @@ describe('guardLighterHosts', () => {
     const { calls, request } = recorder();
     const guarded = guardLighterHosts(LIGHTER_MAINNET, request);
     for (const url of ['https://testnet.zklighter.elliot.ai/api', `${TESTNET}/api/v1/orderBooks`, 'https://lighter.xyz/', 'https://api.rh-testnet.lighter.xyz/api',
-      'https://app.lighter.xyz/', 'http://mainnet.zklighter.elliot.ai/api', 'https://mainnet.zklighter.elliot.ai:8443/api', 'not a url'])
+      'https://app.lighter.xyz/', 'http://mainnet.zklighter.elliot.ai/api', 'https://mainnet.zklighter.elliot.ai:8443/api', 'https://mainnet.zklighter.elliot.ai./api',
+      'https://API.TESTNET.LIGHTER.XYZ./api', 'not a url'])
       await expect(guarded(url)).rejects.toThrow('Venue request origin refused');
     expect(calls).toEqual([]);
   });
