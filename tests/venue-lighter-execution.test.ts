@@ -1,0 +1,262 @@
+// Isolation: fake signer, scripted injected fetch and mkdtemp coordinator databases only; no network, no real key.
+import { afterEach, describe, expect, test } from 'bun:test';
+import { mkdtempSync, realpathSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { ExecutionCoordinator, type AccountBinding } from '../src/execution-coordinator';
+import { createLighterTestnetVenue, lighterPaperVenue } from '../src/venue-lighter';
+import { INSTRUMENT_MAX_AGE_MS } from '../src/venue-precision';
+import { attachLighterExecution, createLighterVenueSigningAdapter, GATE_FOUND, GATE_NO_HASH, GATE_NOT_FOUND, type LighterExecutionVenue } from '../src/venue-lighter-execution';
+import { EXEC_NOW, FAKE_KEY, TESTNET_BTC_ROW, executionHarness, lookupUrl, reply, testnetInstrument, type Reply } from './fixtures/lighter-execution';
+
+const T = 30_000;
+const UNKNOWN = 'Transaction outcome unknown; reconcile before any further action';
+const SEND = 'https://api.testnet.lighter.xyz/api/v1/sendTx';
+const noRequest = (async () => { throw new Error('unexpected request'); }) as unknown as typeof fetch;
+const binding: AccountBinding = { environment: 'testnet', chainId: '300', accountId: '7', apiKeyId: '4', generation: 'g1' };
+const limits = { maxNotional: 1_000_000_000, maxTotalNotional: 2_000_000_000, maxPendingOrders: 5, snapshotMaxAgeMs: 60_000, leaseTtlMs: 10_000 };
+const snapshot = (nextNonce = 40, sequence = 1) => ({ ...binding, verified: true as const, sequence, observedAt: EXEC_NOW, nextNonce,
+  equity: 1_000_000_000, available: 1_000_000_000, grossNotional: 0, positions: { BTC: 1000 }, dailyLoss: { day: '2026-12-09', startEquity: 1_000_000_000, netCashFlow: 0 } });
+const intent = (clientId: string, patch: object = {}) => ({ clientId, symbol: 'BTC', side: 'buy' as const, quantity: 100, worstPrice: 1_000_000, margin: 5_000_000, reduceOnly: false, ...patch });
+const noKey = (h: { http: unknown[] }) => expect(JSON.stringify(h.http)).not.toContain(FAKE_KEY);
+
+const cleanup: (() => void)[] = [];
+afterEach(() => { for (const run of cleanup.splice(0).reverse()) run(); });
+function diskPath() {
+  const dir = mkdtempSync(join(realpathSync.native(tmpdir()), 'venue-execution-'));
+  cleanup.push(() => rmSync(dir, { recursive: true, force: true }));
+  return join(dir, 'oms.sqlite');
+}
+/** Coordinator over `file` using a fresh execution harness whose gate reads this coordinator's durable state. */
+function coordinated(file: string, replies: Reply[] = []) {
+  let coordinator: ExecutionCoordinator | undefined;
+  const h = executionHarness({ replies, unresolved: () => coordinator!.unresolvedSignedTransactions() });
+  coordinator = new ExecutionCoordinator(file, binding, limits, createLighterVenueSigningAdapter(binding, h.venue), () => EXEC_NOW);
+  const c = coordinator;
+  let closed = false;
+  const close = () => { if (!closed) { closed = true; c.close(); } };
+  cleanup.push(close);
+  return { h, c, close };
+}
+
+describe('attachLighterExecution', () => {
+  test('testnet gains an execution client; every other capability delegates to the base venue', () => {
+    const h = executionHarness();
+    expect(typeof h.client.submitIoc).toBe('function'); expect(typeof h.client.lookupTransaction).toBe('function');
+    expect(Object.isFrozen(h.venue)).toBe(true);
+    expect(h.venue.identity).toBe(h.base.identity); expect(h.venue.capabilities).toBe(h.base.capabilities); expect(h.venue.rest).toBe(h.base.rest);
+    expect(h.venue.capability('fees')).toBe(h.base.capability('fees'));
+    expect(h.venue.capability('instruments')).toBe(h.base.capability('instruments'));
+    expect(() => h.venue.capability('funding')).toThrow('Venue capability funding not declared for https://api.testnet.lighter.xyz#300');
+    expect(h.venue.executionBinding).toMatchObject({ accountIndex: 7, keyIndex: 4 });
+    expect(h.http).toEqual([]); expect(h.signerCalls).toEqual([]);
+  }, T);
+
+  test('mainnet, forged identities and a second attachment are refused', () => {
+    const h = executionHarness(), options = { adapter: h.adapter, instruments: { BTC: testnetInstrument() }, now: () => EXEC_NOW, unresolved: () => [] };
+    const mainnet = lighterPaperVenue({ request: noRequest });
+    expect(() => attachLighterExecution(mainnet, options)).toThrow('Venue capability execution not declared for https://mainnet.zklighter.elliot.ai#304');
+    const forged = { ...mainnet, capabilities: { ...mainnet.capabilities, execution: true } };
+    expect(() => attachLighterExecution(forged, options)).toThrow('Execution requires the Lighter testnet identity');
+    expect(() => attachLighterExecution(h.venue, options)).toThrow('Execution client already attached');
+    expect(() => attachLighterExecution(createLighterTestnetVenue({ request: noRequest }), { ...options, unresolved: undefined as any })).toThrow('unresolved reader required');
+  }, T);
+
+  test('market 1 is refused on testnet; BTC must be 4096 with signing decimals 5/1', () => {
+    const btc = testnetInstrument();
+    expect(btc.marketId).toBe(4096);
+    expect(() => executionHarness({ instruments: { ETH: { ...btc, symbol: 'ETH', marketId: 1 } } })).toThrow('Testnet market 1 is not bound');
+    expect(() => executionHarness({ instruments: { BTC: { ...btc, marketId: 1 } } })).toThrow('Testnet BTC market binding mismatch');
+    expect(() => executionHarness({ instruments: { BTC: { ...btc, signing: { sizeDecimals: 4, priceDecimals: 2 } } } })).toThrow('Testnet BTC market binding mismatch');
+    expect(() => executionHarness({ instruments: { ETH: btc } })).toThrow('Invalid execution market symbol');
+  }, T);
+});
+
+describe('execution client outcomes and hooks', () => {
+  test('200 with the signed hash is accepted; the signer gets exactly the coordinator nonce', async () => {
+    const h = executionHarness({ replies: [reply.accepted('0xsignedhash01'), reply.accepted('0xsignedhash02')] });
+    expect(await h.client.submitIoc(h.order())).toEqual({ status: 'accepted', txHash: '0xsignedhash01' });
+    expect(await h.client.submitIoc(h.order({ clientId: 'B', nonce: 977 }))).toEqual({ status: 'accepted', txHash: '0xsignedhash02' });
+    expect(h.signerNonces).toEqual([40, 977]);
+    expect(h.signerCalls.map(args => args[1])).toEqual([40, 977]);
+    expect(h.signerCalls[0].slice(0, 8)).toEqual([4096, 40, 100, 1_000_000, 0, 0, 0, 0]);
+    expect(h.http.map(r => [r.method, r.url])).toEqual([['POST', SEND], ['POST', SEND]]);
+    noKey(h);
+  }, T);
+
+  test('an integer code other than 200 is rejected and does not gate later orders', async () => {
+    const h = executionHarness({ replies: [reply.rejected, reply.accepted('0xsignedhash02')] });
+    expect(await h.client.submitIoc(h.order())).toEqual({ status: 'rejected', reason: 'Venue rejected transaction' });
+    expect((await h.client.submitIoc(h.order({ clientId: 'B', nonce: 41 }))).status).toBe('accepted');
+    expect(h.http.map(r => r.method)).toEqual(['POST', 'POST']);
+  }, T);
+
+  for (const [name, script] of [['timeout', 'timeout'], ['non-JSON', 'non-json'], ['missing hash', reply.missingHash], ['hash mismatch', reply.accepted('0xother')]] as const) {
+    test(`${name} is unknown and carries the signed hash`, async () => {
+      const h = executionHarness({ replies: [script] });
+      expect(await h.client.submitIoc(h.order())).toEqual({ status: 'unknown', reason: UNKNOWN, txHash: '0xsignedhash01' });
+      noKey(h);
+    }, T);
+  }
+
+  test('the signed hash is recorded before sendTx; a missing hook refuses before signing', async () => {
+    const h = executionHarness({ replies: [reply.accepted('0xsignedhash01')] });
+    await h.client.submitIoc(h.order());
+    expect(h.events).toEqual(['sign:0xsignedhash01', 'record:0xsignedhash01', 'http:POST /api/v1/sendTx']);
+    const bare = executionHarness();
+    await expect(bare.client.submitIoc(h.order({ recordSignedTransaction: undefined as any }))).rejects.toThrow('Signed transaction hook required');
+    expect(bare.signerCalls).toEqual([]); expect(bare.http).toEqual([]);
+    const refusing = executionHarness();
+    await expect(refusing.client.submitIoc(refusing.order({ recordSignedTransaction: () => { throw new Error('stale lease'); } }))).rejects.toThrow('signing failed');
+    expect(refusing.http).toEqual([]);
+  }, T);
+});
+
+describe('unknown outcome gate', () => {
+  test('after an unknown, the next call for the order is the lookup by signed hash and never a sendTx', async () => {
+    const h = executionHarness({ replies: ['timeout', reply.notFound, 'non-json', reply.found('0xsignedhash01')] });
+    expect((await h.client.submitIoc(h.order())).status).toBe('unknown');
+    expect(await h.client.submitIoc(h.order())).toEqual({ status: 'unknown', reason: GATE_NOT_FOUND, txHash: '0xsignedhash01' });
+    expect(h.http[1]).toMatchObject({ method: 'GET', url: lookupUrl('0xsignedhash01') });
+    expect(await h.client.submitIoc(h.order())).toEqual({ status: 'unknown', reason: GATE_NOT_FOUND, txHash: '0xsignedhash01' });
+    expect(await h.client.submitIoc(h.order())).toEqual({ status: 'unknown', reason: GATE_FOUND, txHash: '0xsignedhash01' });
+    expect(h.http.map(r => r.method)).toEqual(['POST', 'GET', 'GET', 'GET']);
+    expect(h.signerNonces).toEqual([40]);
+    // Found clears the gate without new lookups, but the same client ID is never resent.
+    expect(await h.client.submitIoc(h.order())).toEqual({ status: 'unknown', reason: GATE_FOUND, txHash: '0xsignedhash01' });
+    expect(h.http).toHaveLength(4);
+    noKey(h);
+  }, T);
+
+  test('an unresolved unknown blocks openings for other orders but lets reductions through after the lookup', async () => {
+    const h = executionHarness({ replies: ['timeout', reply.notFound, reply.notFound, reply.accepted('0xsignedhash02')] });
+    await h.client.submitIoc(h.order());
+    await expect(h.client.submitIoc(h.order({ clientId: 'B', nonce: 41 }))).rejects.toThrow(GATE_NOT_FOUND);
+    expect(h.http[1]).toMatchObject({ method: 'GET', url: lookupUrl('0xsignedhash01') });
+    expect(await h.client.submitIoc(h.order({ clientId: 'B', nonce: 41, side: 'sell', reduceOnly: true, worstPrice: '99000.0' })))
+      .toEqual({ status: 'accepted', txHash: '0xsignedhash02' });
+    expect(h.http.map(r => r.method)).toEqual(['POST', 'GET', 'GET', 'POST']);
+    expect(h.signerNonces).toEqual([40, 41]);
+  }, T);
+
+  test('a found lookup clears the gate; later openings with new coordinator nonces proceed', async () => {
+    const h = executionHarness({ replies: ['timeout', reply.found('0xsignedhash01'), reply.accepted('0xsignedhash02'), reply.accepted('0xsignedhash03')] });
+    await h.client.submitIoc(h.order());
+    expect((await h.client.submitIoc(h.order({ clientId: 'B', nonce: 41 }))).status).toBe('accepted');
+    expect((await h.client.submitIoc(h.order({ clientId: 'C', nonce: 42 }))).status).toBe('accepted');
+    expect(h.http.map(r => r.method)).toEqual(['POST', 'GET', 'POST', 'POST']);
+    expect(h.signerNonces).toEqual([40, 41, 42]);
+  }, T);
+
+  test('a seeded unknown without a signed hash blocks openings with no lookup possible', async () => {
+    const h = executionHarness({ replies: [reply.accepted('0xsignedhash01')], unresolved: () => [{ clientId: 'A', signedTxHash: null, reduceOnly: false }] });
+    expect(await h.client.submitIoc(h.order())).toEqual({ status: 'unknown', reason: GATE_NO_HASH });
+    await expect(h.client.submitIoc(h.order({ clientId: 'B', nonce: 41 }))).rejects.toThrow(GATE_NO_HASH);
+    expect(h.http).toEqual([]); expect(h.signerCalls).toEqual([]);
+    expect((await h.client.submitIoc(h.order({ clientId: 'B', nonce: 41, side: 'sell', reduceOnly: true }))).status).toBe('accepted');
+    expect(h.http.map(r => r.method)).toEqual(['POST']);
+  }, T);
+});
+
+describe('precision and instrument checks', () => {
+  test('coordinator-reserved orders are refused, never resized', async () => {
+    const h = executionHarness();
+    await expect(h.client.submitIoc(h.order({ quantity: '0.001001' }))).rejects.toThrow('Order violates venue precision');
+    await expect(h.client.submitIoc(h.order({ worstPrice: '100000.05' }))).rejects.toThrow('Order violates venue precision');
+    await expect(h.client.submitIoc(h.order({ side: 'sell', worstPrice: '100000.05' }))).rejects.toThrow('Order violates venue precision');
+    await expect(h.client.submitIoc(h.order({ quantity: '0.00010' }))).rejects.toThrow('minimum-quantity');
+    await expect(h.client.submitIoc(h.order({ quantity: '0.00020', worstPrice: '1000.0' }))).rejects.toThrow('minimum-notional');
+    await expect(h.client.submitIoc(h.order({ symbol: 'ETH' }))).rejects.toThrow('Market outside the execution scope');
+    expect(h.signerCalls).toEqual([]); expect(h.http).toEqual([]);
+  }, T);
+
+  test('stale instruments and mismatched signing decimals are refused', async () => {
+    const stale = executionHarness({ now: () => EXEC_NOW + INSTRUMENT_MAX_AGE_MS + 1 });
+    await expect(stale.client.submitIoc(stale.order())).rejects.toThrow('Instrument metadata stale');
+    const early = executionHarness({ now: () => EXEC_NOW - 1 });
+    await expect(early.client.submitIoc(early.order())).rejects.toThrow('Instrument metadata stale');
+    const edge = executionHarness({ now: () => EXEC_NOW + INSTRUMENT_MAX_AGE_MS, replies: [reply.accepted('0xsignedhash01')] });
+    expect((await edge.client.submitIoc(edge.order())).status).toBe('accepted');
+    const mismatched = testnetInstrument({ ...TESTNET_BTC_ROW, supported_price_decimals: 2 });
+    expect(mismatched.signingMatchesSupported).toBe(false);
+    const h = executionHarness({ instruments: { BTC: mismatched } });
+    await expect(h.client.submitIoc(h.order())).rejects.toThrow('Instrument signing decimals differ');
+    for (const x of [stale, early, h]) { expect(x.signerCalls).toEqual([]); expect(x.http).toEqual([]); }
+  }, T);
+});
+
+describe('coordinator signing adapter', () => {
+  test('binding checks refuse mainnet chain, other accounts and an unattached venue', () => {
+    const h = executionHarness();
+    for (const bad of [{ chainId: '304' }, { accountId: '8' }, { apiKeyId: '5' }, { environment: 'fixture' as const }]) {
+      expect(() => createLighterVenueSigningAdapter({ ...binding, ...bad }, h.venue)).toThrow('binding mismatch');
+    }
+    expect(() => createLighterVenueSigningAdapter(binding, createLighterTestnetVenue({ request: noRequest }) as LighterExecutionVenue)).toThrow('Execution client not attached');
+  }, T);
+
+  test('send without the hook refuses before signing; nonce passes through unchanged', async () => {
+    const h = executionHarness({ replies: [reply.accepted('0xsignedhash01')] });
+    const adapter = createLighterVenueSigningAdapter(binding, h.venue);
+    const order = { binding, clientId: 'A', symbol: 'BTC', side: 'buy', quantity: 100, worstPrice: 1_000_000, reduceOnly: false, nonce: 55 } as any;
+    await expect(adapter.send({ order, nonce: 55, fence: 1, leaseOwner: 'x', assertCurrentLease: () => {} })).rejects.toThrow('Signed transaction hook required');
+    await expect(adapter.send({ order, nonce: 56, fence: 1, leaseOwner: 'x', assertCurrentLease: () => {}, recordSignedTransaction: () => {} })).rejects.toThrow('Send nonce differs');
+    expect(h.signerCalls).toEqual([]);
+    const sent = await adapter.send({ order, nonce: 55, fence: 1, leaseOwner: 'x', assertCurrentLease: () => {}, recordSignedTransaction: () => {} });
+    expect(sent).toEqual({ accepted: true, transactionId: '0xsignedhash01' });
+    expect(h.signerNonces).toEqual([55]);
+  }, T);
+
+  test('a real coordinator: accepted acknowledges with the signed hash recorded before sendTx', async () => {
+    const { h, c } = coordinated(diskPath(), [reply.accepted('0xsignedhash01')]);
+    c.reconcileAccount(snapshot()); c.authorizeSession(binding); c.prepare(intent('A'));
+    expect(await c.submit('A')).toMatchObject({ state: 'acknowledged', nonce: 40, signedTxHash: '0xsignedhash01', transactionId: '0xsignedhash01' });
+    expect(h.signerNonces).toEqual([40]);
+    expect(h.events).toEqual(['sign:0xsignedhash01', 'http:POST /api/v1/sendTx']);
+    expect(c.unresolvedSignedTransactions()).toEqual([]);
+  }, T);
+
+  test('a real coordinator: sendTx timeout leaves the order unknown with the signed hash; the next call is the lookup', async () => {
+    const { h, c } = coordinated(diskPath(), ['timeout']);
+    c.reconcileAccount(snapshot()); c.authorizeSession(binding); c.prepare(intent('A'));
+    expect(await c.submit('A')).toMatchObject({ state: 'unknown', nonce: 40, signedTxHash: '0xsignedhash01' });
+    expect(c.unresolvedSignedTransactions()).toEqual([{ clientId: 'A', signedTxHash: '0xsignedhash01', reduceOnly: false }]);
+    expect((await c.submit('A')).state).toBe('unknown');
+    expect(h.http).toHaveLength(1);
+    h.replies.push(reply.notFound);
+    expect(await h.client.submitIoc(h.order({ nonce: 40 }))).toEqual({ status: 'unknown', reason: GATE_NOT_FOUND, txHash: '0xsignedhash01' });
+    expect(h.http.map(r => [r.method, r.url])).toEqual([['POST', SEND], ['GET', lookupUrl('0xsignedhash01')]]);
+    noKey(h);
+  }, T);
+
+  test('restart: a new client over the same coordinator DB looks up before any sendTx and refuses openings', async () => {
+    const file = diskPath();
+    const first = coordinated(file, ['timeout']);
+    first.c.reconcileAccount(snapshot()); first.c.authorizeSession(binding); first.c.prepare(intent('A'));
+    expect(await first.c.submit('A')).toMatchObject({ state: 'unknown', signedTxHash: '0xsignedhash01' });
+    first.close();
+
+    const second = coordinated(file, [reply.notFound, reply.notFound]);
+    await expect(second.h.client.submitIoc(second.h.order({ clientId: 'B', nonce: 41 }))).rejects.toThrow(GATE_NOT_FOUND);
+    expect(second.h.http).toEqual([{ method: 'GET', url: lookupUrl('0xsignedhash01'), body: '' }]);
+    expect(await second.h.client.submitIoc(second.h.order({ nonce: 40 }))).toEqual({ status: 'unknown', reason: GATE_NOT_FOUND, txHash: '0xsignedhash01' });
+    expect(second.h.http.map(r => r.method)).toEqual(['GET', 'GET']);
+    expect(second.h.signerCalls).toEqual([]);
+  }, T);
+
+  test('restart: a found lookup is not forgotten within an instance and is looked up again by the next one', async () => {
+    const file = diskPath();
+    const first = coordinated(file, ['timeout']);
+    first.c.reconcileAccount(snapshot()); first.c.authorizeSession(binding); first.c.prepare(intent('A'));
+    await first.c.submit('A');
+    first.close();
+    const second = coordinated(file, [reply.found('0xsignedhash01'), reply.accepted('0xsignedhash01')]);
+    expect(await second.h.client.submitIoc(second.h.order())).toEqual({ status: 'unknown', reason: GATE_FOUND, txHash: '0xsignedhash01' });
+    // The durable order is still unknown, but this instance saw it found: no second lookup, and a reduction proceeds.
+    expect((await second.h.client.submitIoc(second.h.order({ clientId: 'R', nonce: 41, side: 'sell', reduceOnly: true }))).status).toBe('accepted');
+    expect(second.h.http.map(r => r.method)).toEqual(['GET', 'POST']);
+    second.close();
+    const third = coordinated(file, [reply.notFound]);
+    await expect(third.h.client.submitIoc(third.h.order({ clientId: 'C', nonce: 42 }))).rejects.toThrow(GATE_NOT_FOUND);
+    expect(third.h.http).toEqual([{ method: 'GET', url: lookupUrl('0xsignedhash01'), body: '' }]);
+  }, T);
+});

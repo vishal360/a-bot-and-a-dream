@@ -987,3 +987,33 @@ test('adapters that ignore the hook behave as before and record no signed hash',
   expect(typeof adapter.calls[0].recordSignedTransaction).toBe('function');
   expect(c.get('one')?.signedTxHash).toBeUndefined();
 });
+
+test('unresolvedSignedTransactions is read-only and reports unknown and lease-expired submitting orders', async () => {
+  const file = disk(), { c, adapter, time } = setup({}, file);
+  const rows = () => {
+    const db = new Database(file, { readonly: true });
+    try { return ['oms_orders', 'oms_nonces', 'oms_highwater', 'oms_leases'].map(table => db.query(`SELECT * FROM ${table} ORDER BY 1`).all()); } finally { db.close(); }
+  };
+  expect(c.unresolvedSignedTransactions()).toEqual([]);
+  c.prepare(intent('one'));
+  adapter.handler = async r => { r.recordSignedTransaction!('0xsignedhash01'); throw new Error('timeout after write'); };
+  expect(await c.submit('one')).toMatchObject({ state: 'unknown', signedTxHash: '0xsignedhash01' });
+  c.prepare(intent('two', { side: 'sell', reduceOnly: true }));
+  adapter.handler = async () => { throw new Error('dispatch failed before signing'); };
+  expect(await c.submit('two')).toMatchObject({ state: 'unknown' });
+  const sorted = () => c.unresolvedSignedTransactions().sort((a, b) => a.clientId.localeCompare(b.clientId));
+  const before = rows();
+  expect(sorted()).toEqual([{ clientId: 'one', signedTxHash: '0xsignedhash01', reduceOnly: false }, { clientId: 'two', signedTxHash: null, reduceOnly: true }]);
+  expect(rows()).toEqual(before);
+  // A live submitting order is excluded; once its lease expires it is reported, still without any write.
+  c.prepare(intent('three', { side: 'sell', reduceOnly: true, quantity: 4 }));
+  let during: unknown[] = [], expired: unknown[] = [], unchanged = false;
+  adapter.handler = async () => {
+    during = c.unresolvedSignedTransactions().map(o => o.clientId).sort();
+    time(10000 + limits.leaseTtlMs);
+    const snap = rows(); expired = c.unresolvedSignedTransactions().map(o => o.clientId).sort(); unchanged = JSON.stringify(rows()) === JSON.stringify(snap);
+    throw new Error('timeout');
+  };
+  await c.submit('three');
+  expect(during).toEqual(['one', 'two']); expect(expired).toEqual(['one', 'three', 'two']); expect(unchanged).toBe(true);
+});
