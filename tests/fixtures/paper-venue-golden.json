@@ -1,0 +1,64 @@
+{
+  "schema": "algory-paper-venue-golden-v1",
+  "canonicalSchema": "algory-paper-ledger-canonical-v1",
+  "digest": "sha256 hex of the UTF-8 canonicalJson bytes of canonicalPaperLedger(store)",
+  "recordedAtCommit": "642bbab3014310979a68563ba5f1cab1dadd2882",
+  "replayInputs": "BTC_FIXTURE_* offline REST fixture on a frozen clock (2026-01-01T00:10:00.000Z, +1050 ms steps) and the scripted stream frames from tests/paper-stream.test.ts; no raw WebSocket capture is tracked in git, and git-ignored data/archive captures were not copied (CONTEXT resolved decision)",
+  "excluded": [
+    {
+      "table": "state",
+      "key": "ingestionHash",
+      "reason": "Operations-owned random bytes created by rotateToken; not Paper ledger state"
+    }
+  ],
+  "arms": {
+    "rest": {
+      "sha256": "abf79ad0235e938a8fd1b8779b8dbcd70f26e8838a7d10822234cd41a6bc2963",
+      "rowCounts": {
+        "paper_orders": 5,
+        "paper_observations": 5,
+        "paper_liquidity": 4,
+        "paper_liquidity_releases": 0,
+        "paper_reservations": 0,
+        "paper_funding": 1,
+        "paper_risk_days": 1,
+        "paper_risk_reconciliations": 0,
+        "fills": 3,
+        "audit": 22,
+        "state": 12
+      }
+    },
+    "restart": {
+      "sha256": "54cd01ab867b093ff311fccf32418f8f3ba1773377a76b81808fe869c880d332",
+      "rowCounts": {
+        "paper_orders": 5,
+        "paper_observations": 5,
+        "paper_liquidity": 4,
+        "paper_liquidity_releases": 0,
+        "paper_reservations": 0,
+        "paper_funding": 1,
+        "paper_risk_days": 1,
+        "paper_risk_reconciliations": 0,
+        "fills": 3,
+        "audit": 25,
+        "state": 12
+      }
+    },
+    "stream": {
+      "sha256": "2d40c11e2e0047486e2df30f67f3028312f4adbc3122d0f6efbd6a0816e6ab60",
+      "rowCounts": {
+        "paper_orders": 2,
+        "paper_observations": 4,
+        "paper_liquidity": 2,
+        "paper_liquidity_releases": 0,
+        "paper_reservations": 0,
+        "paper_funding": 0,
+        "paper_risk_days": 1,
+        "paper_risk_reconciliations": 0,
+        "fills": 2,
+        "audit": 12,
+        "state": 11
+      }
+    }
+  }
+}

@@ -6,6 +6,17 @@ import { runPaperGolden, type GoldenArm, type GoldenRun } from './fixtures/paper
 
 const SLOW = 60_000;
 
+type PinnedArm = { sha256: string; rowCounts: Record<string, number> };
+const GOLDEN = await Bun.file(new URL('./fixtures/paper-venue-golden.json', import.meta.url)).json() as {
+  schema: string; canonicalSchema: string; recordedAtCommit: string; excluded: { table: string; key: string; reason: string }[];
+  arms: Record<GoldenArm, PinnedArm>;
+};
+
+function expectPinned(arm: GoldenArm, run: GoldenRun) {
+  expect(run.sha256).toBe(GOLDEN.arms[arm].sha256);
+  expect(run.rowCounts).toEqual(GOLDEN.arms[arm].rowCounts);
+}
+
 async function offline(arm: GoldenArm): Promise<GoldenRun> {
   const original = globalThis.fetch;
   let outbound = 0;
@@ -27,8 +38,18 @@ async function twice(arm: GoldenArm) {
   expect(second.sha256).toBe(first.sha256);
   expect(second.rowCounts).toEqual(first.rowCounts);
   expect(first.sha256).toMatch(/^[0-9a-f]{64}$/);
+  expectPinned(arm, first);
   return first;
 }
+
+test('pinned golden fixture names its schemas, recording commit and exclusions', () => {
+  expect(GOLDEN.schema).toBe('algory-paper-venue-golden-v1');
+  expect(GOLDEN.canonicalSchema).toBe('algory-paper-ledger-canonical-v1');
+  expect(GOLDEN.recordedAtCommit).toMatch(/^[0-9a-f]{40}$/);
+  expect(GOLDEN.excluded).toEqual([{ table: 'state', key: 'ingestionHash', reason: 'Operations-owned random bytes created by rotateToken; not Paper ledger state' }]);
+  expect(Object.keys(GOLDEN.arms).sort()).toEqual(['rest', 'restart', 'stream']);
+  for (const arm of Object.values(GOLDEN.arms)) expect(arm.sha256).toMatch(/^[0-9a-f]{64}$/);
+});
 
 test('rest arm replays to identical canonical ledger bytes in fresh databases', async () => {
   const run = await twice('rest');
