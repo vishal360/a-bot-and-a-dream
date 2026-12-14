@@ -22,7 +22,7 @@
 
 - [ ] **VENUE-01**: A `Venue` contract defines instrument metadata, market data, funding, fees, a Paper fill model and an optional execution client, each with a declared capability map.
 - [x] **VENUE-02**: `LighterVenue` implements the contract by wrapping the existing `lighter-*.ts` modules. None of the 18 observer-pinned files changes.
-- [ ] **VENUE-03**: A BTC Paper replay through the venue path produces ledger bytes identical to the current path. This proves no behavior change.
+- [x] **VENUE-03**: A BTC Paper replay through the venue path produces ledger bytes identical to the current path. This proves no behavior change.
 - [x] **VENUE-04**: The execution client returns explicit outcome states: accepted, rejected or unknown. An `unknown` outcome forces a transaction lookup before any retry. Only `ExecutionCoordinator` allocates nonces.
 - [x] **VENUE-05**: Price and size precision, minimum quote amount and rounding are applied inside the adapter from venue metadata.
 - [ ] **VENUE-06**: Venue identity is `(restBase, chainId)`, so mainnet (304) and testnet (300) can never be confused.
@@ -227,7 +227,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | STAB-08 | Phase 1 | Complete |
 | VENUE-01 | Phase 2 | Pending |
 | VENUE-02 | Phase 2 | Complete |
-| VENUE-03 | Phase 2 | Pending |
+| VENUE-03 | Phase 2 | Complete |
 | VENUE-04 | Phase 2 | Complete |
 | VENUE-05 | Phase 2 | Complete |
 | VENUE-06 | Phase 2 | Pending |
